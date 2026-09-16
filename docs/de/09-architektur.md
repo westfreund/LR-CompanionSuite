@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r22.0.0 · Build-Datum 2026-09-16**
+**Revision r23.0.0 · Build-Datum 2026-09-16**
 
 ## Leitregel
 
@@ -76,7 +76,8 @@ LR-FolderCraft/
 │   │   ├── volumes.py              Laufwerkskennung je Betriebssystem
 │   │   ├── main.py                 der Befehl `lrms`
 │   │   ├── cli.py                  dessen Unterbefehle
-│   │   └── gui/                    das LR-MetaSearch-Fenster
+│   │   ├── gui/                    das LR-MetaSearch-Fenster
+│   │   └── tui/                    die LR-MetaSearch-Terminaloberfläche
 │   ├── suite/                       der Startbildschirm über beiden
 │   │   ├── __init__.py             die Liste der Werkzeuge
 │   │   ├── launcher.py             das Fenster mit den Kacheln

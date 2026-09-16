@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r22.0.0 · Build-Datum 2026-09-16**
+**Revision r23.0.0 · Build-Datum 2026-09-16**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -396,11 +396,27 @@ Nicht entschieden, weil nicht nötig: ein zweites Repository. Die Trennung im
 Code besteht (`metasearch/` plus Wächtertest), und damit bleibt der Schnitt
 billig, wenn er je gewollt ist.
 
-### O-33 · LR-MetaSearch in der Terminaloberfläche
-r20.0.0 brachte das Fenster, nicht die Textoberfläche. Die
-Ordnerumsortierung hat drei Oberflächen, LR-MetaSearch zwei. Gebraucht würden
-mindestens Suche und Laufwerksliste; der Export gehört wahrscheinlich nicht in
-ein Terminal.
+### O-33 · LR-MetaSearch in der Terminaloberfläche ✔ r23.0.0
+r20.0.0 brachte das Fenster, nicht die Textoberfläche. Ausgeliefert als
+`lrms tui` / `lrfc index tui` (und eine Kachel im Startbildschirm): vier
+Reiter, in derselben Reihenfolge wie das Fenster — Suche, Bibliotheken,
+Kuratieren, Export —, gebaut mit Textual, genau wie die eigene
+Terminaloberfläche des Ordnerwerkzeugs.
+
+Markierungen, gespeicherte Filter-Sets und Gruppen (O-35) wirken auf **die
+aktuelle Suche**: markieren, unter einem Namen speichern, einer Gruppe
+hinzufügen oder exportieren — ohne die Kriterien ein zweites Mal einzutippen.
+Einlesen und Export laufen in einem eigenen Thread, wie überall sonst in
+dieser Suite bei langen Arbeiten, damit die Oberfläche bedienbar bleibt,
+während eine Bibliothek eingelesen wird.
+
+Eine Lehre aus dem Bau: Eine einzelne Index-Verbindung lässt sich nicht
+zwischen Hauptthread und Arbeitsthread teilen — SQLite verweigert das
+absichtlich über Threads hinweg. Jeder Worker öffnet eine eigene Verbindung
+zur selben Indexdatei und schließt sie danach, genau das Muster, das die
+Worker des Fensters bereits nutzten; eine gemeinsame Verbindung wurde zuerst
+versucht und scheiterte an jedem Test mit mehreren Threads, bis das gefunden
+war.
 
 ### O-34 · LR-LinkRepair — ins Leere laufende Verknüpfungen richtigstellen
 Von Andreas am 15.09.2026 vorgeschlagen, als drittes Werkzeug der Suite.

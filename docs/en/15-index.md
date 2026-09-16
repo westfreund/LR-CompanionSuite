@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r22.0.0 · Build date 2026-09-16**
+**Revision r23.0.0 · Build date 2026-09-16**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -318,6 +318,19 @@ tab is an error nobody sees. The same lesson the folder window learned in r18.
 Long jobs run on worker threads, so the window stays usable while 47 libraries
 are read in.
 
+## The terminal interface
+
+```bash
+lrms tui             # or: lrfc index tui
+```
+
+Four tabs, the same order as the window: **Search**, **Libraries**,
+**Curating** and **Export**. Marks, saved filter sets and groups act on the
+search currently on screen -- mark it, save it under a name, add it to a
+group, or export it, without retyping the criteria a second time. Scanning
+and exporting run on a worker thread, as everywhere else long jobs happen in
+this suite.
+
 ## Limits
 
 | | |
@@ -325,7 +338,7 @@ are read in.
 | The index is a snapshot | Scan again after a library changes |
 | Visual similarity | Not included, see above |
 | Windows drive identity | Implemented, but **not tried on a Windows machine** |
-| Interface | The command line for now; the window and the terminal interface are still to come |
+| `.lrcat-data`'s mask *content* | Its keys are understood (O-36); the mask raster itself is not, and stays unopened |
 
 ## See also
 

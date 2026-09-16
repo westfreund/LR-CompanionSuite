@@ -16,6 +16,32 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [23.0.0] — 2026-09-16 — "Viergeteilt"
+
+O-33: LR-MetaSearch gains a terminal interface, its third front end after the
+window and the command line, and the last of the three still missing it.
+
+### Added
+
+- **`lrms tui` / `lrfc index tui`** opens a Textual interface with four tabs,
+  in the same order as the window: Search, Libraries, Curating, Export.
+  Built the same way the folder tool's own terminal interface was: long jobs
+  (scanning, exporting) run on a worker thread so the interface stays usable.
+- Marks, saved filter sets and groups (O-35) act on the search currently on
+  screen: mark it, save it under a name, add it to a group, or export it,
+  without retyping the criteria a second time.
+- `--has-ai-masks` / `--has-masks` (O-36) are available as checkboxes on the
+  Search tab, exactly where every other criterion is.
+
+### Fixed (during development, never released broken)
+
+- Sharing one index connection between the main thread and a worker thread
+  fails every threaded operation: SQLite refuses a connection used outside
+  the thread that opened it. Each worker now opens its own connection to the
+  same index file, the pattern the window's own workers already used.
+
+---
+
 ## [22.0.0] — 2026-09-16 — "Durchleuchtet"
 
 O-36's research, done against a real library's `.lrcat-data` directory rather

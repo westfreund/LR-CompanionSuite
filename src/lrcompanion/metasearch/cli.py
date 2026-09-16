@@ -204,6 +204,10 @@ def add_subcommands(inner, add_global_flags) -> None:
     p_gui.add_argument("--index", default="")
     add_global_flags(p_gui)
 
+    p_tui = inner.add_parser("tui", help="open the LR-MetaSearch terminal interface")
+    p_tui.add_argument("--index", default="")
+    add_global_flags(p_tui)
+
     p_export = inner.add_parser(
         "export", help="reduce catalogs to a selection, for Lightroom to merge"
     )
@@ -300,10 +304,10 @@ def cmd_index(args: argparse.Namespace) -> int:
                 language,
                 "Say what to do: scan, status, find, keywords, duplicates, export, "
                 "mark, unmark, marks, set-save, set-list, set-delete, group-add, "
-                "group-remove, group-list, group-show, group-delete.",
+                "group-remove, group-list, group-show, group-delete, gui, tui.",
                 "Bitte angeben, was zu tun ist: scan, status, find, keywords, duplicates, "
                 "export, mark, unmark, marks, set-save, set-list, set-delete, group-add, "
-                "group-remove, group-list, group-show, group-delete.",
+                "group-remove, group-list, group-show, group-delete, gui, tui.",
             )
         )
         return USAGE
@@ -909,8 +913,27 @@ def _gui(args, language: str) -> int:
     return run(["lrms"] + (["--lang=de"] if language == "de" else []))
 
 
+def _tui(args, language: str) -> int:
+    """Open the terminal interface, explaining rather than failing if Textual is absent."""
+    try:
+        from .tui.app import run_tui
+    except ImportError:
+        print(
+            _(
+                language,
+                "The terminal interface needs the tui extra:\n"
+                "  pip install 'lr-companion-suite[tui]'",
+                "Die Terminaloberfläche braucht das tui-Extra:\n"
+                "  pip install 'lr-companion-suite[tui]'",
+            )
+        )
+        return ERROR
+    return run_tui(index_path=args.index or "", language=language)
+
+
 HANDLERS = {
     "gui": _gui,
+    "tui": _tui,
     "scan": _scan,
     "status": _status,
     "find": _find,

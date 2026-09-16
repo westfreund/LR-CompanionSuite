@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r22.0.0 · Build date 2026-09-16**
+**Revision r23.0.0 · Build date 2026-09-16**
 
 ## Guiding rule
 
@@ -74,7 +74,8 @@ LR-FolderCraft/
 │   │   ├── volumes.py              drive identity, per operating system
 │   │   ├── main.py                 the `lrms` command
 │   │   ├── cli.py                  its subcommands
-│   │   └── gui/                    the LR-MetaSearch window
+│   │   ├── gui/                    the LR-MetaSearch window
+│   │   └── tui/                    the LR-MetaSearch terminal interface
 │   ├── suite/                       the launcher over both
 │   │   ├── __init__.py             the list of tools
 │   │   ├── launcher.py             the window of tiles

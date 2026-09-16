@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r22.0.0 · Build date 2026-09-16**
+**Revision r23.0.0 · Build date 2026-09-16**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -105,6 +105,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r20.0.3** | 15 Sep |  | The reduction had deleted the root folder's own row — nine folder rows became two. Folders are left alone now. The second fault in a row that only a look in Lightroom could find. |
 | **r21.0.0** | 16 Sep | Sichtung | Curating joins the index: a photograph can be marked, a search kept under a name, and photographs grouped freely, all inside the same file that already spans every library. Nothing of it is written back to Lightroom, and none of it yet has a window or a terminal of its own. |
 | **r22.0.0** | 16 Sep | Durchleuchtet | `.lrcat-data` turns out to be a RocksDB blob store, looked into rather than guessed at: its per-photograph keys are Lightroom's own mask digests, found embedded in the catalog's own develop-settings text. Which photographs carry an AI-based mask (Select Sky, Select Subject, Denoise) can now be searched for -- without opening the store itself, which stays exactly as opaque as O-29 already treated it. |
+| **r23.0.0** | 16 Sep | Viergeteilt | LR-MetaSearch's terminal interface, the last of its three front ends still missing: Search, Libraries, Curating, Export, in the same order as the window. Sharing one index connection between threads turned out to fail outright -- each worker opens its own, the pattern the window's workers already used. |
 
 ---
 

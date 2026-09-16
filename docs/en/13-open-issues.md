@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r22.0.0 · Build date 2026-09-16**
+**Revision r23.0.0 · Build date 2026-09-16**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -372,10 +372,24 @@ Not decided, because it did not need to be: a second repository. The separation
 exists in the code (`metasearch/` plus its guard test), which keeps that cut
 cheap for whenever it is wanted.
 
-### O-33 · LR-MetaSearch in the terminal interface
-r20.0.0 brought the window, not the text interface. The folder reorganisation
-has three front ends, LR-MetaSearch has two. Searching and the list of drives
-would be the minimum; the export probably does not belong in a terminal.
+### O-33 · LR-MetaSearch in the terminal interface ✔ r23.0.0
+r20.0.0 brought the window, not the text interface. Delivered as
+`lrms tui` / `lrfc index tui` (and a tile in the launcher): four tabs, the
+same order as the window -- Search, Libraries, Curating, Export -- built on
+Textual, exactly like the folder tool's own terminal interface.
+
+Marks, saved filter sets and groups (O-35) act on **the current search**:
+mark it, save it under a name, add it to a group, or export it, without
+retyping the criteria a second time. Scanning and exporting run on a worker
+thread, as everywhere else long jobs happen in this suite, so the interface
+stays usable while a library is read in.
+
+One thing learned building it: a single index connection cannot be shared
+between the main thread and a worker thread -- SQLite refuses across threads
+by design. Each worker opens its own connection to the same index file and
+closes it when done, exactly the pattern the window's own workers already
+used; sharing one connection was tried first and failed every threaded test
+until this was found.
 
 ### O-34 · LR-LinkRepair — mending links that lead nowhere
 Proposed by Andreas on 15 September 2026, as a third tool in the suite.

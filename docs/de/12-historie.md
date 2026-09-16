@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r22.0.0 · Build-Datum 2026-09-16**
+**Revision r23.0.0 · Build-Datum 2026-09-16**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -109,6 +109,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r20.0.3** | 15.09. |  | Die Verkleinerung hatte die Zeile des Wurzelordners selbst gelöscht — von neun Ordnerzeilen blieben zwei. Ordner werden jetzt in Ruhe gelassen. Der zweite Fehler in Folge, den nur ein Blick in Lightroom finden konnte. |
 | **r21.0.0** | 16.09. | Sichtung | Kuratieren zieht in den Index ein: Ein Foto lässt sich markieren, eine Suche unter einem Namen aufbewahren, und Fotos frei gruppieren — alles in derselben Datei, die schon jede Bibliothek umfasst. Nichts davon wird an Lightroom zurückgeschrieben, und noch hat keines davon ein eigenes Fenster oder Terminal. |
 | **r22.0.0** | 16.09. | Durchleuchtet | `.lrcat-data` entpuppt sich als RocksDB-Blobspeicher, nachgeschaut statt geraten: Seine Foto-Schlüssel sind Lightrooms eigene Masken-Digests, gefunden eingebettet im Entwicklungseinstellungstext des Katalogs selbst. Ob ein Foto eine KI-basierte Maske trägt (Himmel/Motiv auswählen, Denoise), lässt sich jetzt durchsuchen — ohne den Speicher selbst zu öffnen, der so opak bleibt, wie O-29 ihn schon behandelt hatte. |
+| **r23.0.0** | 16.09. | Viergeteilt | Die Terminaloberfläche von LR-MetaSearch, die letzte der drei fehlenden Oberflächen: Suche, Bibliotheken, Kuratieren, Export, in derselben Reihenfolge wie das Fenster. Eine Index-Verbindung zwischen Threads zu teilen scheiterte rundweg — jeder Worker öffnet jetzt seine eigene, das Muster, das die Worker des Fensters bereits nutzten. |
 
 ---
 

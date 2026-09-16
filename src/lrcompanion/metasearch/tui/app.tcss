@@ -1,0 +1,51 @@
+#search-body {
+    height: 1fr;
+}
+
+#search-criteria {
+    width: 46;
+    border-right: solid $panel-lighten-2;
+    padding: 0 1;
+}
+
+#search-results {
+    padding: 0 1;
+}
+
+#results {
+    height: 1fr;
+}
+
+.hint {
+    color: $text-muted;
+}
+
+.section {
+    color: $accent;
+    text-style: bold;
+    margin: 1 0 0 0;
+}
+
+#scan-row, #mark-row, #set-row, #group-row {
+    height: auto;
+}
+
+#scan-row Input, #mark-row Input, #set-row Input, #group-row Input {
+    width: 1fr;
+}
+
+#drives, #catalogs, #labels, #filtersets, #groups {
+    height: auto;
+    max-height: 10;
+}
+
+#export-log {
+    height: 1fr;
+    min-height: 6;
+    border: round $panel-lighten-2;
+}
+
+#export-summary, #scan-summary, #search-summary {
+    height: auto;
+    padding: 0 1;
+}

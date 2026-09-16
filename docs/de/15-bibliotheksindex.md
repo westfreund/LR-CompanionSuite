@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r22.0.0 · Build-Datum 2026-09-16**
+**Revision r23.0.0 · Build-Datum 2026-09-16**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -330,6 +330,19 @@ sieht. Dieselbe Lehre wie beim Ordnerfenster in r18.
 Lange Arbeiten laufen in eigenen Threads, das Fenster bleibt also bedienbar,
 während 47 Bibliotheken eingelesen werden.
 
+## Die Terminaloberfläche
+
+```bash
+lrms tui             # oder: lrfc index tui
+```
+
+Vier Reiter, in derselben Reihenfolge wie das Fenster: **Suche**,
+**Bibliotheken**, **Kuratieren** und **Export**. Markierungen, gespeicherte
+Filter-Sets und Gruppen wirken auf die gerade angezeigte Suche — markieren,
+unter einem Namen speichern, einer Gruppe hinzufügen oder exportieren, ohne
+die Kriterien ein zweites Mal einzutippen. Einlesen und Export laufen in
+einem eigenen Thread, wie überall sonst in dieser Suite bei langen Arbeiten.
+
 ## Grenzen
 
 | | |
@@ -337,7 +350,7 @@ während 47 Bibliotheken eingelesen werden.
 | Der Index ist eine Momentaufnahme | Nach Änderungen an einer Bibliothek erneut einlesen |
 | Visuelle Ähnlichkeit | Nicht enthalten, siehe oben |
 | Windows-Laufwerkskennung | Umgesetzt, aber **nicht an einem Windows-Rechner erprobt** |
-| Oberfläche | Vorerst nur die Kommandozeile; Fenster und Terminaloberfläche stehen aus |
+| Inhalt der Masken in `.lrcat-data` | Die Schlüssel sind verstanden (O-36); die Maskenrasterdaten selbst nicht, und bleiben ungeöffnet |
 
 ## Siehe auch
 
