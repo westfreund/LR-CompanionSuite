@@ -52,7 +52,8 @@ select i.id_local, i.id_global, rf.absolutePath, fo.pathFromRoot,
        cm.value, ln.value,
        e.isoSpeedRating, e.focalLength, e.aperture, e.shutterSpeed,
        i.fileWidth, i.fileHeight, i.fileFormat, i.rating, i.colorLabels,
-       e.gpsLatitude, e.gpsLongitude, i.masterImage
+       e.gpsLatitude, e.gpsLongitude, i.masterImage,
+       ds.hasAIMasks, ds.hasMasks
 from Adobe_images i
 join AgLibraryFile f on f.id_local = i.rootFile
 join AgLibraryFolder fo on fo.id_local = f.folder
@@ -60,6 +61,7 @@ join AgLibraryRootFolder rf on rf.id_local = fo.rootFolder
 left join AgHarvestedExifMetadata e on e.image = i.id_local
 left join AgInternedExifCameraModel cm on cm.id_local = e.cameraModelRef
 left join AgInternedExifLens ln on ln.id_local = e.lensRef
+left join Adobe_imageDevelopSettings ds on ds.image = i.id_local
 """
 
 KEYWORD_QUERY = """
@@ -206,6 +208,8 @@ def _rows(connection) -> Iterator[tuple]:
             latitude,
             longitude,
             master,
+            ai_masks,
+            any_masks,
         ) = row
         folder = "{a}{r}".format(a=absolute or "", r=relative or "")
         is_copy = 1 if master is not None else 0
@@ -233,6 +237,8 @@ def _rows(connection) -> Iterator[tuple]:
             # A virtual copy shares its file with its master; counting it as a
             # duplicate would report every edited photograph as one.
             None if is_copy else _sameness(capture, camera, base_name, width, height),
+            1 if ai_masks else 0,
+            1 if any_masks else 0,
             keywords.get(local_id, []),
         )
 

@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r21.0.0 · Build date 2026-09-16**
+**Revision r22.0.0 · Build date 2026-09-16**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -104,6 +104,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r20.0.2** | 15 Sep |  | The exported catalog opened but found no photographs: the source catalog names a drive that no longer exists. The export puts that right now — but only once six photographs are proven to be where it thinks. Also fixed: searching judged reachability by the catalog's drive rather than the photographs' folder. |
 | **r20.0.3** | 15 Sep |  | The reduction had deleted the root folder's own row — nine folder rows became two. Folders are left alone now. The second fault in a row that only a look in Lightroom could find. |
 | **r21.0.0** | 16 Sep | Sichtung | Curating joins the index: a photograph can be marked, a search kept under a name, and photographs grouped freely, all inside the same file that already spans every library. Nothing of it is written back to Lightroom, and none of it yet has a window or a terminal of its own. |
+| **r22.0.0** | 16 Sep | Durchleuchtet | `.lrcat-data` turns out to be a RocksDB blob store, looked into rather than guessed at: its per-photograph keys are Lightroom's own mask digests, found embedded in the catalog's own develop-settings text. Which photographs carry an AI-based mask (Select Sky, Select Subject, Denoise) can now be searched for -- without opening the store itself, which stays exactly as opaque as O-29 already treated it. |
 
 ---
 

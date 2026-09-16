@@ -201,10 +201,91 @@ def test_searching_by_camera_and_date(filled):
 def test_an_empty_filter_is_recognisable_as_empty(filled):
     assert query.Filter().is_empty
     assert not query.Filter(camera="x").is_empty
+    assert not query.Filter(has_ai_masks=True).is_empty
+    assert not query.Filter(has_masks=True).is_empty
 
 
 def test_the_keyword_list_counts_photographs(filled):
     assert dict(query.keywords(filled)) == {"Urlaub": 2, "Portrait": 1}
+
+
+# -- AI-based masks (O-36) ----------------------------------------------------
+
+
+def test_a_scan_records_which_photographs_carry_ai_masks(builder, tmp_path):
+    """``hasAIMasks``/``hasMasks`` come straight from Lightroom's own columns.
+
+    No attempt is made to look inside ``.lrcat-data`` itself -- see O-36. The
+    catalog already knows, per photograph, whether an AI-based mask (Select
+    Sky, Select Subject, Denoise) or any local adjustment mask is present.
+    """
+    builder.add_photo("A0001.CR2", has_ai_masks=True)
+    builder.add_photo("A0002.CR2", has_masks=True)
+    builder.add_photo("A0003.CR2")
+
+    index = Index.open(tmp_path / "index.db")
+    scan([builder.catalog_path], index)
+
+    rows = {
+        row[0]: (row[1], row[2])
+        for row in index.db.execute("select base_name, has_ai_masks, has_masks from photos")
+    }
+    assert rows["A0001"] == (1, 1)  # an AI mask is a mask too
+    assert rows["A0002"] == (0, 1)
+    assert rows["A0003"] == (0, 0)
+    index.close()
+
+
+def test_searching_by_ai_masks(builder, tmp_path):
+    builder.add_photo("A0001.CR2", has_ai_masks=True)
+    builder.add_photo("A0002.CR2", has_masks=True)
+    builder.add_photo("A0003.CR2")
+
+    index = Index.open(tmp_path / "index.db")
+    scan([builder.catalog_path], index)
+
+    assert [h.file_name for h in query.search(index, query.Filter(has_ai_masks=True))] == [
+        "A0001.CR2"
+    ]
+    assert sorted(h.file_name for h in query.search(index, query.Filter(has_masks=True))) == [
+        "A0001.CR2",
+        "A0002.CR2",
+    ]
+    index.close()
+
+
+def test_an_index_file_from_before_r22_gains_the_mask_columns():
+    """Opening an older index file must not lose what it already holds.
+
+    ``CREATE TABLE IF NOT EXISTS`` only helps a brand new table; a ``photos``
+    table written before these two columns existed has to be migrated by hand.
+    """
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "old.db"
+        old = sqlite3.connect(str(path))
+        old.execute(
+            "create table photos (id integer primary key, catalog integer, local_id integer,"
+            " uuid text, folder text, base_name text, extension text, capture_time text,"
+            " camera text, lens text, iso integer, focal_length real, aperture real,"
+            " shutter real, width integer, height integer, file_format text, rating integer,"
+            " color_label text, latitude real, longitude real, is_copy integer default 0,"
+            " sameness text)"
+        )
+        old.execute(
+            "insert into photos (id, catalog, local_id, base_name) values (1, 1, 1, 'kept')"
+        )
+        old.execute("create table meta (key text primary key, value text)")
+        old.execute("insert into meta (key, value) values ('version', '1')")
+        old.commit()
+        old.close()
+
+        with Index.open(path) as index:
+            row = index.db.execute(
+                "select base_name, has_ai_masks, has_masks from photos where id = 1"
+            ).fetchone()
+            assert tuple(row) == ("kept", 0, 0)
 
 
 # -- sameness ----------------------------------------------------------------
@@ -615,6 +696,24 @@ def test_marking_through_the_command_line(filled, capsys):
     code = main(["marks", "--index", str(filled.path)])
     assert code == 0
     assert "pick" in capsys.readouterr().out
+
+
+def test_finding_ai_masked_photographs_through_the_command_line(builder, tmp_path, capsys):
+    from lrcompanion.metasearch.main import main
+
+    builder.add_photo("A0001.CR2", has_ai_masks=True)
+    builder.add_photo("A0002.CR2")
+
+    index_path = tmp_path / "index.db"
+    assert main(["scan", str(builder.catalog_path), "--index", str(index_path)]) == 0
+    capsys.readouterr()
+
+    assert main(["find", "--index", str(index_path), "--has-ai-masks"]) == 0
+    printed = capsys.readouterr().out
+    assert "A0001.CR2" in printed and "A0002.CR2" not in printed
+
+    assert main(["status", "--index", str(index_path)]) == 0
+    assert "1" in capsys.readouterr().out
 
 
 def test_saving_and_loading_a_filter_set_through_the_command_line(filled, capsys):

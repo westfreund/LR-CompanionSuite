@@ -16,6 +16,48 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [22.0.0] — 2026-09-16 — "Durchleuchtet"
+
+O-36's research, done against a real library's `.lrcat-data` directory rather
+than guessed at, and a first safe result from it: which photographs carry an
+AI-based mask is now something the index can answer.
+
+### Added
+
+- **`--has-ai-masks` / `--has-masks`** on `lrfc index find` and `export`,
+  sourced directly from Lightroom's own `Adobe_imageDevelopSettings.hasAIMasks`
+  / `hasMasks` columns. A photograph touched by Select Sky, Select Subject or
+  Denoise is now found the same way one with a keyword or a rating always was
+  — nothing about `.lrcat-data` itself had to be understood for this, because
+  the catalog already carries the answer.
+- `lrfc index status` reports how many photographs carry an AI-based mask.
+- The scan reads both flags for every photograph; an existing index file
+  gains the two columns the next time it is opened, no rescan required.
+
+### Investigated (O-36)
+
+- `.lrcat-data` is a **RocksDB** database using **BlobDB**: a couple of small
+  `.sst` files hold short index entries, and the actual mask and edit payloads
+  sit in a handful of large `.blob` files — which is why the directory is
+  dominated by a few huge files rather than many small ones. Confirmed from a
+  real library's file listing, its `OPTIONS-*` file (`rocksdb_version=10.6.2`)
+  and a `.sst` dump.
+- A sentinel key, `rocksdbIntegrityId`, binds the store to one catalog by
+  path, creation timestamp and source MAC address. This confirms the caution
+  already taken in O-29: the store is not portable metadata, and export keeps
+  treating it as opaque, copied whole or not at all.
+- The store's own per-photograph keys (32-character digests) match no column
+  in the catalog directly — but turn up, verified byte for byte against a real
+  library, as `MaskDigest` inside `Adobe_imageDevelopSettings.text`, Lightroom's
+  own serialised develop settings. Each mask entry there already carries a
+  name (`MaskName`), a type code (`MaskSubCategoryID`) and further identifiers,
+  in plain text, without opening `.lrcat-data` at all.
+- Deliberately left alone: the mask raster and geometry inside the `.blob`
+  files themselves. Their internal encoding is still completely undetermined,
+  and guessing at it is exactly the risk O-36 set out to avoid.
+
+---
+
 ## [21.0.0] — 2026-09-16 — "Sichtung"
 
 Curating, agreed as O-35: a photograph can now be marked, a search can be kept

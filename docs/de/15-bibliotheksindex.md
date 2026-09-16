@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r21.0.0 · Build-Datum 2026-09-16**
+**Revision r22.0.0 · Build-Datum 2026-09-16**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -75,7 +75,7 @@ Welche die gültige ist, entscheiden Sie. Die Vermuteten stehen unter
 ## `lrms status` — was drin ist
 
 ```
-  47 Kataloge, 183.407 Fotos, 1.054 Stichwörter, 1 Laufwerke, 6 erkannte Kopien
+  47 Kataloge, 183.407 Fotos, 1.054 Stichwörter, 1 Laufwerke, 6 erkannte Kopien, 339 mit KI-basierten Masken
 
 Laufwerke:
   * G-DRIVE PROJECT          eindeutig    722276AB-A223-4A2C-B68C-8A5E1D7CACEA
@@ -115,6 +115,8 @@ lrms find --keyword Hochzeit --paths              # nur Pfade, zeilenweise
 | `--min-rating` | mindestens so viele Sterne |
 | `--with-gps` | nur Fotos mit Position |
 | `--include-copies` | virtuelle Kopien mitzählen |
+| `--has-ai-masks` | nur Fotos mit KI-basierter Maske (Himmel/Motiv auswählen, Denoise) |
+| `--has-masks` | nur Fotos mit irgendeiner lokalen Korrekturmaske |
 
 Ein `!` vor einem Treffer heißt: Das Laufwerk ist gerade nicht angeschlossen.
 Der Eintrag stimmt trotzdem — er sagt Ihnen, wo zu suchen ist.
@@ -173,9 +175,10 @@ benannten Gruppe genauso in einen Lightroom-Katalog verwandeln lassen wie jedes
 andere Suchergebnis.
 
 Für all das gibt es noch kein Fenster und keinen Terminal-Bildschirm — siehe
-O-33 in [13-offene-punkte.md](13-offene-punkte.md). Lightrooms eigene
-KI-Bearbeitungen sind im Index gar nicht erst abgebildet; siehe O-36 im
-selben Dokument.
+O-33 in [13-offene-punkte.md](13-offene-punkte.md). Ob ein Foto eine
+KI-basierte Bearbeitung trägt (Himmel oder Motiv auswählen, Denoise), lässt
+sich mit `--has-ai-masks` durchsuchen (siehe `find` oben); was die Maske
+selbst enthält, bleibt ungeöffnet — siehe O-36 im selben Dokument.
 
 ## `lrms duplicates` — dieselbe Datei mehrfach
 

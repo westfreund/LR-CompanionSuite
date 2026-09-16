@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r21.0.0 · Build date 2026-09-16**
+**Revision r22.0.0 · Build date 2026-09-16**
 
 ## Guiding rule
 

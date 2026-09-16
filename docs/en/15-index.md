@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r21.0.0 · Build date 2026-09-16**
+**Revision r22.0.0 · Build date 2026-09-16**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -73,7 +73,7 @@ the valid one is your decision. The ones judged to be copies appear under
 ## `lrms status` — what is in it
 
 ```
-  47 catalogs, 183,407 photographs, 1,054 keywords, 1 drives, 6 known copies
+  47 catalogs, 183,407 photographs, 1,054 keywords, 1 drives, 6 known copies, 339 with AI-based masks
 
 Drives:
   * G-DRIVE PROJECT          certain      722276AB-A223-4A2C-B68C-8A5E1D7CACEA
@@ -111,6 +111,8 @@ lrms find --keyword Wedding --paths               # paths only, one per line
 | `--min-rating` | at least this many stars |
 | `--with-gps` | only photographs with a position |
 | `--include-copies` | count virtual copies too |
+| `--has-ai-masks` | only photographs with an AI-based mask (Select Sky/Subject, Denoise) |
+| `--has-masks` | only photographs with any local adjustment mask |
 
 A `!` in front of a hit means the drive is not attached at the moment. The
 entry is still right — it tells you where to look.
@@ -167,8 +169,10 @@ marked selection, a saved search or a named group's members can be turned into
 a Lightroom catalog the same way any other search result can.
 
 There is, as yet, no window or terminal screen for any of this — see O-33 in
-[13-open-issues.md](13-open-issues.md). Lightroom's own AI-based edits are not
-represented in the index at all; see O-36 in the same document.
+[13-open-issues.md](13-open-issues.md). Whether a photograph carries an
+AI-based edit (Select Sky, Select Subject, Denoise) can be searched for with
+`--has-ai-masks` (see `find`, above); what the mask itself contains stays
+unopened — see O-36 in the same document.
 
 ## `lrms duplicates` — the same file more than once
 

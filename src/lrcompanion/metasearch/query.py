@@ -31,6 +31,8 @@ class Filter(NamedTuple):
     include_copies: bool = False  # virtual copies
     include_superseded: bool = False  # photographs in catalogs known to be copies
     marks: tuple[str, ...] = ()  # every one of these curation labels must be present
+    has_ai_masks: bool = False  # Select Sky/Subject, Denoise and the like
+    has_masks: bool = False  # any local adjustment mask, AI-based or not
     limit: int = 0
 
     @property
@@ -49,6 +51,8 @@ class Filter(NamedTuple):
                 self.min_rating,
                 self.with_gps,
                 self.marks,
+                self.has_ai_masks,
+                self.has_masks,
             ]
         )
 
@@ -117,6 +121,10 @@ def _where(criteria: Filter) -> tuple[str, list]:
     for label in criteria.marks:
         clauses.append("exists (select 1 from marks m where m.photo = p.id and m.label = ?)")
         params.append(label)
+    if criteria.has_ai_masks:
+        clauses.append("p.has_ai_masks = 1")
+    if criteria.has_masks:
+        clauses.append("p.has_masks = 1")
 
     return (" where " + " and ".join(clauses) if clauses else ""), params
 

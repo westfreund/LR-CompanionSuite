@@ -80,7 +80,9 @@ create table if not exists photos (
     latitude      real,
     longitude     real,
     is_copy       integer default 0,     -- a virtual copy
-    sameness      text                   -- the key two identical photographs share
+    sameness      text,                  -- the key two identical photographs share
+    has_ai_masks  integer default 0,     -- Adobe_imageDevelopSettings.hasAIMasks
+    has_masks     integer default 0      -- Adobe_imageDevelopSettings.hasMasks (any kind)
 );
 
 create table if not exists photo_keywords (
@@ -185,6 +187,7 @@ class Index:
 
     def _prepare(self) -> None:
         self.db.executescript(SCHEMA)
+        self._migrate_columns()
         row = self.db.execute("select value from meta where key = 'version'").fetchone()
         if row is None:
             self.db.execute(
@@ -197,6 +200,20 @@ class Index:
                 "the index at {p} was written by another revision (version {v}); "
                 "delete it and scan again".format(p=self.path, v=row[0])
             )
+
+    def _migrate_columns(self) -> None:
+        """Add columns a schema change introduced, to an index file already on disk.
+
+        ``CREATE TABLE IF NOT EXISTS`` only ever helps a *new* table -- a
+        ``photos`` table from before r22.0.0 exists already and is left
+        untouched by it, so the two AI-mask columns have to be added by hand.
+        """
+        existing = {row[1] for row in self.db.execute("pragma table_info(photos)")}
+        for column in ("has_ai_masks", "has_masks"):
+            if column not in existing:
+                self.db.execute(
+                    "alter table photos add column {c} integer default 0".format(c=column)
+                )
 
     def close(self) -> None:
         self.db.commit()
@@ -289,15 +306,15 @@ class Index:
                 "insert into photos (catalog, local_id, uuid, folder, base_name, extension,"
                 " capture_time, camera, lens, iso, focal_length, aperture, shutter,"
                 " width, height, file_format, rating, color_label, latitude, longitude,"
-                " is_copy, sameness)"
-                " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (catalog_id,) + row[:21],
+                " is_copy, sameness, has_ai_masks, has_masks)"
+                " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (catalog_id,) + row[:23],
             )
             # Read once and held: the next insert moves lastrowid on to the
             # keyword row, and every keyword after the first would then be
             # hung on a photo id that does not exist.
             photo_id = cursor.lastrowid
-            for keyword in row[21]:
+            for keyword in row[23]:
                 cursor.execute(
                     "insert into photo_keywords (photo, keyword) values (?, ?)",
                     (photo_id, keyword),
@@ -385,7 +402,8 @@ class Index:
             " (select count(*) from catalogs where superseded_by is null),"
             " (select count(*) from catalogs where superseded_by is not null),"
             " (select count(*) from photos),"
-            " (select count(distinct keyword) from photo_keywords)"
+            " (select count(distinct keyword) from photo_keywords),"
+            " (select count(*) from photos where has_ai_masks = 1)"
         ).fetchone()
         return {
             "volumes": one[0],
@@ -393,4 +411,5 @@ class Index:
             "copies": one[2],
             "photos": one[3],
             "keywords": one[4],
+            "ai_masks": one[5],
         }

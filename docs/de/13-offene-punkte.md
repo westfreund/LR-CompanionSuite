@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r21.0.0 · Build-Datum 2026-09-16**
+**Revision r22.0.0 · Build-Datum 2026-09-16**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -527,29 +527,60 @@ zuerst als Kommandozeile auslieferte: Fenster und Terminaloberfläche zeigen
 davon noch nichts. Beides ist der naheliegende nächste Schritt und braucht
 keine weitere Entscheidung, nur Zeit.
 
-### O-36 · KI-Bearbeitungen von Lightroom — Forschungsstand, noch kein Feature
-Zusammen mit O-35 am 16.09.2026 aufgeworfen: Lightrooms KI-Werkzeuge — Denoise,
-Himmel und Motiv auswählen und die daraus entstehenden Masken — halten ihre
-Daten an einer Stelle, die die eigenen Tabellen des Katalogs nicht vollständig
-erklären. Zwei Dinge sind bereits aus der Exportarbeit in O-29 bekannt:
+### O-36 · KI-Bearbeitungen von Lightroom ✔ r22.0.0 (ein erstes, sicheres Ergebnis)
+Zusammen mit O-35 am 16.09.2026 aufgeworfen. Am 16.09.2026 an einem echten
+`.lrcat-data`-Verzeichnis einer echten Bibliothek erforscht statt geraten —
+genau die Vorsicht, die O-29s drei fehlgeschlagene Anläufe bereits gelehrt
+hatten.
 
-- Maskendaten liegen zumindest teilweise im Verzeichnis `.lrcat-data` neben dem
-  Katalog — einem Schlüssel-Wert-Blobspeicher, den Lightroom Classic 11 und
-  später erwartet und den der Export bereits ungelesen und unverkleinert
-  mitkopiert (r20.0.1).
-- Nichts in diesem Projekt hat diesen Speicher bisher geöffnet, um zu sehen,
-  was darin steckt, wie eine Maske oder ein Denoise-Ergebnis darin aussieht,
-  oder ob sich danach suchen, es einem Foto zuordnen oder wie ein Katalog
-  verkleinern lässt.
+**Was `.lrcat-data` tatsächlich ist.** Eine **RocksDB**-Datenbank mit
+**BlobDB**: `CURRENT`, `IDENTITY`, `LOCK`, `LOG`, `MANIFEST-*` und `OPTIONS-*`
+sind RocksDBs eigene Dateinamen, und `OPTIONS-*` nennt die Engine ausdrücklich
+(`rocksdb_version=10.6.2`). Ein paar kleine `.sst`-Dateien halten kurze
+Indexeinträge; die großen `.blob`-Dateien — die, die dieses Verzeichnis ein
+Vielfaches des Katalogs groß machen (O-29) — halten die eigentlichen Werte.
+Das erklärt die Form des Verzeichnisses: wenige riesige Dateien statt vieler
+kleiner.
 
-Bewusst **nicht** blind versucht: Ein undokumentiertes, sich wandelndes
-Adobe-Format zu erraten und als Feature auszuliefern riskiert, auf eine Weise
-sicher falsch zu liegen, die nur Lightroom selbst aufdecken würde — genau die
-Lehre aus O-29s drei fehlgeschlagenen Anläufen, von denen jeder nur in
-Lightroom auffiel. Der nächste Schritt ist, ein echtes `.lrcat-data`-Verzeichnis
-einer Bibliothek zu untersuchen, die diese Funktionen nachweislich nutzt, und
-aufzuschreiben, was sich findet — bevor Code verspricht, danach zu suchen oder
-zu filtern.
+**Ein Wächter-Schlüssel bindet den Speicher an seinen Katalog.** Eine winzige
+`.sst`-Datei enthält genau einen Eintrag, unter dem Schlüssel
+`rocksdbIntegrityId`, dessen Wert ein kleines JSON-Objekt ist, das den Pfad
+des Katalogs, seinen Erstellungszeitpunkt und die Quellmaschine nennt. Das
+bestätigt, was O-29 bereits aus Vorsicht annahm: Der Speicher ist keine
+portable Metadatei, die sich nachträglich zuordnen ließe, und der Export tut
+richtig daran, ihn weiterhin als opak zu behandeln — ganz oder gar nicht
+kopiert.
+
+**Die Foto-Schlüssel, gefunden — nicht geraten.** Jeder andere Schlüssel ist
+ein 32-stelliger Digest. Keiner davon stimmt mit `Adobe_images.id_global` oder
+einer anderen im Katalog direkt gehaltenen Kennung überein; eine systematische
+Prüfung jeder UUID-förmigen Spalte im Schema blieb ergebnislos. Sie tauchen
+aber auf, Byte für Byte an einer echten Bibliothek verifiziert: als
+`MaskDigest`, eingebettet in `Adobe_imageDevelopSettings.text` — Lightrooms
+eigene Lua-Tabellen-Serialisierung der Entwicklungseinstellungen, die der Scan
+bereits liest und die bereits unverschlüsselt im Katalog liegt. Jeder
+Maskeneintrag darin (`CorrectionMasks`) trägt im Klartext eine `MaskID`, einen
+`MaskName` (von Lightroom oder dem Nutzer vergeben, z. B. *„Hintergrund 1"*,
+*„Person 1"*), eine `MaskSubCategoryID` und eine `MaskSyncID`, neben dem
+`MaskDigest`, der der eigentliche Schlüssel in `.lrcat-data` ist.
+
+**Was das ermöglicht, ohne `.lrcat-data` überhaupt anzurühren.** Ob ein Foto
+irgendeine lokale Korrekturmaske trägt, und insbesondere eine KI-basierte
+(Himmel oder Motiv auswählen, Denoise), ist ein einfacher Bool'scher Wert, den
+Lightroom bereits je Foto pflegt: `Adobe_imageDevelopSettings.hasMasks` /
+`hasAIMasks`. Ausgeliefert als **`--has-ai-masks`** und **`--has-masks`** bei
+`find` und `export`, dazu eine Zählung in `status` — genauso sicher gelesen
+wie jede andere Spalte in diesem Projekt, nichts geraten, nichts geöffnet, was
+nicht schon verstanden war.
+
+**Was bewusst weiterhin nicht versucht wird.** Die Masken-*Rasterdaten* und
+ihre Geometrie, innerhalb der `.blob`-Dateien selbst. Ihre interne Kodierung
+bleibt vollständig unbestimmt — vermutlich ein proprietäres, sich wandelndes
+Format ohne veröffentlichtes Schema —, und zu rekonstruieren, was eine Maske
+tatsächlich abdeckt, hieße, genau dieses Risiko einzugehen. Zu erkennen,
+*dass* ein Foto so bearbeitet wurde, und *wie die Maske heißt*, brauchte
+nichts davon; die Maske selbst zurückzugewinnen bräuchte es weiterhin, und
+bleibt außerhalb des Umfangs.
 
 ## Ideen, keine Zusagen
 

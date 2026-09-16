@@ -65,6 +65,8 @@ CREATE TABLE AgInternedExifCameraSN (
     id_local INTEGER PRIMARY KEY, searchIndex, value);
 CREATE TABLE AgInternedExifLens (
     id_local INTEGER PRIMARY KEY, searchIndex, value);
+CREATE TABLE Adobe_imageDevelopSettings (
+    id_local INTEGER PRIMARY KEY, image INTEGER, hasAIMasks INTEGER, hasMasks INTEGER, text);
 """
 
 
@@ -147,6 +149,8 @@ class CatalogBuilder:
         sidecars: Sequence[str] = (),
         on_disk: bool = True,
         virtual_copies: int = 0,
+        has_ai_masks: bool = False,
+        has_masks: bool = False,
     ) -> int:
         """Insert one file plus its master image and return the file id."""
         folder_id = self.add_folder(folder) if folder else self.folders[""]
@@ -213,6 +217,12 @@ class CatalogBuilder:
                 lens_ref,
             ),
         )
+        if has_ai_masks or has_masks:
+            self._conn.execute(
+                "INSERT INTO Adobe_imageDevelopSettings (id_local,image,hasAIMasks,hasMasks) "
+                "VALUES (?,?,?,?)",
+                (self._new_id(), image_id, int(has_ai_masks), int(has_masks or has_ai_masks)),
+            )
         self._conn.commit()
 
         if on_disk:

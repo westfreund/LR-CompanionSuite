@@ -81,6 +81,14 @@ def add_filter_flags(parser: argparse.ArgumentParser) -> None:
     group.add_argument(
         "--set", default="", help="use a saved filter set instead of the flags above"
     )
+    group.add_argument(
+        "--has-ai-masks",
+        action="store_true",
+        help="only photographs with an AI-based mask (Select Sky/Subject, Denoise)",
+    )
+    group.add_argument(
+        "--has-masks", action="store_true", help="only photographs with any local adjustment mask"
+    )
 
 
 def add_id_flag(parser: argparse.ArgumentParser) -> None:
@@ -138,6 +146,8 @@ def filter_from(args: argparse.Namespace) -> Filter:
         include_copies=args.include_copies,
         include_superseded=args.include_superseded,
         marks=tuple(getattr(args, "mark", []) or []),
+        has_ai_masks=getattr(args, "has_ai_masks", False),
+        has_masks=getattr(args, "has_masks", False),
         limit=getattr(args, "limit", 0) or 0,
     )
 
@@ -385,7 +395,7 @@ def _status(args, language: str) -> int:
         counts = index.counts()
         print(_(language, "Index: {p}", "Index: {p}").format(p=args.index or default_index_path()))
         print(
-            "  {c} {ca}, {p} {ph}, {k} {kw}, {v} {vo}, {x} {co}".format(
+            "  {c} {ca}, {p} {ph}, {k} {kw}, {v} {vo}, {x} {co}, {a} {am}".format(
                 c=counts["catalogs"],
                 ca=_(language, "catalogs", "Kataloge"),
                 p=_n(counts["photos"], language),
@@ -396,6 +406,8 @@ def _status(args, language: str) -> int:
                 vo=_(language, "drives", "Laufwerke"),
                 x=counts["copies"],
                 co=_(language, "known copies", "erkannte Kopien"),
+                a=_n(counts["ai_masks"], language),
+                am=_(language, "with AI-based masks", "mit KI-basierten Masken"),
             )
         )
         print()
