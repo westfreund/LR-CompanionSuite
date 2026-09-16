@@ -288,6 +288,42 @@ def test_an_index_file_from_before_r22_gains_the_mask_columns():
             assert tuple(row) == ("kept", 0, 0)
 
 
+def test_a_catalog_without_the_develop_settings_table_still_scans(builder, tmp_path):
+    """Older catalogs may not have this table at all.
+
+    Referencing ``hasAIMasks``/``hasMasks`` unconditionally aborted the whole
+    read on such a catalog -- a real regression, found scanning a real, older
+    library -- rather than just leaving those two columns at their default.
+    """
+    builder.add_photo("A0001.CR2")
+    con = sqlite3.connect(str(builder.catalog_path))
+    con.execute("drop table Adobe_imageDevelopSettings")
+    con.commit()
+    con.close()
+
+    with Index.open(tmp_path / "index.db") as index:
+        outcomes = scan([builder.catalog_path], index)
+        assert outcomes[0].state == "read"
+        row = index.db.execute("select has_ai_masks, has_masks from photos").fetchone()
+        assert tuple(row) == (0, 0)
+
+
+def test_a_catalog_with_an_older_develop_settings_table_still_scans(builder, tmp_path):
+    """The table can also predate the two columns, without being absent."""
+    builder.add_photo("A0001.CR2")
+    con = sqlite3.connect(str(builder.catalog_path))
+    con.execute("drop table Adobe_imageDevelopSettings")
+    con.execute(
+        "create table Adobe_imageDevelopSettings (id_local integer primary key, image integer)"
+    )
+    con.commit()
+    con.close()
+
+    with Index.open(tmp_path / "index.db") as index:
+        outcomes = scan([builder.catalog_path], index)
+        assert outcomes[0].state == "read"
+
+
 # -- sameness ----------------------------------------------------------------
 
 

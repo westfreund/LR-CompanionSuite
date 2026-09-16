@@ -16,6 +16,28 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [24.0.1] — 2026-09-16
+
+Found scanning a real, older library rather than the synthetic catalogs the
+test suite builds -- exactly what verifying r22.0.0 against real data was for.
+
+### Fixed
+
+- **A scan could fail outright on an older catalog.** `hasAIMasks`/`hasMasks`
+  (O-36, r22.0.0) were added to Lightroom alongside Select Sky/Subject and
+  Denoise; a catalog an older Lightroom last wrote has neither the columns
+  nor, sometimes, the `Adobe_imageDevelopSettings` table at all. Referencing
+  them unconditionally failed the *whole* catalog with "no such column:
+  ds.hasAIMasks" rather than just leaving those two columns at their default.
+  The scan now checks for the columns first.
+- A run against the real, 47-catalog collection this was found on also
+  surfaced "FOREIGN KEY constraint failed" on several unrelated catalogs --
+  a side effect of the index file left in a partially-scanned state by the
+  failure above, not a second bug. A fresh scan after the fix read all 47
+  cleanly.
+
+---
+
 ## [24.0.0] — 2026-09-16 — "Zusammengeführt"
 
 The third step promised alongside O-35: a marked selection or a named group

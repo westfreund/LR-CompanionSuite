@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r24.0.0 · Build-Datum 2026-09-16**
+**Revision r24.0.1 · Build-Datum 2026-09-16**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -111,6 +111,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r22.0.0** | 16.09. | Durchleuchtet | `.lrcat-data` entpuppt sich als RocksDB-Blobspeicher, nachgeschaut statt geraten: Seine Foto-Schlüssel sind Lightrooms eigene Masken-Digests, gefunden eingebettet im Entwicklungseinstellungstext des Katalogs selbst. Ob ein Foto eine KI-basierte Maske trägt (Himmel/Motiv auswählen, Denoise), lässt sich jetzt durchsuchen — ohne den Speicher selbst zu öffnen, der so opak bleibt, wie O-29 ihn schon behandelt hatte. |
 | **r23.0.0** | 16.09. | Viergeteilt | Die Terminaloberfläche von LR-MetaSearch, die letzte der drei fehlenden Oberflächen: Suche, Bibliotheken, Kuratieren, Export, in derselben Reihenfolge wie das Fenster. Eine Index-Verbindung zwischen Threads zu teilen scheiterte rundweg — jeder Worker öffnet jetzt seine eigene, das Muster, das die Worker des Fensters bereits nutzten. |
 | **r24.0.0** | 16.09. | Zusammengeführt | Eine benannte Gruppe oder eine explizite ID erreicht jetzt direkt `find` und `export` — `lrms export --group NAME --to DIR` ist der ganze Befehl, wo vorher nur das Ausdrucken der Gruppen-IDs und erneute Eintippen half. |
+| **r24.0.1** | 16.09. |  | Die Überprüfung von r22.0.0 an einer echten, älteren Bibliothek statt an den synthetischen Katalogen der Testsuite fand genau das, wofür Prüfen gut ist: `hasAIMasks`/`hasMasks` gibt es nicht in jedem Katalog, und sie ungefragt anzusprechen hatte das ganze Lesen scheitern lassen. Der Scan prüft jetzt vorher nach. |
 
 ---
 

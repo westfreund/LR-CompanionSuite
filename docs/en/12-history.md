@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r24.0.0 · Build date 2026-09-16**
+**Revision r24.0.1 · Build date 2026-09-16**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -107,6 +107,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r22.0.0** | 16 Sep | Durchleuchtet | `.lrcat-data` turns out to be a RocksDB blob store, looked into rather than guessed at: its per-photograph keys are Lightroom's own mask digests, found embedded in the catalog's own develop-settings text. Which photographs carry an AI-based mask (Select Sky, Select Subject, Denoise) can now be searched for -- without opening the store itself, which stays exactly as opaque as O-29 already treated it. |
 | **r23.0.0** | 16 Sep | Viergeteilt | LR-MetaSearch's terminal interface, the last of its three front ends still missing: Search, Libraries, Curating, Export, in the same order as the window. Sharing one index connection between threads turned out to fail outright -- each worker opens its own, the pattern the window's workers already used. |
 | **r24.0.0** | 16 Sep | Zusammengeführt | A named group or an explicit id now reaches `find` and `export` directly -- `lrms export --group NAME --to DIR` is the whole command, where printing a group's ids and retyping them was the only way before. |
+| **r24.0.1** | 16 Sep |  | Verifying r22.0.0 against a real, older library rather than the test suite's synthetic ones found what testing was for: `hasAIMasks`/`hasMasks` do not exist on every catalog, and referencing them unconditionally had failed the whole read. The scan checks first now. |
 
 ---
 

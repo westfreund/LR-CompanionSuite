@@ -52,8 +52,28 @@ select i.id_local, i.id_global, rf.absolutePath, fo.pathFromRoot,
        cm.value, ln.value,
        e.isoSpeedRating, e.focalLength, e.aperture, e.shutterSpeed,
        i.fileWidth, i.fileHeight, i.fileFormat, i.rating, i.colorLabels,
-       e.gpsLatitude, e.gpsLongitude, i.masterImage,
-       ds.hasAIMasks, ds.hasMasks
+       e.gpsLatitude, e.gpsLongitude, i.masterImage
+from Adobe_images i
+join AgLibraryFile f on f.id_local = i.rootFile
+join AgLibraryFolder fo on fo.id_local = f.folder
+join AgLibraryRootFolder rf on rf.id_local = fo.rootFolder
+left join AgHarvestedExifMetadata e on e.image = i.id_local
+left join AgInternedExifCameraModel cm on cm.id_local = e.cameraModelRef
+left join AgInternedExifLens ln on ln.id_local = e.lensRef
+"""
+
+#: Added alongside the ``hasAIMasks``/``hasMasks`` columns (O-36). A catalog
+#: last touched by a Lightroom version that predates Select Sky/Subject and
+#: Denoise has neither the columns nor, sometimes, the table at all --
+#: referencing them unconditionally failed the *whole* read rather than just
+#: this one detail, which is worse than not knowing.
+PHOTO_QUERY_WITH_MASKS = """
+select i.id_local, i.id_global, rf.absolutePath, fo.pathFromRoot,
+       f.baseName, f.extension, i.captureTime,
+       cm.value, ln.value,
+       e.isoSpeedRating, e.focalLength, e.aperture, e.shutterSpeed,
+       i.fileWidth, i.fileHeight, i.fileFormat, i.rating, i.colorLabels,
+       e.gpsLatitude, e.gpsLongitude, i.masterImage, ds.hasAIMasks, ds.hasMasks
 from Adobe_images i
 join AgLibraryFile f on f.id_local = i.rootFile
 join AgLibraryFolder fo on fo.id_local = f.folder
@@ -179,13 +199,32 @@ def fingerprint(uuids: list) -> str:
     return hashlib.sha256("".join(uuids).encode("utf-8")).hexdigest()
 
 
+def _has_mask_columns(connection) -> bool:
+    """Whether this catalog's schema has ``hasAIMasks``/``hasMasks`` at all.
+
+    Added to Lightroom alongside Select Sky/Subject and Denoise -- a catalog
+    an older Lightroom last wrote has neither the columns nor, sometimes, the
+    table (``Adobe_imageDevelopSettings``) itself.
+    """
+    tables = connection.query(
+        "select 1 from sqlite_master where type = 'table' and name = 'Adobe_imageDevelopSettings'"
+    )
+    if not tables:
+        return False
+    columns = {row[1] for row in connection.query("pragma table_info(Adobe_imageDevelopSettings)")}
+    return {"hasAIMasks", "hasMasks"}.issubset(columns)
+
+
 def _rows(connection) -> Iterator[tuple]:
     """Every photograph in the catalog, shaped for the index."""
     keywords: dict[int, list[str]] = {}
     for image, name in connection.query(KEYWORD_QUERY):
         keywords.setdefault(image, []).append(name)
 
-    for row in connection.query(PHOTO_QUERY):
+    with_masks = _has_mask_columns(connection)
+    query = PHOTO_QUERY_WITH_MASKS if with_masks else PHOTO_QUERY
+
+    for row in connection.query(query):
         (
             local_id,
             uuid,
@@ -208,9 +247,9 @@ def _rows(connection) -> Iterator[tuple]:
             latitude,
             longitude,
             master,
-            ai_masks,
-            any_masks,
+            *mask_values,
         ) = row
+        ai_masks, any_masks = mask_values if with_masks else (None, None)
         folder = "{a}{r}".format(a=absolute or "", r=relative or "")
         is_copy = 1 if master is not None else 0
         yield (
