@@ -1,6 +1,6 @@
 # Usage
 
-**Revision r23.0.0 · Build date 2026-09-16**
+**Revision r24.0.0 · Build date 2026-09-16**
 
 > **Close Lightroom Classic before running `apply`.** The tool refuses to start
 > if it finds Lightroom's lock file, but a catalog that Lightroom opens *while*

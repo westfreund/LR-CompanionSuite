@@ -89,6 +89,9 @@ def add_filter_flags(parser: argparse.ArgumentParser) -> None:
     group.add_argument(
         "--has-masks", action="store_true", help="only photographs with any local adjustment mask"
     )
+    group.add_argument(
+        "--group", default="", help="every photograph in this saved group, in addition to the above"
+    )
 
 
 def add_id_flag(parser: argparse.ArgumentParser) -> None:
@@ -109,8 +112,13 @@ def selected_ids(index: Index, args: argparse.Namespace) -> list[int]:
     Kept in one place because ``mark``, ``group-add`` and their opposites all
     offer the same two ways in: type criteria, as with ``find``, or name rows
     already known -- typically because a GUI or a previous command printed them.
+    A named ``--group`` is a third way in, resolved here rather than as a
+    ``Filter`` field: group membership is not a catalog column to match against.
     """
     ids = {int(i) for i in getattr(args, "ids", []) or []}
+    group_name = getattr(args, "group", "")
+    if group_name:
+        ids.update(group_members(index, group_name))
     criteria = resolved_filter(index, args)
     if not criteria.is_empty:
         ids.update(hit.photo_id for hit in search(index, criteria._replace(limit=0)))
@@ -179,6 +187,7 @@ def add_subcommands(inner, add_global_flags) -> None:
     p_find.add_argument("--index", default="")
     p_find.add_argument("--limit", type=int, default=40)
     p_find.add_argument("--paths", action="store_true", help="print full paths, one per line")
+    add_id_flag(p_find)
     add_filter_flags(p_find)
     add_global_flags(p_find)
 
@@ -224,6 +233,7 @@ def add_subcommands(inner, add_global_flags) -> None:
         action="store_true",
         help="leave the .lrcat-data directory behind (smaller, loses masking data)",
     )
+    add_id_flag(p_export)
     add_filter_flags(p_export)
     add_global_flags(p_export)
 
@@ -452,18 +462,25 @@ def _status(args, language: str) -> int:
 
 def _find(args, language: str) -> int:
     with _open(args) as index:
-        criteria = resolved_filter(index, args)
-        if criteria.is_empty:
-            print(
-                _(
-                    language,
-                    "Give at least one criterion.",
-                    "Bitte mindestens ein Kriterium angeben.",
+        if getattr(args, "group", "") or getattr(args, "ids", None):
+            ids = selected_ids(index, args)
+            hits = by_ids(index, ids)
+            total = len(hits)
+            if args.limit:
+                hits = hits[: args.limit]
+        else:
+            criteria = resolved_filter(index, args)
+            if criteria.is_empty:
+                print(
+                    _(
+                        language,
+                        "Give at least one criterion.",
+                        "Bitte mindestens ein Kriterium angeben.",
+                    )
                 )
-            )
-            return USAGE
-        total = count(index, criteria._replace(limit=0))
-        hits = search(index, criteria)
+                return USAGE
+            total = count(index, criteria._replace(limit=0))
+            hits = search(index, criteria)
         if args.paths:
             for hit in hits:
                 print(os.path.join(hit.folder, hit.file_name))
@@ -628,17 +645,21 @@ def _export(args, language: str) -> int:
         return ERROR
 
     with _open(args) as index:
-        criteria = resolved_filter(index, args)
-        if criteria.is_empty:
-            print(
-                _(
-                    language,
-                    "Give at least one criterion.",
-                    "Bitte mindestens ein Kriterium angeben.",
+        if getattr(args, "group", "") or getattr(args, "ids", None):
+            ids = selected_ids(index, args)
+            hits = by_ids(index, ids)
+        else:
+            criteria = resolved_filter(index, args)
+            if criteria.is_empty:
+                print(
+                    _(
+                        language,
+                        "Give at least one criterion.",
+                        "Bitte mindestens ein Kriterium angeben.",
+                    )
                 )
-            )
-            return USAGE
-        hits = search(index, criteria._replace(limit=0))
+                return USAGE
+            hits = search(index, criteria._replace(limit=0))
         if not hits:
             print(_(language, "Nothing matches.", "Nichts gefunden."))
             return OK

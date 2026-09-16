@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r23.0.0 · Build date 2026-09-16**
+**Revision r24.0.0 · Build date 2026-09-16**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -113,9 +113,15 @@ lrms find --keyword Wedding --paths               # paths only, one per line
 | `--include-copies` | count virtual copies too |
 | `--has-ai-masks` | only photographs with an AI-based mask (Select Sky/Subject, Denoise) |
 | `--has-masks` | only photographs with any local adjustment mask |
+| `--group NAME` | every photograph in this saved group, in addition to the above |
+| `--id` | an explicit index row id, repeatable; combines with everything above |
 
 A `!` in front of a hit means the drive is not attached at the moment. The
 entry is still right — it tells you where to look.
+
+`--group`/`--id` also reach `export`, so a saved group turns into a new
+library in one step: `lrms export --group "Iceland 2024" --to ~/Desktop/Iceland`,
+no need to print its ids with `group-show` and retype them.
 
 `lrms keywords` lists every keyword with its count, `--cameras` every
 camera.
@@ -164,15 +170,17 @@ index knows. `group-add`/`group-remove` accept the same `--id` and filter
 flags as `mark`, so a group can be built from a search, from explicit ids, or
 both at once.
 
-`lrms export` accepts `--mark`, `--set` and `--id` exactly as `find` does, so a
-marked selection, a saved search or a named group's members can be turned into
-a Lightroom catalog the same way any other search result can.
+`lrms export` accepts `--mark`, `--set`, `--group` and `--id` exactly as
+`find` does, so a marked selection, a saved search or a named group turns
+into a Lightroom catalog the same way any other search result can --
+`lrms export --group "Iceland 2024" --to ~/Desktop/Iceland` is the whole
+command, no need to print the group's ids with `group-show` first.
 
-There is, as yet, no window or terminal screen for any of this — see O-33 in
-[13-open-issues.md](13-open-issues.md). Whether a photograph carries an
+Both the window and the terminal interface (`lrms tui`, see below) show
+marks, sets and groups too. Whether a photograph carries an
 AI-based edit (Select Sky, Select Subject, Denoise) can be searched for with
 `--has-ai-masks` (see `find`, above); what the mask itself contains stays
-unopened — see O-36 in the same document.
+unopened — see O-36 in [13-open-issues.md](13-open-issues.md).
 
 ## `lrms duplicates` — the same file more than once
 

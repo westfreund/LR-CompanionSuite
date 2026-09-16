@@ -16,6 +16,25 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [24.0.0] — 2026-09-16 — "Zusammengeführt"
+
+The third step promised alongside O-35: a marked selection or a named group
+turns into a new Lightroom-mergeable library directly, without first printing
+its ids and retyping them.
+
+### Added
+
+- **`--group NAME`** on `find` and `export` (and, for consistency, everywhere
+  else `--mark`/`--set` already applied): every photograph in the named group,
+  in addition to any other criteria given. Resolved the same way `--id`
+  already was, because group membership is not a catalog column to search by.
+- **`--id`** now also reaches `find` and `export`, not only `mark` and
+  `group-add` -- closing a gap the r21.0.0 changelog had already claimed was
+  closed. `lrms group-show NAME` no longer has to be piped into anything by
+  hand: `lrms export --group NAME --to DIR` is now the whole command.
+
+---
+
 ## [23.0.0] — 2026-09-16 — "Viergeteilt"
 
 O-33: LR-MetaSearch gains a terminal interface, its third front end after the

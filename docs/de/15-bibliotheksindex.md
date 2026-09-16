@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r23.0.0 · Build-Datum 2026-09-16**
+**Revision r24.0.0 · Build-Datum 2026-09-16**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -117,9 +117,16 @@ lrms find --keyword Hochzeit --paths              # nur Pfade, zeilenweise
 | `--include-copies` | virtuelle Kopien mitzählen |
 | `--has-ai-masks` | nur Fotos mit KI-basierter Maske (Himmel/Motiv auswählen, Denoise) |
 | `--has-masks` | nur Fotos mit irgendeiner lokalen Korrekturmaske |
+| `--group NAME` | jedes Foto in dieser gespeicherten Gruppe, zusätzlich zum Obigen |
+| `--id` | eine explizite Index-Zeilen-ID, mehrfach angebbar; kombiniert sich mit allem Obigen |
 
 Ein `!` vor einem Treffer heißt: Das Laufwerk ist gerade nicht angeschlossen.
 Der Eintrag stimmt trotzdem — er sagt Ihnen, wo zu suchen ist.
+
+`--group`/`--id` erreichen auch `export`, sodass eine gespeicherte Gruppe in
+einem Schritt zu einer neuen Bibliothek wird:
+`lrms export --group "Island 2024" --to ~/Desktop/Island` — kein Ausdrucken
+der IDs mit `group-show` und erneutes Eintippen nötig.
 
 `lrms keywords` listet alle Stichwörter mit Anzahl, `--cameras` alle
 Kameras.
@@ -169,16 +176,19 @@ Katalog umfassen, den der Index kennt. `group-add`/`group-remove` akzeptieren
 dieselben `--id`- und Filter-Flags wie `mark`, sodass eine Gruppe aus einer
 Suche, aus expliziten IDs oder aus beidem zugleich entstehen kann.
 
-`lrms export` akzeptiert `--mark`, `--set` und `--id` genau wie `find`, sodass
-sich eine markierte Auswahl, eine gespeicherte Suche oder die Mitglieder einer
-benannten Gruppe genauso in einen Lightroom-Katalog verwandeln lassen wie jedes
-andere Suchergebnis.
+`lrms export` akzeptiert `--mark`, `--set`, `--group` und `--id` genau wie
+`find`, sodass sich eine markierte Auswahl, eine gespeicherte Suche oder eine
+benannte Gruppe genauso in einen Lightroom-Katalog verwandeln lässt wie jedes
+andere Suchergebnis —
+`lrms export --group "Island 2024" --to ~/Desktop/Island` ist der ganze
+Befehl, kein Ausdrucken der Gruppen-IDs mit `group-show` nötig.
 
-Für all das gibt es noch kein Fenster und keinen Terminal-Bildschirm — siehe
-O-33 in [13-offene-punkte.md](13-offene-punkte.md). Ob ein Foto eine
+Sowohl das Fenster als auch die Terminaloberfläche (`lrms tui`, siehe unten)
+zeigen Markierungen, Sets und Gruppen inzwischen ebenfalls. Ob ein Foto eine
 KI-basierte Bearbeitung trägt (Himmel oder Motiv auswählen, Denoise), lässt
 sich mit `--has-ai-masks` durchsuchen (siehe `find` oben); was die Maske
-selbst enthält, bleibt ungeöffnet — siehe O-36 im selben Dokument.
+selbst enthält, bleibt ungeöffnet — siehe O-36 in
+[13-offene-punkte.md](13-offene-punkte.md).
 
 ## `lrms duplicates` — dieselbe Datei mehrfach
 

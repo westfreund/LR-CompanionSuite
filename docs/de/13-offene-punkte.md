@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r23.0.0 · Build-Datum 2026-09-16**
+**Revision r24.0.0 · Build-Datum 2026-09-16**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -538,10 +538,12 @@ wie `query.py` ausschließlich einen Katalog liest.
   ergeben allesamt eine Liste von Index-Zeilen-IDs, und `subset.build()`
   unterscheidet nicht, welches der drei sie geliefert hat.
 
-**Noch nicht getan**, und zwar absichtlich, aus demselben Grund, aus dem O-27
-zuerst als Kommandozeile auslieferte: Fenster und Terminaloberfläche zeigen
-davon noch nichts. Beides ist der naheliegende nächste Schritt und braucht
-keine weitere Entscheidung, nur Zeit.
+**Seither ausgeliefert:** Fenster und Terminaloberfläche zeigen Markierungen,
+Sets und Gruppen inzwischen beide (O-33, r23.0.0). Eine benannte Gruppe oder
+eine explizite ID erreicht jetzt außerdem direkt `find` und `export`
+(r24.0.0) — `lrms export --group NAME --to DIR` ist der ganze Befehl, wo
+vorher nur das Ausdrucken der Gruppen-IDs mit `group-show` und erneute
+Eintippen half.
 
 ### O-36 · KI-Bearbeitungen von Lightroom ✔ r22.0.0 (ein erstes, sicheres Ergebnis)
 Zusammen mit O-35 am 16.09.2026 aufgeworfen. Am 16.09.2026 an einem echten

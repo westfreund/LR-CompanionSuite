@@ -743,3 +743,56 @@ def test_grouping_through_the_command_line(filled, capsys):
 
     assert main(["group-list", "--index", str(filled.path)]) == 0
     assert "favourites" in capsys.readouterr().out
+
+
+def test_finding_and_exporting_a_named_group(filled, tmp_path, capsys):
+    """The dedicated route from a curated selection to a new library.
+
+    ``--group`` is not a ``Filter`` field -- membership is not a catalog
+    column to match against -- so it is resolved the same way ``--id`` is,
+    through ``selected_ids()``.
+    """
+    from lrcompanion.metasearch.main import main
+
+    assert (
+        main(["group-add", "--index", str(filled.path), "favourites", "--keyword", "Portrait"]) == 0
+    )
+    capsys.readouterr()
+
+    assert main(["find", "--index", str(filled.path), "--group", "favourites"]) == 0
+    assert "A0001.CR2" in capsys.readouterr().out
+
+    target = tmp_path / "out"
+    code = main(
+        [
+            "export",
+            "--index",
+            str(filled.path),
+            "--group",
+            "favourites",
+            "--to",
+            str(target),
+            "-y",
+        ]
+    )
+    assert code == 0
+    assert any(target.iterdir())
+
+
+def test_finding_and_exporting_explicit_ids(filled, tmp_path, capsys):
+    """``--id`` reaches ``find``/``export`` too, not only ``mark``/``group-add``."""
+    from lrcompanion.metasearch.main import main
+
+    hits = query.search(filled, query.Filter(keywords=("Portrait",)))
+    photo_id = hits[0].photo_id
+    capsys.readouterr()
+
+    assert main(["find", "--index", str(filled.path), "--id", str(photo_id)]) == 0
+    assert "A0001.CR2" in capsys.readouterr().out
+
+    target = tmp_path / "out-ids"
+    code = main(
+        ["export", "--index", str(filled.path), "--id", str(photo_id), "--to", str(target), "-y"]
+    )
+    assert code == 0
+    assert any(target.iterdir())

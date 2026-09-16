@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r23.0.0 · Build date 2026-09-16**
+**Revision r24.0.0 · Build date 2026-09-16**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -502,10 +502,11 @@ Delivered as three new tables in the index (`marks`, `filter_sets`, `groups` /
   resolve to a list of index row ids, and `subset.build()` does not care which
   of the three produced it.
 
-**Not yet done**, and intentionally so, for the same reason O-27 shipped as a
-command line first: the window and the terminal interface do not show any of
-this yet. Both are the obvious next step and need no further decision, only
-time.
+**Delivered since:** the window and the terminal interface both show marks,
+sets and groups (O-33, r23.0.0). A named group or an explicit id also reaches
+`find` and `export` directly now (r24.0.0) -- `lrms export --group NAME --to
+DIR` is the whole command, where printing a group's ids with `group-show` and
+retyping them was the only way before.
 
 ### O-36 · Lightroom's AI-based edits ✔ r22.0.0 (a first, safe result)
 Raised alongside O-35 on 16 September 2026. Researched against a real
