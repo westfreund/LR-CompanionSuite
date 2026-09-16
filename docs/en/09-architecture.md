@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r20.0.3 · Build date 2026-09-15**
+**Revision r21.0.0 · Build date 2026-09-16**
 
 ## Guiding rule
 
@@ -68,6 +68,7 @@ LR-FolderCraft/
 │   │   ├── store.py                the index file and its schema
 │   │   ├── scan.py                 finding and reading catalogs
 │   │   ├── query.py                searching
+│   │   ├── curation.py             marks, saved filter sets, free groups
 │   │   ├── duplicates.py           sameness and nearness
 │   │   ├── subset.py               copying and reducing catalogs
 │   │   ├── volumes.py              drive identity, per operating system

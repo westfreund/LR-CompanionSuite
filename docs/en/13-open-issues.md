@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r20.0.3 · Build date 2026-09-15**
+**Revision r21.0.0 · Build date 2026-09-16**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -444,6 +444,75 @@ the limit of one open catalog at a time. The derivation itself, which is the
 hard part, would be the same either way: getting the keywords *Andreas
 Vorreyer* and *Kathrin* out of `2025.05.17 Andreas Vorreyer - Kathrin/` is
 pattern work of the kind the existing rule engine already does.
+
+## Curating: marks, saved filters, groups
+
+Agreed on **16 September 2026**. Andreas wants to view, filter and mark the
+copy of a whole library now sitting on a spare drive, keep the filters that
+matter under a name, group photographs freely, and later export a marked
+selection with its develop settings intact -- virtual copies included. A
+suite home page listing every tool was also asked for; it already exists
+(`suite/launcher.py`, delivered with r20.0.0) and needed no further decision.
+
+Four questions were put and settled before any code was written, exactly as
+for the index itself:
+
+| Question | Decision |
+| --- | --- |
+| Where does curating live? | **Inside LR-MetaSearch**, not a third tool. The reasoning of O-32 still holds: one index, one guard test, one release ritual. |
+| What to build first? | **The index schema and the command line**, mirroring how the index itself arrived (O-27: command line first, the window afterwards). |
+| What is a "group"? | **A free grouping of the tool's own**, independent of Lightroom stacks or collections, so a photograph can sit in as many groups as make sense and a group can span libraries. |
+| What about AI-based edits? | **Research first, promise nothing yet.** See O-36. |
+
+### O-35 · Curating: marks, saved filter sets, free groups ✔ r21.0.0
+Delivered as three new tables in the index (`marks`, `filter_sets`, `groups` /
+`group_photos`) and the module that operates on them, `metasearch/curation.py`
+-- read and write, but only ever against the index's own file, exactly as
+`query.py` only ever reads a catalog.
+
+- **Marks** are a free-text label attached to a photograph
+  (`lrfc index mark --label pick ...`), removable the same way, and usable as
+  a search criterion (`--mark pick`) precisely like a keyword or a camera
+  model. `lrfc index marks` lists every label with how many photographs carry
+  it.
+- **Filter sets** keep a `query.Filter` under a name
+  (`lrfc index set-save NAME ...`), loadable again with `--set NAME` on `find`
+  or `export` instead of retyping the criteria. Serialised as JSON, because the
+  filter is a flat structure of strings, numbers and short tuples and nothing
+  about it needs a schema of its own.
+- **Groups** collect photographs under a name regardless of which catalog they
+  came from (`lrfc index group-add NAME ...`), created the moment something is
+  first added.
+- Every one of the three feeds the same selection the export already
+  understood (O-29): a group, the hits of a saved set, or a marked label all
+  resolve to a list of index row ids, and `subset.build()` does not care which
+  of the three produced it.
+
+**Not yet done**, and intentionally so, for the same reason O-27 shipped as a
+command line first: the window and the terminal interface do not show any of
+this yet. Both are the obvious next step and need no further decision, only
+time.
+
+### O-36 · Lightroom's AI-based edits — research, not yet a feature
+Raised alongside O-35 on 16 September 2026: Lightroom's AI-based tools --
+Denoise, Select Sky, Select Subject and the masking they produce -- keep their
+data somewhere the catalog's own tables do not fully explain. Two things are
+known already, from the export work in O-29:
+
+- Masking data lives, at least in part, in the `.lrcat-data` directory beside
+  the catalog -- a key-value blob store Lightroom Classic 11 and later expects,
+  which the export already copies along unread and unreduced (r20.0.1).
+- Nothing in this project has yet opened that store to see what is inside it,
+  what a mask or a Denoise result looks like in it, or whether it can be
+  searched, matched to a photograph, or reduced the way a catalog can.
+
+Deliberately **not** attempted blind: guessing at an undocumented, evolving
+Adobe format and shipping it as a feature risks being confidently wrong in a
+way only Lightroom itself would expose -- exactly the lesson of O-29's three
+failed attempts, each of which only Lightroom could catch. The next step is to
+inspect a real `.lrcat-data` directory from a library known to use these
+features and write down what is found, before any code promises to search or
+filter by it.
 
 ## Ideas, not commitments
 

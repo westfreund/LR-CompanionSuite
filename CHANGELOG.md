@@ -16,6 +16,48 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [21.0.0] — 2026-09-16 — "Sichtung"
+
+Curating, agreed as O-35: a photograph can now be marked, a search can be kept
+under a name, and photographs can be grouped freely — all inside the same
+index that already spans every library, none of it written back to Lightroom.
+
+### Added
+
+- **`lrfc index mark` / `unmark`** attach or remove a freely named label — a
+  pick, a reject, a colour of one's own — on every photograph a filter or an
+  explicit `--id` selects. A label is a search criterion in its own right
+  (`--mark pick`), so a curated selection is found again the same way anything
+  else is. `lrfc index marks` lists every label in use, with how many
+  photographs carry it.
+- **`lrfc index set-save` / `set-list` / `set-delete`** keep a search under a
+  name and run it again with `--set NAME` on `find` or `export`, instead of
+  retyping the criteria. A set is refused a second name unless `--overwrite`
+  is given, so a saved search cannot be replaced by accident.
+- **`lrfc index group-add` / `group-remove` / `group-list` / `group-show` /
+  `group-delete`** collect photographs into a free group that answers to
+  neither a Lightroom stack nor a collection, and can hold photographs from any
+  number of libraries at once. A group is created the moment something is
+  first added to it.
+- All three sit on three new tables in the index (`marks`, `filter_sets`,
+  `groups` / `group_photos`); the existing index file gains them the next time
+  it is opened; nothing already in it is touched.
+- `lrfc index export` and `find` accept marks, saved sets and explicit ids
+  exactly where they already accepted keywords, camera or date — a marked
+  selection can be exported with its develop settings and virtual copies the
+  same way a filtered one always could (O-29).
+
+### Known limits
+
+- Command line only, like the index itself at first (O-27/O-31): the window
+  and the terminal interface do not yet show marks, sets or groups.
+- Whether Lightroom's AI-based edits (Denoise, sky and subject masks) can be
+  recognised from the index is unresearched. `.lrcat-data` is already carried
+  along by export (O-29) as an opaque blob store; what is inside it is not
+  yet understood. Tracked as O-36.
+
+---
+
 ## [20.0.3] — 2026-09-15
 
 ### Fixed

@@ -30,6 +30,7 @@ class Filter(NamedTuple):
     with_gps: bool = False
     include_copies: bool = False  # virtual copies
     include_superseded: bool = False  # photographs in catalogs known to be copies
+    marks: tuple[str, ...] = ()  # every one of these curation labels must be present
     limit: int = 0
 
     @property
@@ -47,6 +48,7 @@ class Filter(NamedTuple):
                 self.until,
                 self.min_rating,
                 self.with_gps,
+                self.marks,
             ]
         )
 
@@ -106,12 +108,15 @@ def _where(criteria: Filter) -> tuple[str, list]:
         )
         params.append(keyword)
     if criteria.any_keywords:
-        marks = ", ".join("?" for _ in criteria.any_keywords)
+        placeholders = ", ".join("?" for _ in criteria.any_keywords)
         clauses.append(
             "exists (select 1 from photo_keywords k where k.photo = p.id"
-            " and k.keyword in ({m}))".format(m=marks)
+            " and k.keyword in ({m}))".format(m=placeholders)
         )
         params += list(criteria.any_keywords)
+    for label in criteria.marks:
+        clauses.append("exists (select 1 from marks m where m.photo = p.id and m.label = ?)")
+        params.append(label)
 
     return (" where " + " and ".join(clauses) if clauses else ""), params
 
@@ -127,15 +132,15 @@ join volumes  v on v.identity = c.volume
 """
 
 
-def search(index: Index, criteria: Filter) -> list[Hit]:
-    """Every photograph matching *criteria*, newest capture first."""
+def _run(index: Index, sql: str, params: list) -> list[Hit]:
+    """Turn rows from :data:`SELECT` into :class:`Hit` objects.
+
+    Shared by :func:`search` and :func:`by_ids`, so a criterion-based search
+    and a lookup of rows already known -- a saved group, say -- agree on what
+    a hit looks like.
+    """
     import os
 
-    clause, params = _where(criteria)
-    sql = SELECT + clause + " order by p.capture_time desc, p.base_name"
-    if criteria.limit:
-        sql += " limit ?"
-        params.append(criteria.limit)
     hits = []
     # Whether the photographs can be reached, judged by the folder they are in
     # rather than by the drive the *catalog* sits on. Those are not the same
@@ -163,6 +168,31 @@ def search(index: Index, criteria: Filter) -> list[Hit]:
             )
         )
     return hits
+
+
+def search(index: Index, criteria: Filter) -> list[Hit]:
+    """Every photograph matching *criteria*, newest capture first."""
+    clause, params = _where(criteria)
+    sql = SELECT + clause + " order by p.capture_time desc, p.base_name"
+    if criteria.limit:
+        sql += " limit ?"
+        params.append(criteria.limit)
+    return _run(index, sql, params)
+
+
+def by_ids(index: Index, photo_ids: list[int]) -> list[Hit]:
+    """The photographs named by *photo_ids*, in the order given.
+
+    For showing rows already chosen -- a saved group, a set of marked photos --
+    rather than searched for again.
+    """
+    ids = [int(i) for i in photo_ids]
+    if not ids:
+        return []
+    placeholders = ", ".join("?" for _ in ids)
+    sql = SELECT + " where p.id in ({m})".format(m=placeholders)
+    by_id = {hit.photo_id: hit for hit in _run(index, sql, ids)}
+    return [by_id[i] for i in ids if i in by_id]
 
 
 def count(index: Index, criteria: Filter) -> int:

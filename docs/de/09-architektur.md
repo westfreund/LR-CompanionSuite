@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r20.0.3 · Build-Datum 2026-09-15**
+**Revision r21.0.0 · Build-Datum 2026-09-16**
 
 ## Leitregel
 
@@ -70,6 +70,7 @@ LR-FolderCraft/
 │   │   ├── store.py                die Indexdatei und ihr Schema
 │   │   ├── scan.py                 Kataloge finden und lesen
 │   │   ├── query.py                Suche
+│   │   ├── curation.py             Markierungen, Filter-Sets, freie Gruppen
 │   │   ├── duplicates.py           Gleichheit und Nähe
 │   │   ├── subset.py               Kataloge kopieren und verkleinern
 │   │   ├── volumes.py              Laufwerkskennung je Betriebssystem

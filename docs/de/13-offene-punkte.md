@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r20.0.3 · Build-Datum 2026-09-15**
+**Revision r21.0.0 · Build-Datum 2026-09-16**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -477,6 +477,79 @@ mitbringt. Die Ableitung selbst, also der schwierige Teil, wäre in beiden Fäll
 dieselbe: Aus `2025.05.17 Andreas Vorreyer - Kathrin/` die Stichwörter
 *Andreas Vorreyer* und *Kathrin* zu gewinnen, ist Musterarbeit, wie sie die
 vorhandene Regel-Maschine bereits leistet.
+
+## Kuratieren: Markierungen, gespeicherte Filter, Gruppen
+
+Abgestimmt am **16.09.2026**. Andreas möchte die Kopie einer ganzen Bibliothek,
+die gerade auf einem Ersatzlaufwerk liegt, ansehen, filtern und markieren, die
+wichtigen Filter unter einem Namen aufbewahren, Fotos frei gruppieren und
+später eine markierte Auswahl samt Entwicklungseinstellungen exportieren —
+virtuelle Kopien eingeschlossen. Eine Suite-Startseite mit allen Werkzeugen war
+ebenfalls gewünscht; sie besteht bereits (`suite/launcher.py`, seit r20.0.0)
+und brauchte keine weitere Entscheidung.
+
+Vier Fragen wurden gestellt und geklärt, bevor Code entstand — wie schon beim
+Index selbst:
+
+| Frage | Entscheidung |
+| --- | --- |
+| Wo lebt das Kuratieren? | **Innerhalb von LR-MetaSearch**, kein drittes Werkzeug. Die Begründung aus O-32 trägt weiter: ein Index, ein Wächtertest, ein Veröffentlichungsritual. |
+| Was zuerst bauen? | **Datenbankschema und Kommandozeile**, so wie schon der Index selbst entstand (O-27: erst Kommandozeile, dann das Fenster). |
+| Was ist eine „Gruppe"? | **Eine freie, eigene Gruppierung**, unabhängig von Lightroom-Stapeln oder -Sammlungen, sodass ein Foto in beliebig vielen Gruppen stehen und eine Gruppe mehrere Bibliotheken umfassen kann. |
+| Wie mit KI-Bearbeitungen umgehen? | **Erst erforschen, noch nichts versprechen.** Siehe O-36. |
+
+### O-35 · Kuratieren: Markierungen, gespeicherte Filter-Sets, freie Gruppen ✔ r21.0.0
+Geliefert als drei neue Tabellen im Index (`marks`, `filter_sets`, `groups` /
+`group_photos`) und das Modul, das darauf arbeitet, `metasearch/curation.py` —
+lesend und schreibend, aber ausschließlich gegen die eigene Indexdatei, genau
+wie `query.py` ausschließlich einen Katalog liest.
+
+- **Markierungen** sind ein frei benanntes Etikett an einem Foto
+  (`lrfc index mark --label pick ...`), ebenso entfernbar, und als
+  Suchkriterium nutzbar (`--mark pick`) — genau wie ein Stichwort oder ein
+  Kameramodell. `lrfc index marks` listet jedes Etikett mit der Zahl der Fotos,
+  die es tragen.
+- **Filter-Sets** bewahren einen `query.Filter` unter einem Namen
+  (`lrfc index set-save NAME ...`), wieder ladbar mit `--set NAME` bei `find`
+  oder `export`, statt die Kriterien erneut einzutippen. Als JSON
+  serialisiert, weil der Filter eine flache Struktur aus Zeichenketten, Zahlen
+  und kurzen Tupeln ist und kein eigenes Schema braucht.
+- **Gruppen** sammeln Fotos unter einem Namen, unabhängig davon, aus welchem
+  Katalog sie stammen (`lrfc index group-add NAME ...`), angelegt in dem
+  Moment, in dem ihr zum ersten Mal etwas hinzugefügt wird.
+- Alle drei speisen dieselbe Auswahl, die der Export bereits kennt (O-29):
+  eine Gruppe, die Treffer eines gespeicherten Sets oder eine Markierung
+  ergeben allesamt eine Liste von Index-Zeilen-IDs, und `subset.build()`
+  unterscheidet nicht, welches der drei sie geliefert hat.
+
+**Noch nicht getan**, und zwar absichtlich, aus demselben Grund, aus dem O-27
+zuerst als Kommandozeile auslieferte: Fenster und Terminaloberfläche zeigen
+davon noch nichts. Beides ist der naheliegende nächste Schritt und braucht
+keine weitere Entscheidung, nur Zeit.
+
+### O-36 · KI-Bearbeitungen von Lightroom — Forschungsstand, noch kein Feature
+Zusammen mit O-35 am 16.09.2026 aufgeworfen: Lightrooms KI-Werkzeuge — Denoise,
+Himmel und Motiv auswählen und die daraus entstehenden Masken — halten ihre
+Daten an einer Stelle, die die eigenen Tabellen des Katalogs nicht vollständig
+erklären. Zwei Dinge sind bereits aus der Exportarbeit in O-29 bekannt:
+
+- Maskendaten liegen zumindest teilweise im Verzeichnis `.lrcat-data` neben dem
+  Katalog — einem Schlüssel-Wert-Blobspeicher, den Lightroom Classic 11 und
+  später erwartet und den der Export bereits ungelesen und unverkleinert
+  mitkopiert (r20.0.1).
+- Nichts in diesem Projekt hat diesen Speicher bisher geöffnet, um zu sehen,
+  was darin steckt, wie eine Maske oder ein Denoise-Ergebnis darin aussieht,
+  oder ob sich danach suchen, es einem Foto zuordnen oder wie ein Katalog
+  verkleinern lässt.
+
+Bewusst **nicht** blind versucht: Ein undokumentiertes, sich wandelndes
+Adobe-Format zu erraten und als Feature auszuliefern riskiert, auf eine Weise
+sicher falsch zu liegen, die nur Lightroom selbst aufdecken würde — genau die
+Lehre aus O-29s drei fehlgeschlagenen Anläufen, von denen jeder nur in
+Lightroom auffiel. Der nächste Schritt ist, ein echtes `.lrcat-data`-Verzeichnis
+einer Bibliothek zu untersuchen, die diese Funktionen nachweislich nutzt, und
+aufzuschreiben, was sich findet — bevor Code verspricht, danach zu suchen oder
+zu filtern.
 
 ## Ideen, keine Zusagen
 

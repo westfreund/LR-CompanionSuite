@@ -15,8 +15,23 @@ from pathlib import Path
 
 from ..logging_setup import get_logger
 from . import default_index_path
+from .curation import (
+    CurationError,
+    add_to_group,
+    delete_filter_set,
+    delete_group,
+    group_members,
+    labels,
+    list_filter_sets,
+    list_groups,
+    load_filter_set,
+    mark,
+    remove_from_group,
+    save_filter_set,
+    unmark,
+)
 from .duplicates import catalog_copies, identical, near, summary
-from .query import Filter, cameras, count, keywords, search
+from .query import Filter, by_ids, cameras, count, keywords, search
 from .scan import scan
 from .store import Index, IndexError_
 from .subset import SubsetError, build
@@ -62,6 +77,49 @@ def add_filter_flags(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="include catalogs the scan judged to be copies",
     )
+    group.add_argument("--mark", action="append", default=[], help="must carry this curation label")
+    group.add_argument(
+        "--set", default="", help="use a saved filter set instead of the flags above"
+    )
+
+
+def add_id_flag(parser: argparse.ArgumentParser) -> None:
+    """Explicit index row ids, for commands a filter alone cannot drive."""
+    parser.add_argument(
+        "--id",
+        type=int,
+        action="append",
+        default=[],
+        dest="ids",
+        help="an index row id, repeatable",
+    )
+
+
+def selected_ids(index: Index, args: argparse.Namespace) -> list[int]:
+    """Every photo id a command should act on: the filter's hits plus explicit ids.
+
+    Kept in one place because ``mark``, ``group-add`` and their opposites all
+    offer the same two ways in: type criteria, as with ``find``, or name rows
+    already known -- typically because a GUI or a previous command printed them.
+    """
+    ids = {int(i) for i in getattr(args, "ids", []) or []}
+    criteria = resolved_filter(index, args)
+    if not criteria.is_empty:
+        ids.update(hit.photo_id for hit in search(index, criteria._replace(limit=0)))
+    return sorted(ids)
+
+
+def resolved_filter(index: Index, args: argparse.Namespace) -> Filter:
+    """The criteria to search with: a saved set if named, else the typed flags.
+
+    Needs the index open, because that is where a filter set lives -- unlike
+    every other flag, which needs nothing but the command line itself.
+    """
+    name = getattr(args, "set", "")
+    if name:
+        saved = load_filter_set(index, name)
+        return saved.filter._replace(limit=getattr(args, "limit", 0) or 0)
+    return filter_from(args)
 
 
 def filter_from(args: argparse.Namespace) -> Filter:
@@ -79,6 +137,7 @@ def filter_from(args: argparse.Namespace) -> Filter:
         with_gps=args.with_gps,
         include_copies=args.include_copies,
         include_superseded=args.include_superseded,
+        marks=tuple(getattr(args, "mark", []) or []),
         limit=getattr(args, "limit", 0) or 0,
     )
 
@@ -154,6 +213,70 @@ def add_subcommands(inner, add_global_flags) -> None:
     add_filter_flags(p_export)
     add_global_flags(p_export)
 
+    # -- curation: marks, saved filters, groups --------------------------
+
+    p_mark = inner.add_parser("mark", help="attach a curation label to a selection")
+    p_mark.add_argument("--index", default="")
+    p_mark.add_argument("--label", required=True, help="the label to attach, e.g. 'pick'")
+    add_id_flag(p_mark)
+    add_filter_flags(p_mark)
+    add_global_flags(p_mark)
+
+    p_unmark = inner.add_parser("unmark", help="remove a curation label from a selection")
+    p_unmark.add_argument("--index", default="")
+    p_unmark.add_argument("--label", required=True)
+    add_id_flag(p_unmark)
+    add_filter_flags(p_unmark)
+    add_global_flags(p_unmark)
+
+    p_marks = inner.add_parser("marks", help="every curation label in use, with counts")
+    p_marks.add_argument("--index", default="")
+    add_global_flags(p_marks)
+
+    p_set_save = inner.add_parser("set-save", help="keep a search under a name")
+    p_set_save.add_argument("--index", default="")
+    p_set_save.add_argument("name", help="the name to save it under")
+    p_set_save.add_argument("--overwrite", action="store_true", help="replace an existing set")
+    add_filter_flags(p_set_save)
+    add_global_flags(p_set_save)
+
+    p_set_list = inner.add_parser("set-list", help="every saved filter set")
+    p_set_list.add_argument("--index", default="")
+    add_global_flags(p_set_list)
+
+    p_set_delete = inner.add_parser("set-delete", help="forget a saved filter set")
+    p_set_delete.add_argument("--index", default="")
+    p_set_delete.add_argument("name")
+    add_global_flags(p_set_delete)
+
+    p_group_add = inner.add_parser("group-add", help="add a selection to a free group")
+    p_group_add.add_argument("--index", default="")
+    p_group_add.add_argument("name", help="the group's name; created if new")
+    add_id_flag(p_group_add)
+    add_filter_flags(p_group_add)
+    add_global_flags(p_group_add)
+
+    p_group_remove = inner.add_parser("group-remove", help="remove a selection from a group")
+    p_group_remove.add_argument("--index", default="")
+    p_group_remove.add_argument("name")
+    add_id_flag(p_group_remove)
+    add_filter_flags(p_group_remove)
+    add_global_flags(p_group_remove)
+
+    p_group_list = inner.add_parser("group-list", help="every group, with how many photos")
+    p_group_list.add_argument("--index", default="")
+    add_global_flags(p_group_list)
+
+    p_group_show = inner.add_parser("group-show", help="the photographs in one group")
+    p_group_show.add_argument("--index", default="")
+    p_group_show.add_argument("name")
+    add_global_flags(p_group_show)
+
+    p_group_delete = inner.add_parser("group-delete", help="forget a group (not its photographs)")
+    p_group_delete.add_argument("--index", default="")
+    p_group_delete.add_argument("name")
+    add_global_flags(p_group_delete)
+
 
 def _open(args) -> Index:
     return Index.open(args.index or None, create=getattr(args, "index_command", "") == "scan")
@@ -165,8 +288,12 @@ def cmd_index(args: argparse.Namespace) -> int:
         print(
             _(
                 language,
-                "Say what to do: scan, status, find, keywords, duplicates, export.",
-                "Bitte angeben, was zu tun ist: scan, status, find, keywords, duplicates, export.",
+                "Say what to do: scan, status, find, keywords, duplicates, export, "
+                "mark, unmark, marks, set-save, set-list, set-delete, group-add, "
+                "group-remove, group-list, group-show, group-delete.",
+                "Bitte angeben, was zu tun ist: scan, status, find, keywords, duplicates, "
+                "export, mark, unmark, marks, set-save, set-list, set-delete, group-add, "
+                "group-remove, group-list, group-show, group-delete.",
             )
         )
         return USAGE
@@ -177,6 +304,9 @@ def cmd_index(args: argparse.Namespace) -> int:
     try:
         return handler(args, language)
     except IndexError_ as exc:
+        print(str(exc))
+        return ERROR
+    except CurationError as exc:
         print(str(exc))
         return ERROR
 
@@ -305,17 +435,17 @@ def _status(args, language: str) -> int:
 
 
 def _find(args, language: str) -> int:
-    criteria = filter_from(args)
-    if criteria.is_empty:
-        print(
-            _(
-                language,
-                "Give at least one criterion.",
-                "Bitte mindestens ein Kriterium angeben.",
-            )
-        )
-        return USAGE
     with _open(args) as index:
+        criteria = resolved_filter(index, args)
+        if criteria.is_empty:
+            print(
+                _(
+                    language,
+                    "Give at least one criterion.",
+                    "Bitte mindestens ein Kriterium angeben.",
+                )
+            )
+            return USAGE
         total = count(index, criteria._replace(limit=0))
         hits = search(index, criteria)
         if args.paths:
@@ -476,22 +606,22 @@ def _report_data_size(index, hits, args, language: str) -> None:
 
 
 def _export(args, language: str) -> int:
-    criteria = filter_from(args)
-    if criteria.is_empty:
-        print(
-            _(
-                language,
-                "Give at least one criterion.",
-                "Bitte mindestens ein Kriterium angeben.",
-            )
-        )
-        return USAGE
     target = Path(args.to).expanduser()
     if target.exists() and any(target.iterdir()):
         print(_(language, "{p} is not empty.", "{p} ist nicht leer.").format(p=target))
         return ERROR
 
     with _open(args) as index:
+        criteria = resolved_filter(index, args)
+        if criteria.is_empty:
+            print(
+                _(
+                    language,
+                    "Give at least one criterion.",
+                    "Bitte mindestens ein Kriterium angeben.",
+                )
+            )
+            return USAGE
         hits = search(index, criteria._replace(limit=0))
         if not hits:
             print(_(language, "Nothing matches.", "Nichts gefunden."))
@@ -581,6 +711,176 @@ def _export(args, language: str) -> int:
     return OK
 
 
+def _print_hits(hits, language: str) -> None:
+    """The one-line-per-photo listing ``find``, ``group-show`` and friends share."""
+    for hit in hits:
+        print(
+            "  {mark} {f:<36} {c:<22} {t:<16} {v}".format(
+                mark=" " if hit.reachable else "!",
+                f=hit.file_name[:36],
+                c=hit.catalog[:22],
+                t=hit.capture_time[:16].replace("T", " "),
+                v=hit.volume[:16],
+            )
+        )
+
+
+def _mark(args, language: str) -> int:
+    with _open(args) as index:
+        ids = selected_ids(index, args)
+        if not ids:
+            print(_(language, "Nothing selected.", "Nichts ausgewählt."))
+            return USAGE
+        added = mark(index, ids, args.label)
+        index.db.commit()
+    print(
+        _(
+            language,
+            "{n} of {t} photograph(s) newly labelled {l!r}.",
+            "{n} von {t} Foto(s) neu mit {l!r} markiert.",
+        ).format(n=added, t=len(ids), l=args.label)
+    )
+    return OK
+
+
+def _unmark(args, language: str) -> int:
+    with _open(args) as index:
+        ids = selected_ids(index, args)
+        if not ids:
+            print(_(language, "Nothing selected.", "Nichts ausgewählt."))
+            return USAGE
+        removed = unmark(index, ids, args.label)
+        index.db.commit()
+    print(
+        _(
+            language,
+            "{n} label(s) {l!r} removed.",
+            "{n} Markierung(en) {l!r} entfernt.",
+        ).format(n=removed, l=args.label)
+    )
+    return OK
+
+
+def _marks(args, language: str) -> int:
+    with _open(args) as index:
+        rows = labels(index)
+    if not rows:
+        print(_(language, "Nothing is marked yet.", "Es ist noch nichts markiert."))
+        return OK
+    for label, number in rows:
+        print("  {l:<24} {n:>9}".format(l=label[:24], n=_n(number, language)))
+    return OK
+
+
+def _set_save(args, language: str) -> int:
+    with _open(args) as index:
+        criteria = filter_from(args)
+        if criteria.is_empty:
+            print(
+                _(
+                    language,
+                    "Give at least one criterion to save.",
+                    "Bitte mindestens ein Kriterium zum Speichern angeben.",
+                )
+            )
+            return USAGE
+        save_filter_set(index, args.name, criteria, overwrite=args.overwrite)
+        index.db.commit()
+    print(_(language, "Saved as {n!r}.", "Als {n!r} gespeichert.").format(n=args.name))
+    return OK
+
+
+def _set_list(args, language: str) -> int:
+    with _open(args) as index:
+        rows = list_filter_sets(index)
+    if not rows:
+        print(_(language, "No filter sets saved yet.", "Noch keine Filter-Sets gespeichert."))
+        return OK
+    for saved in rows:
+        print("  {n:<24} {u}".format(n=saved.name[:24], u=saved.updated[:16].replace("T", " ")))
+    return OK
+
+
+def _set_delete(args, language: str) -> int:
+    with _open(args) as index:
+        delete_filter_set(index, args.name)
+        index.db.commit()
+    print(_(language, "Forgotten: {n!r}.", "Vergessen: {n!r}.").format(n=args.name))
+    return OK
+
+
+def _group_add(args, language: str) -> int:
+    with _open(args) as index:
+        ids = selected_ids(index, args)
+        if not ids:
+            print(_(language, "Nothing selected.", "Nichts ausgewählt."))
+            return USAGE
+        added = add_to_group(index, args.name, ids)
+        index.db.commit()
+    print(
+        _(
+            language,
+            "{n} of {t} photograph(s) newly in {g!r}.",
+            "{n} von {t} Foto(s) neu in {g!r}.",
+        ).format(n=added, t=len(ids), g=args.name)
+    )
+    return OK
+
+
+def _group_remove(args, language: str) -> int:
+    with _open(args) as index:
+        ids = selected_ids(index, args)
+        if not ids:
+            print(_(language, "Nothing selected.", "Nichts ausgewählt."))
+            return USAGE
+        removed = remove_from_group(index, args.name, ids)
+        index.db.commit()
+    print(
+        _(language, "{n} removed from {g!r}.", "{n} aus {g!r} entfernt.").format(
+            n=removed, g=args.name
+        )
+    )
+    return OK
+
+
+def _group_list(args, language: str) -> int:
+    with _open(args) as index:
+        rows = list_groups(index)
+    if not rows:
+        print(_(language, "No groups yet.", "Noch keine Gruppen."))
+        return OK
+    for group in rows:
+        print(
+            "  {n:<24} {c:>9} {ph}".format(
+                n=group.name[:24],
+                c=_n(group.photos, language),
+                ph=_(language, "photos", "Fotos"),
+            )
+        )
+    return OK
+
+
+def _group_show(args, language: str) -> int:
+    with _open(args) as index:
+        ids = group_members(index, args.name)
+        hits = by_ids(index, ids)
+    print(
+        _(language, "{n} photograph(s) in {g!r}:", "{n} Foto(s) in {g!r}:").format(
+            n=len(hits), g=args.name
+        )
+    )
+    _print_hits(hits, language)
+    return OK
+
+
+def _group_delete(args, language: str) -> int:
+    with _open(args) as index:
+        delete_group(index, args.name)
+        index.db.commit()
+    print(_(language, "Forgotten: {n!r}.", "Vergessen: {n!r}.").format(n=args.name))
+    return OK
+
+
 def _gui(args, language: str) -> int:
     """Open the window, explaining rather than failing if Qt is absent."""
     try:
@@ -605,4 +905,15 @@ HANDLERS = {
     "keywords": _keywords,
     "duplicates": _duplicates,
     "export": _export,
+    "mark": _mark,
+    "unmark": _unmark,
+    "marks": _marks,
+    "set-save": _set_save,
+    "set-list": _set_list,
+    "set-delete": _set_delete,
+    "group-add": _group_add,
+    "group-remove": _group_remove,
+    "group-list": _group_list,
+    "group-show": _group_show,
+    "group-delete": _group_delete,
 }

@@ -93,6 +93,36 @@ create table if not exists catalog_sample (
     uuid    text not null
 );
 
+-- Curation: the index's own opinion about its own photographs, kept apart from
+-- anything read out of a catalog. None of this is written back to Lightroom.
+
+create table if not exists marks (
+    photo   integer not null references photos(id) on delete cascade,
+    label   text not null,      -- freely named, e.g. 'pick', 'reject', a colour
+    created text not null,
+    primary key (photo, label)
+);
+
+create table if not exists filter_sets (
+    id      integer primary key,
+    name    text not null unique,
+    filter  text not null,      -- a query.Filter, serialised as JSON
+    created text not null,
+    updated text not null
+);
+
+create table if not exists groups (
+    id      integer primary key,
+    name    text not null unique,
+    created text not null
+);
+
+create table if not exists group_photos (
+    group_id integer not null references groups(id) on delete cascade,
+    photo    integer not null references photos(id) on delete cascade,
+    primary key (group_id, photo)
+);
+
 create index if not exists sample_by_uuid    on catalog_sample(uuid);
 create index if not exists sample_by_catalog on catalog_sample(catalog);
 create index if not exists photos_by_catalog  on photos(catalog);
@@ -102,6 +132,10 @@ create index if not exists photos_by_capture  on photos(capture_time);
 create index if not exists photos_by_camera   on photos(camera);
 create index if not exists keywords_by_name   on photo_keywords(keyword);
 create index if not exists keywords_by_photo  on photo_keywords(photo);
+create index if not exists marks_by_photo     on marks(photo);
+create index if not exists marks_by_label     on marks(label);
+create index if not exists group_photos_by_group on group_photos(group_id);
+create index if not exists group_photos_by_photo on group_photos(photo);
 """
 
 

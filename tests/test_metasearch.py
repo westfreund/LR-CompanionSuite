@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from lrcompanion.metasearch import duplicates, query, subset
+from lrcompanion.metasearch import curation, duplicates, query, subset
 from lrcompanion.metasearch.scan import find_catalogs, scan
 from lrcompanion.metasearch.store import Index, IndexError_
 from lrcompanion.metasearch.volumes import BY_FINGERPRINT, BY_UUID, describe
@@ -528,3 +528,119 @@ def test_the_folder_tree_survives_the_reduction(filled, library, tmp_path):
 
     assert kept == original, "folder rows went missing"
     assert kept_roots == roots
+
+
+# -- curation: marks, saved filters, groups ----------------------------------
+
+
+def _photo_id(index, base_name: str) -> int:
+    return int(
+        index.db.execute("select id from photos where base_name = ?", (base_name,)).fetchone()[0]
+    )
+
+
+def test_a_mark_can_be_attached_and_removed(filled):
+    photo = _photo_id(filled, "A0001")
+    added = curation.mark(filled, [photo], "pick")
+    assert added == 1
+    assert curation.marks_of(filled, photo) == ("pick",)
+    # Attaching the same label twice is not two marks.
+    assert curation.mark(filled, [photo], "pick") == 0
+    assert curation.labels(filled) == [("pick", 1)]
+
+    removed = curation.unmark(filled, [photo], "pick")
+    assert removed == 1
+    assert curation.marks_of(filled, photo) == ()
+
+
+def test_a_mark_is_a_search_criterion(filled):
+    first = _photo_id(filled, "A0001")
+    curation.mark(filled, [first], "pick")
+    hits = query.search(filled, query.Filter(marks=("pick",)))
+    assert [h.file_name for h in hits] == ["A0001.CR2"]
+
+
+def test_a_filter_set_round_trips_through_json(filled):
+    criteria = query.Filter(keywords=("Urlaub",), min_rating=4)
+    curation.save_filter_set(filled, "starred holidays", criteria)
+    saved = curation.load_filter_set(filled, "starred holidays")
+    assert saved.filter == criteria
+
+
+def test_a_filter_set_is_not_overwritten_by_accident(filled):
+    curation.save_filter_set(filled, "mine", query.Filter(camera="Canon"))
+    with pytest.raises(curation.CurationError):
+        curation.save_filter_set(filled, "mine", query.Filter(camera="Nikon"))
+    curation.save_filter_set(filled, "mine", query.Filter(camera="Nikon"), overwrite=True)
+    assert curation.load_filter_set(filled, "mine").filter.camera == "Nikon"
+
+
+def test_a_saved_filter_set_can_be_deleted(filled):
+    curation.save_filter_set(filled, "temp", query.Filter(camera="Canon"))
+    curation.delete_filter_set(filled, "temp")
+    assert curation.list_filter_sets(filled) == []
+    with pytest.raises(curation.CurationError):
+        curation.delete_filter_set(filled, "temp")
+
+
+def test_a_group_collects_photos_from_anywhere_in_the_index(filled):
+    first = _photo_id(filled, "A0001")
+    third = _photo_id(filled, "B0001")
+    curation.add_to_group(filled, "favourites", [first, third])
+    groups = curation.list_groups(filled)
+    assert [(g.name, g.photos) for g in groups] == [("favourites", 2)]
+    assert sorted(curation.group_members(filled, "favourites")) == sorted([first, third])
+
+    curation.remove_from_group(filled, "favourites", [first])
+    assert curation.group_members(filled, "favourites") == [third]
+
+
+def test_by_ids_returns_rows_in_the_order_asked(filled):
+    first = _photo_id(filled, "A0001")
+    second = _photo_id(filled, "A0002")
+    hits = query.by_ids(filled, [second, first])
+    assert [h.photo_id for h in hits] == [second, first]
+
+
+# -- curation through the command line ---------------------------------------
+
+
+def test_marking_through_the_command_line(filled, capsys):
+    from lrcompanion.metasearch.main import main
+
+    code = main(["mark", "--index", str(filled.path), "--label", "pick", "--keyword", "Urlaub"])
+    assert code == 0
+    assert "2 of 2" in capsys.readouterr().out
+
+    code = main(["marks", "--index", str(filled.path)])
+    assert code == 0
+    assert "pick" in capsys.readouterr().out
+
+
+def test_saving_and_loading_a_filter_set_through_the_command_line(filled, capsys):
+    from lrcompanion.metasearch.main import main
+
+    assert main(["set-save", "--index", str(filled.path), "holidays", "--keyword", "Urlaub"]) == 0
+    capsys.readouterr()
+
+    assert main(["find", "--index", str(filled.path), "--set", "holidays"]) == 0
+    printed = capsys.readouterr().out
+    assert "A0001.CR2" in printed and "A0002.CR2" in printed
+
+    assert main(["set-list", "--index", str(filled.path)]) == 0
+    assert "holidays" in capsys.readouterr().out
+
+
+def test_grouping_through_the_command_line(filled, capsys):
+    from lrcompanion.metasearch.main import main
+
+    assert (
+        main(["group-add", "--index", str(filled.path), "favourites", "--keyword", "Portrait"]) == 0
+    )
+    capsys.readouterr()
+
+    assert main(["group-show", "--index", str(filled.path), "favourites"]) == 0
+    assert "A0001.CR2" in capsys.readouterr().out
+
+    assert main(["group-list", "--index", str(filled.path)]) == 0
+    assert "favourites" in capsys.readouterr().out

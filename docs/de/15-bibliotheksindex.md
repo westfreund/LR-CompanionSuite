@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r20.0.3 · Build-Datum 2026-09-15**
+**Revision r21.0.0 · Build-Datum 2026-09-16**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -121,6 +121,61 @@ Der Eintrag stimmt trotzdem — er sagt Ihnen, wo zu suchen ist.
 
 `lrms keywords` listet alle Stichwörter mit Anzahl, `--cameras` alle
 Kameras.
+
+## Kuratieren: Markierungen, gespeicherte Filter, freie Gruppen
+
+Eine Suche beantwortet eine Frage; Kuratieren merkt sich die Antwort. Alle drei
+folgenden Mittel leben allein in der Indexdatei — nichts wird in einen Katalog
+geschrieben, und keines davon braucht ein laufendes Lightroom.
+
+```bash
+lrms mark --label pick --keyword Hochzeit --min-rating 4   # Label vergeben
+lrms mark --label pick --id 1042 --id 1077                 # oder per Zeilen-ID
+lrms unmark --label pick --id 1042                         # wieder entfernen
+lrms marks                                                  # alle Labels mit Anzahl
+```
+
+Ein Label ist einfach ein selbst gewähltes Wort — `pick`, `reject`,
+`fuer-druck`, was die Arbeit gerade braucht. Ein Foto kann mehrere tragen.
+`--mark LABEL` bei `find` oder `export` sucht danach wie nach jedem anderen
+Kriterium.
+
+```bash
+lrms set-save "beste-2024" --keyword Hochzeit --min-rating 4  # Suche merken
+lrms find --set beste-2024                                     # erneut ausführen
+lrms set-list                                                   # alle gespeicherten Sets
+lrms set-delete beste-2024
+```
+
+Ein gespeichertes Set sind die Kriterien, nicht die Treffer — nach `lrms scan`
+erneut ausgeführt, sieht es, was sich geändert hat. `--overwrite` ersetzt ein
+bereits bestehendes Set; ohne dieses Flag wird das Speichern unter einem
+bereits benutzten Namen verweigert statt es stillschweigend zu überschreiben.
+
+```bash
+lrms group-add "Island 2024" --keyword Island --camera "EOS R5"
+lrms group-add "Island 2024" --id 2201                       # weitere per ID
+lrms group-remove "Island 2024" --id 2201
+lrms group-list                                               # alle Gruppen
+lrms group-show "Island 2024"                                 # ihre Fotos
+lrms group-delete "Island 2024"                                # die Gruppe, nicht die Fotos
+```
+
+Eine Gruppe ist eine frei zusammengestellte Liste von Fotos unter einem Namen
+— unabhängig von Lightrooms eigenen Stapeln und Sammlungen, und kann jeden
+Katalog umfassen, den der Index kennt. `group-add`/`group-remove` akzeptieren
+dieselben `--id`- und Filter-Flags wie `mark`, sodass eine Gruppe aus einer
+Suche, aus expliziten IDs oder aus beidem zugleich entstehen kann.
+
+`lrms export` akzeptiert `--mark`, `--set` und `--id` genau wie `find`, sodass
+sich eine markierte Auswahl, eine gespeicherte Suche oder die Mitglieder einer
+benannten Gruppe genauso in einen Lightroom-Katalog verwandeln lassen wie jedes
+andere Suchergebnis.
+
+Für all das gibt es noch kein Fenster und keinen Terminal-Bildschirm — siehe
+O-33 in [13-offene-punkte.md](13-offene-punkte.md). Lightrooms eigene
+KI-Bearbeitungen sind im Index gar nicht erst abgebildet; siehe O-36 im
+selben Dokument.
 
 ## `lrms duplicates` — dieselbe Datei mehrfach
 

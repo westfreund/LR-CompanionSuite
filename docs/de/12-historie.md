@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r20.0.3 · Build-Datum 2026-09-15**
+**Revision r21.0.0 · Build-Datum 2026-09-16**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -107,6 +107,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r20.0.1** | 15.09. |  | Ein exportierter Katalog ließ sich nicht öffnen: Lightroom legt seit Version 11 ein Verzeichnis `.lrcat-data` neben den Katalog, und der Export nahm es nicht mit. Von Andreas in Lightroom gefunden — dem einzigen Ort, an dem das auffallen konnte. |
 | **r20.0.2** | 15.09. |  | Der exportierte Katalog öffnete, fand aber keine Fotos: Der Quellkatalog nennt ein Laufwerk, das es nicht mehr gibt. Der Export stellt das jetzt richtig — aber erst, wenn sechs Fotos am vermuteten Ort wirklich liegen. Ebenfalls behoben: Die Suche prüfte die Erreichbarkeit am Laufwerk des Katalogs statt am Ordner der Fotos. |
 | **r20.0.3** | 15.09. |  | Die Verkleinerung hatte die Zeile des Wurzelordners selbst gelöscht — von neun Ordnerzeilen blieben zwei. Ordner werden jetzt in Ruhe gelassen. Der zweite Fehler in Folge, den nur ein Blick in Lightroom finden konnte. |
+| **r21.0.0** | 16.09. | Sichtung | Kuratieren zieht in den Index ein: Ein Foto lässt sich markieren, eine Suche unter einem Namen aufbewahren, und Fotos frei gruppieren — alles in derselben Datei, die schon jede Bibliothek umfasst. Nichts davon wird an Lightroom zurückgeschrieben, und noch hat keines davon ein eigenes Fenster oder Terminal. |
 
 ---
 
