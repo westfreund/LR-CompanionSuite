@@ -27,8 +27,13 @@ class Filter(NamedTuple):
     since: str = ""  # capture date, inclusive, "YYYY-MM-DD"
     until: str = ""
     min_rating: int = 0
+    min_iso: int = 0
+    max_iso: int = 0
+    min_focal_length: float = 0.0  # mm
+    max_focal_length: float = 0.0
     with_gps: bool = False
-    include_copies: bool = False  # virtual copies
+    include_copies: bool = False  # virtual copies alongside originals
+    only_copies: bool = False  # virtual copies instead of originals
     include_superseded: bool = False  # photographs in catalogs known to be copies
     marks: tuple[str, ...] = ()  # every one of these curation labels must be present
     has_ai_masks: bool = False  # Select Sky/Subject, Denoise and the like
@@ -49,7 +54,12 @@ class Filter(NamedTuple):
                 self.since,
                 self.until,
                 self.min_rating,
+                self.min_iso,
+                self.max_iso,
+                self.min_focal_length,
+                self.max_focal_length,
                 self.with_gps,
+                self.only_copies,
                 self.marks,
                 self.has_ai_masks,
                 self.has_masks,
@@ -77,7 +87,9 @@ def _where(criteria: Filter) -> tuple[str, list]:
 
     if not criteria.include_superseded:
         clauses.append("c.superseded_by is null")
-    if not criteria.include_copies:
+    if criteria.only_copies:
+        clauses.append("p.is_copy = 1")
+    elif not criteria.include_copies:
         clauses.append("p.is_copy = 0")
     if criteria.text:
         clauses.append("(p.base_name like ? or p.folder like ?)")
@@ -104,6 +116,18 @@ def _where(criteria: Filter) -> tuple[str, list]:
     if criteria.min_rating:
         clauses.append("coalesce(p.rating, 0) >= ?")
         params.append(criteria.min_rating)
+    if criteria.min_iso:
+        clauses.append("p.iso >= ?")
+        params.append(criteria.min_iso)
+    if criteria.max_iso:
+        clauses.append("p.iso <= ?")
+        params.append(criteria.max_iso)
+    if criteria.min_focal_length:
+        clauses.append("p.focal_length >= ?")
+        params.append(criteria.min_focal_length)
+    if criteria.max_focal_length:
+        clauses.append("p.focal_length <= ?")
+        params.append(criteria.max_focal_length)
     if criteria.with_gps:
         clauses.append("p.latitude is not null")
     for keyword in criteria.keywords:
@@ -234,6 +258,18 @@ def cameras(index: Index) -> list[tuple[str, int]]:
             "select p.camera, count(*) n from photos p"
             " join catalogs c on c.id = p.catalog and c.superseded_by is null"
             " where p.camera is not null group by 1 order by n desc"
+        )
+    ]
+
+
+def lenses(index: Index) -> list[tuple[str, int]]:
+    """Every lens in the index with how many photographs used it."""
+    return [
+        (row[0], row[1])
+        for row in index.db.execute(
+            "select p.lens, count(*) n from photos p"
+            " join catalogs c on c.id = p.catalog and c.superseded_by is null"
+            " where p.lens is not null group by 1 order by n desc"
         )
     ]
 

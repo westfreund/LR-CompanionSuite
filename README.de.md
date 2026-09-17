@@ -9,7 +9,7 @@
 
 **Zwei Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r25.1.1-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r26.0.0-blue)](CHANGELOG.md)
 [![Build-Datum](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
@@ -207,6 +207,11 @@ Stichwörter, eingelesen in 26 Sekunden** — ohne eine einzige Bilddatei zu
 - Der Export kopiert jede Bibliothek und verkleinert die Kopie; alles, was
   übrig bleibt, hat Lightroom selbst geschrieben. Das Zusammenführen macht
   Lightrooms eigenes *Aus anderem Katalog importieren*.
+- Suche nach Stichwort, Kamera, Objektiv, Bibliothek, ISO, Brennweite,
+  Aufnahmedatum, Bewertung, GPS-Position und Original/Kopie, beliebig
+  kombiniert — Kamera-, Objektiv- und Bibliotheksfeld schlagen beim Tippen
+  echte Werte aus dem Index vor, und jedes vorhandene Stichwort erscheint mit
+  seiner Anzahl, bereit zum Ankreuzen und Übernehmen in die Suche.
 
 [**Vollständige Dokumentation →**](docs/de/15-bibliotheksindex.md)
 

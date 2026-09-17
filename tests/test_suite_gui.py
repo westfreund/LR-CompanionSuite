@@ -14,7 +14,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtCore import QCoreApplication  # noqa: E402
+from PySide6.QtCore import QCoreApplication, Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from lrcompanion.metasearch.gui.app import MetaSearchWindow  # noqa: E402
@@ -164,6 +164,76 @@ def test_clearing_puts_every_criterion_back(qt_app, index_with_a_library):
     window.clear_criteria()
     assert window.current_filter().is_empty
     assert window.result_table.rowCount() == 0
+    window.close()
+
+
+# -- the two-column layout: a keyword picker and live suggestions -----------
+
+
+def test_the_keyword_picker_lists_what_the_index_has(qt_app, index_with_a_library):
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    assert pump(lambda: window.keyword_list.count() >= 1)
+    words = [
+        window.keyword_list.item(i).data(Qt.UserRole) for i in range(window.keyword_list.count())
+    ]
+    assert "Urlaub" in words
+    window.close()
+
+
+def test_checking_a_keyword_and_inserting_fills_any_of_them(qt_app, index_with_a_library):
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    assert pump(lambda: window.keyword_list.count() >= 1)
+    window.keyword_list.item(0).setCheckState(Qt.Checked)
+    window._insert_checked_keywords()
+    assert "Urlaub" in window.any_keywords_edit.text()
+    # Checked boxes are consumed, not left ticked for a second, different search.
+    assert window.keyword_list.item(0).checkState() == Qt.Unchecked
+    window.close()
+
+
+def test_the_keyword_filter_hides_what_does_not_match(qt_app, index_with_a_library):
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    assert pump(lambda: window.keyword_list.count() >= 1)
+    window.keyword_filter_edit.setText("nothing-like-this-exists")
+    assert window.keyword_list.item(0).isHidden()
+    window.keyword_filter_edit.setText("")
+    assert not window.keyword_list.item(0).isHidden()
+    window.close()
+
+
+def test_the_camera_and_lens_completers_offer_real_values(qt_app, index_with_a_library):
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    assert pump(lambda: window.camera_completer.model().rowCount() >= 2)
+    cameras_offered = [
+        window.camera_completer.model().index(i, 0).data()
+        for i in range(window.camera_completer.model().rowCount())
+    ]
+    assert {"Canon EOS 70D", "Nikon Z6"} <= set(cameras_offered)
+    assert window.lens_completer.model().rowCount() >= 1
+
+
+def test_the_copies_combo_chooses_between_originals_and_copies(qt_app, index_with_a_library):
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    assert window.current_filter().include_copies is False
+    assert window.current_filter().only_copies is False
+    window.copies_combo.setCurrentIndex(1)
+    criteria = window.current_filter()
+    assert criteria.include_copies is True
+    assert criteria.only_copies is False
+    window.copies_combo.setCurrentIndex(2)
+    assert window.current_filter().only_copies is True
+    window.close()
+
+
+def test_iso_and_focal_length_fields_reach_the_filter(qt_app, index_with_a_library):
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.iso_min_edit.setText("400")
+    window.focal_max_edit.setText("85")
+    criteria = window.current_filter()
+    assert criteria.min_iso == 400
+    assert criteria.max_focal_length == 85.0
+    window.clear_criteria()
+    assert window.current_filter().is_empty
     window.close()
 
 

@@ -19,11 +19,23 @@ from pathlib import Path
 from typing import List, Optional
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QColor, QFont, QGuiApplication, QIcon, QImage, QPainter, QPixmap
+from PySide6.QtGui import (
+    QAction,
+    QColor,
+    QDoubleValidator,
+    QFont,
+    QGuiApplication,
+    QIcon,
+    QImage,
+    QIntValidator,
+    QPainter,
+    QPixmap,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
+    QCompleter,
     QFileDialog,
     QFormLayout,
     QFrame,
@@ -32,6 +44,8 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
@@ -50,7 +64,8 @@ from ...logging_setup import get_logger, setup_logging
 from ...resources import logo_for
 from ...version import METASEARCH_NAME, REVISION, SUITE_NAME, __build_date__
 from .. import default_index_path
-from ..query import Filter
+from ..query import Filter, cameras, lenses
+from ..query import keywords as list_keywords
 from ..store import Index, IndexError_
 from .i18n import tr
 from .workers import DuplicateWorker, ExportWorker, ScanWorker, SearchWorker
@@ -64,6 +79,20 @@ RESULT_LIMIT = 500
 
 def _split(text: str) -> tuple:
     return tuple(part.strip() for part in text.split(",") if part.strip())
+
+
+def _to_int(text: str) -> int:
+    try:
+        return int(text.strip())
+    except ValueError:
+        return 0
+
+
+def _to_float(text: str) -> float:
+    try:
+        return float(text.strip().replace(",", "."))
+    except ValueError:
+        return 0.0
 
 
 class MetaSearchWindow(QMainWindow):
@@ -180,7 +209,11 @@ class MetaSearchWindow(QMainWindow):
         column.setContentsMargins(0, 0, 0, 0)
 
         self.criteria_group = QGroupBox()
-        form = QFormLayout(self.criteria_group)
+        criteria_row = QHBoxLayout(self.criteria_group)
+
+        left_form = QFormLayout()
+        right_form = QFormLayout()
+
         self.keywords_edit = QLineEdit()
         self.any_keywords_edit = QLineEdit()
         self.text_edit = QLineEdit()
@@ -192,7 +225,35 @@ class MetaSearchWindow(QMainWindow):
         self.until_edit = QLineEdit()
         self.rating_combo = QComboBox()
         self.gps_check = QCheckBox()
-        self.copies_check = QCheckBox()
+        self.copies_combo = QComboBox()
+
+        # Live suggestions from the index itself, not a fixed list: what counts
+        # as "a camera" is whatever the libraries actually contain.
+        self.camera_completer = QCompleter([])
+        self.camera_completer.setCaseSensitivity(Qt.CaseInsensitive)
+        self.camera_completer.setFilterMode(Qt.MatchContains)
+        self.camera_edit.setCompleter(self.camera_completer)
+        self.lens_completer = QCompleter([])
+        self.lens_completer.setCaseSensitivity(Qt.CaseInsensitive)
+        self.lens_completer.setFilterMode(Qt.MatchContains)
+        self.lens_edit.setCompleter(self.lens_completer)
+        self.catalog_completer = QCompleter([])
+        self.catalog_completer.setCaseSensitivity(Qt.CaseInsensitive)
+        self.catalog_completer.setFilterMode(Qt.MatchContains)
+        self.catalog_edit.setCompleter(self.catalog_completer)
+
+        self.iso_min_edit = QLineEdit()
+        self.iso_max_edit = QLineEdit()
+        for edit in (self.iso_min_edit, self.iso_max_edit):
+            edit.setValidator(QIntValidator(0, 999999, edit))
+            edit.setMaximumWidth(70)
+            edit.returnPressed.connect(self.do_search)
+        self.focal_min_edit = QLineEdit()
+        self.focal_max_edit = QLineEdit()
+        for edit in (self.focal_min_edit, self.focal_max_edit):
+            edit.setValidator(QDoubleValidator(0.0, 9999.0, 1, edit))
+            edit.setMaximumWidth(70)
+            edit.returnPressed.connect(self.do_search)
 
         self.keyword_labels = {}
         for key, widget in (
@@ -203,24 +264,42 @@ class MetaSearchWindow(QMainWindow):
             ("lens", self.lens_edit),
             ("catalog", self.catalog_edit),
             ("extension", self.extension_edit),
-            ("since", self.since_edit),
-            ("until", self.until_edit),
-            ("min_rating", self.rating_combo),
         ):
             label = QLabel()
             self.keyword_labels[key] = label
-            form.addRow(label, widget)
+            left_form.addRow(label, widget)
+            widget.returnPressed.connect(self.do_search)
+
+        for key, widget in (
+            ("since", self.since_edit),
+            ("until", self.until_edit),
+            ("min_rating", self.rating_combo),
+            ("iso", self._range_row(self.iso_min_edit, self.iso_max_edit)),
+            ("focal_length", self._range_row(self.focal_min_edit, self.focal_max_edit)),
+        ):
+            label = QLabel()
+            self.keyword_labels[key] = label
+            right_form.addRow(label, widget)
             if isinstance(widget, QLineEdit):
                 widget.returnPressed.connect(self.do_search)
-        form.addRow("", self.gps_check)
-        form.addRow("", self.copies_check)
+        right_form.addRow("", self.gps_check)
+        copies_label = QLabel()
+        self.keyword_labels["copies_mode"] = copies_label
+        right_form.addRow(copies_label, self.copies_combo)
+
+        criteria_row.addLayout(left_form, 1)
+        criteria_row.addLayout(right_form, 1)
+        criteria_row.addWidget(self._keyword_picker(), 1)
 
         area = QScrollArea()
         area.setWidget(self.criteria_group)
         area.setWidgetResizable(True)
         area.setFrameShape(QScrollArea.NoFrame)
         area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        area.setMaximumHeight(320)
+        # Two columns plus the keyword panel instead of one long list: the same
+        # criteria in roughly half the height, leaving the result table -- the
+        # thing being looked at, not the form asking about it -- the room.
+        area.setMaximumHeight(230)
         column.addWidget(area)
 
         self.hits_label = QLabel()
@@ -237,6 +316,62 @@ class MetaSearchWindow(QMainWindow):
         header.setSectionResizeMode(6, QHeaderView.Stretch)
         column.addWidget(self.result_table, 1)
         return page
+
+    @staticmethod
+    def _range_row(low: QLineEdit, high: QLineEdit) -> QWidget:
+        """A "from – to" pair in one form row, either side optional."""
+        holder = QWidget()
+        row = QHBoxLayout(holder)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(low)
+        row.addWidget(QLabel("–"))
+        row.addWidget(high)
+        row.addStretch(1)
+        return holder
+
+    def _keyword_picker(self) -> QWidget:
+        """Every keyword the index actually has, so a search is built from tags
+
+        that are known to exist rather than typed and hoped for.
+        """
+        self.keyword_picker_group = QGroupBox()
+        layout = QVBoxLayout(self.keyword_picker_group)
+        self.keyword_filter_edit = QLineEdit()
+        self.keyword_filter_edit.textChanged.connect(self._filter_keyword_list)
+        layout.addWidget(self.keyword_filter_edit)
+        self.keyword_list = QListWidget()
+        self.keyword_list.setSelectionMode(QListWidget.NoSelection)
+        layout.addWidget(self.keyword_list, 1)
+        self.insert_keywords_button = QPushButton()
+        self.insert_keywords_button.clicked.connect(self._insert_checked_keywords)
+        layout.addWidget(self.insert_keywords_button)
+        return self.keyword_picker_group
+
+    def _filter_keyword_list(self, text: str) -> None:
+        needle = text.strip().lower()
+        for row in range(self.keyword_list.count()):
+            item = self.keyword_list.item(row)
+            word = str(item.data(Qt.UserRole) or "")
+            item.setHidden(bool(needle) and needle not in word.lower())
+
+    def _insert_checked_keywords(self) -> None:
+        """Checked tags join 'any of them' -- refining by picking several,
+
+        not by typing them exactly. 'all of them' stays a field to type into,
+        for the rarer case of requiring every one of a handful of tags.
+        """
+        chosen = [
+            str(self.keyword_list.item(row).data(Qt.UserRole))
+            for row in range(self.keyword_list.count())
+            if self.keyword_list.item(row).checkState() == Qt.Checked
+        ]
+        if not chosen:
+            return
+        existing = list(_split(self.any_keywords_edit.text()))
+        merged = list(dict.fromkeys(existing + chosen))
+        self.any_keywords_edit.setText(", ".join(merged))
+        for row in range(self.keyword_list.count()):
+            self.keyword_list.item(row).setCheckState(Qt.Unchecked)
 
     def _libraries_page(self) -> QWidget:
         page = QWidget()
@@ -380,7 +515,9 @@ class MetaSearchWindow(QMainWindow):
         self.since_edit.setPlaceholderText("JJJJ-MM-TT" if language == "de" else "YYYY-MM-DD")
         self.until_edit.setPlaceholderText("JJJJ-MM-TT" if language == "de" else "YYYY-MM-DD")
         self.gps_check.setText(tr("with_gps", language))
-        self.copies_check.setText(tr("include_copies", language))
+        self.keyword_picker_group.setTitle(tr("keyword_picker", language))
+        self.keyword_filter_edit.setPlaceholderText(tr("keyword_filter_hint", language))
+        self.insert_keywords_button.setText(tr("insert_keywords", language))
 
         current = self.rating_combo.currentIndex()
         self.rating_combo.blockSignals(True)
@@ -390,6 +527,15 @@ class MetaSearchWindow(QMainWindow):
             self.rating_combo.addItem(tr("stars", language).format(n=stars))
         self.rating_combo.setCurrentIndex(max(current, 0))
         self.rating_combo.blockSignals(False)
+
+        current_copies = self.copies_combo.currentIndex()
+        self.copies_combo.blockSignals(True)
+        self.copies_combo.clear()
+        self.copies_combo.addItem(tr("copies_originals", language))
+        self.copies_combo.addItem(tr("copies_include", language))
+        self.copies_combo.addItem(tr("copies_only", language))
+        self.copies_combo.setCurrentIndex(max(current_copies, 0))
+        self.copies_combo.blockSignals(False)
 
         self.scan_button.setText(tr("scan", language))
         self.copies_toggle.setText(tr("show_copies", language))
@@ -494,8 +640,13 @@ class MetaSearchWindow(QMainWindow):
             since=self.since_edit.text().strip(),
             until=self.until_edit.text().strip(),
             min_rating=self.rating_combo.currentIndex(),
+            min_iso=_to_int(self.iso_min_edit.text()),
+            max_iso=_to_int(self.iso_max_edit.text()),
+            min_focal_length=_to_float(self.focal_min_edit.text()),
+            max_focal_length=_to_float(self.focal_max_edit.text()),
             with_gps=self.gps_check.isChecked(),
-            include_copies=self.copies_check.isChecked(),
+            include_copies=self.copies_combo.currentIndex() >= 1,
+            only_copies=self.copies_combo.currentIndex() == 2,
         )
 
     def clear_criteria(self) -> None:
@@ -509,11 +660,18 @@ class MetaSearchWindow(QMainWindow):
             self.extension_edit,
             self.since_edit,
             self.until_edit,
+            self.iso_min_edit,
+            self.iso_max_edit,
+            self.focal_min_edit,
+            self.focal_max_edit,
         ):
             widget.clear()
         self.rating_combo.setCurrentIndex(0)
         self.gps_check.setChecked(False)
-        self.copies_check.setChecked(False)
+        self.copies_combo.setCurrentIndex(0)
+        self.keyword_filter_edit.clear()
+        for row in range(self.keyword_list.count()):
+            self.keyword_list.item(row).setCheckState(Qt.Unchecked)
         self.result_table.setRowCount(0)
         self.hits_label.clear()
         self.hits = []
@@ -607,10 +765,15 @@ class MetaSearchWindow(QMainWindow):
                     "select label, kind, identity, mount from volumes order by label"
                 ).fetchall()
                 catalogs = index.catalogs(include_superseded=self.copies_toggle.isChecked())
+                self._refresh_completions(index)
         except (IndexError_, Exception) as exc:  # noqa: BLE001 - shown in the window
             log.info("No index to show yet: %s", exc)
             self.drive_table.setRowCount(0)
             self.library_table.setRowCount(0)
+            self.keyword_list.clear()
+            self.camera_completer.model().setStringList([])
+            self.lens_completer.model().setStringList([])
+            self.catalog_completer.model().setStringList([])
             self.say(tr("index_empty", self.language))
             return
 
@@ -646,6 +809,28 @@ class MetaSearchWindow(QMainWindow):
             ):
                 self.library_table.setItem(row, column, QTableWidgetItem(str(value)))
         self.library_table.resizeColumnsToContents()
+
+    def _refresh_completions(self, index: Index) -> None:
+        """What the criteria fields can suggest, read fresh from the index.
+
+        Called from inside :meth:`_refresh_libraries`'s own connection rather
+        than opening a second one -- these are cheap, indexed aggregate
+        queries, the same kind that method already runs synchronously.
+        """
+        current = self.keyword_filter_edit.text() if hasattr(self, "keyword_filter_edit") else ""
+        self.keyword_list.clear()
+        for word, n in list_keywords(index):
+            item = QListWidgetItem("{w} ({n})".format(w=word, n=self._n(n)))
+            item.setData(Qt.UserRole, word)
+            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+            item.setCheckState(Qt.Unchecked)
+            self.keyword_list.addItem(item)
+        self._filter_keyword_list(current)
+        self.camera_completer.model().setStringList([name for name, _n in cameras(index)])
+        self.lens_completer.model().setStringList([name for name, _n in lenses(index)])
+        self.catalog_completer.model().setStringList(
+            [c.name for c in index.catalogs(include_superseded=True)]
+        )
 
     def do_duplicates(self) -> None:
         self._busy(True, tr("working", self.language))

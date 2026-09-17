@@ -198,11 +198,39 @@ def test_searching_by_camera_and_date(filled):
     assert len(query.search(filled, query.Filter(until="2019-12-31"))) == 2
 
 
+def test_searching_by_iso_and_focal_length(filled):
+    """Only the one photo that had its EXIF actually harvested."""
+    assert [h.file_name for h in query.search(filled, query.Filter(min_iso=500))] == ["A0001.CR2"]
+    assert query.search(filled, query.Filter(min_iso=1000)) == []
+    assert [h.file_name for h in query.search(filled, query.Filter(max_focal_length=60))] == [
+        "A0001.CR2"
+    ]
+    assert query.search(filled, query.Filter(min_focal_length=100)) == []
+
+
+def test_originals_copies_and_both_are_three_different_answers(builder, tmp_path):
+    """``include_copies`` widens the search; ``only_copies`` narrows it the other way."""
+    builder.add_photo("A0001.CR2", virtual_copies=1)
+    index = Index.open(tmp_path / "index.db")
+    scan([builder.catalog_path], index)
+
+    assert len(query.search(index, query.Filter())) == 1
+    assert len(query.search(index, query.Filter(include_copies=True))) == 2
+    assert len(query.search(index, query.Filter(only_copies=True))) == 1
+    index.close()
+
+
+def test_lenses_are_listed_with_counts(filled):
+    assert dict(query.lenses(filled)) == {"EF 50mm": 3}
+
+
 def test_an_empty_filter_is_recognisable_as_empty(filled):
     assert query.Filter().is_empty
     assert not query.Filter(camera="x").is_empty
     assert not query.Filter(has_ai_masks=True).is_empty
     assert not query.Filter(has_masks=True).is_empty
+    assert not query.Filter(min_iso=100).is_empty
+    assert not query.Filter(only_copies=True).is_empty
 
 
 def test_the_keyword_list_counts_photographs(filled):
@@ -750,6 +778,31 @@ def test_finding_ai_masked_photographs_through_the_command_line(builder, tmp_pat
 
     assert main(["status", "--index", str(index_path)]) == 0
     assert "1" in capsys.readouterr().out
+
+
+def test_finding_by_iso_focal_length_and_copies_through_the_command_line(builder, tmp_path, capsys):
+    from lrcompanion.metasearch.main import main
+
+    telephoto = builder.add_photo("A0001.CR2", virtual_copies=1)
+    builder.set_exif(telephoto, isoSpeedRating=3200, focalLength=200)
+    wide = builder.add_photo("A0002.CR2")
+    builder.set_exif(wide, isoSpeedRating=100, focalLength=24)
+
+    index_path = tmp_path / "index.db"
+    assert main(["scan", str(builder.catalog_path), "--index", str(index_path)]) == 0
+    capsys.readouterr()
+
+    assert main(["find", "--index", str(index_path), "--min-iso", "1000"]) == 0
+    printed = capsys.readouterr().out
+    assert "A0001.CR2" in printed and "A0002.CR2" not in printed
+
+    assert main(["find", "--index", str(index_path), "--max-focal", "50"]) == 0
+    printed = capsys.readouterr().out
+    assert "A0002.CR2" in printed and "A0001.CR2" not in printed
+
+    assert main(["find", "--index", str(index_path), "--only-copies"]) == 0
+    printed = capsys.readouterr().out
+    assert "1 match" in printed
 
 
 def test_saving_and_loading_a_filter_set_through_the_command_line(filled, capsys):

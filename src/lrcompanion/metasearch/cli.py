@@ -70,8 +70,19 @@ def add_filter_flags(parser: argparse.ArgumentParser) -> None:
     group.add_argument("--since", default="", help="captured on or after YYYY-MM-DD")
     group.add_argument("--until", default="", help="captured on or before YYYY-MM-DD")
     group.add_argument("--min-rating", type=int, default=0, help="at least this many stars")
+    group.add_argument("--min-iso", type=int, default=0, help="at least this ISO value")
+    group.add_argument("--max-iso", type=int, default=0, help="at most this ISO value")
+    group.add_argument(
+        "--min-focal", type=float, default=0.0, help="at least this focal length, in mm"
+    )
+    group.add_argument(
+        "--max-focal", type=float, default=0.0, help="at most this focal length, in mm"
+    )
     group.add_argument("--with-gps", action="store_true", help="only photographs with a position")
     group.add_argument("--include-copies", action="store_true", help="include virtual copies")
+    group.add_argument(
+        "--only-copies", action="store_true", help="virtual copies instead of originals"
+    )
     group.add_argument(
         "--include-superseded",
         action="store_true",
@@ -150,8 +161,13 @@ def filter_from(args: argparse.Namespace) -> Filter:
         since=args.since,
         until=args.until,
         min_rating=args.min_rating,
+        min_iso=getattr(args, "min_iso", 0),
+        max_iso=getattr(args, "max_iso", 0),
+        min_focal_length=getattr(args, "min_focal", 0.0),
+        max_focal_length=getattr(args, "max_focal", 0.0),
         with_gps=args.with_gps,
         include_copies=args.include_copies,
+        only_copies=getattr(args, "only_copies", False),
         include_superseded=args.include_superseded,
         marks=tuple(getattr(args, "mark", []) or []),
         has_ai_masks=getattr(args, "has_ai_masks", False),

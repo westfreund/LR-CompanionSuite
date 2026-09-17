@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r25.1.1 · Build-Datum 2026-09-17**
+**Revision r26.0.0 · Build-Datum 2026-09-17**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -115,6 +115,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r25.0.0** | 17.09. | Neuverknüpft | O-34: **LR-LinkRepair**, das dritte Werkzeug der Suite — vorgeschlagen an dem Tag, an dem die echte, 47 Kataloge umfassende Sammlung erstmals ein Laufwerk zeigte, das zugleich Backup-Ziel war. Ein Kandidat wird nur vorgeschlagen, wenn Fotos, die der Katalog nennt, nachweislich dort liegen — derselbe Beweis, den `metasearch.relink` bereits für exportierte Kopien nutzte —, und ein als Backup markiertes Laufwerk wird gar nicht erst angefasst. Das Anwenden biegt zum ersten Mal in der Suite einen *lebenden* Katalog um: gesicherte Kopie, dann Journal, dann eine einzelne Spaltenänderung, zuletzt committet — und der Lauf lässt sich rückgängig machen. Eigener Befehl (`lrlink`), eigene Kachel samt Markierung im Startbildschirm, eigenes Fenster. |
 | **r25.1.0** | 17.09. |  | Andreas öffnete das neue Fenster und konnte nicht erkennen, was es von ihm wollte: eine Zahl „Geprüfte Fotos", die weder Beweis noch Fehlschlag erkennen ließ, und keine Erklärung des Ablaufs, bevor ein Plan existierte. Das Fenster führt jetzt vorab durch die vier Schritte, und die Zahl liest sich als „N Foto(s) übereinstimmend" oder „keins in der Nähe gefunden" statt einer nackten Zahl, die bei Beweis etwas anderes bedeutete als ohne. |
 | **r25.1.1** | 17.09. |  | Jedes Fenster außer dem von LR-FolderCraft zeigte im macOS-Dock die generische Python-Rakete: `setWindowIcon` war nur auf dem Fenster gesetzt, das Dock liest aber das Icon der Anwendung. `lrcs`, `lrms gui` und `lrlink gui` setzen es jetzt ebenfalls. |
+| **r26.0.0** | 17.09. | Facettenreich | Andreas' eigener Bericht beim Benutzen des Such-Reiters: ein langes einspaltiges Formular, ein Stichwortfeld, das Tippen und Hoffen verlangte, und zwei schlicht fehlende Felder (ISO, Brennweite). Jetzt zwei Spalten plus ein Stichwort-Bedienfeld, das jedes im Index vorhandene Stichwort mit Anzahl auflistet, Kamera-/Objektiv-/Bibliotheksfelder, die beim Tippen echte Werte vorschlagen, ISO und Brennweite als Bereiche, und „Nur Originale / Kopien einschließen / nur Kopien“ anstelle einer Checkbox, die die dritte Antwort nicht kannte. |
 
 ---
 

@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r25.1.1 · Build date 2026-09-17**
+**Revision r26.0.0 · Build date 2026-09-17**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -111,6 +111,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r25.0.0** | 17 Sep | Neuverknüpft | O-34: **LR-LinkRepair**, the suite's third tool -- proposed the same day the real, 47-catalog collection first turned up a drive doing double duty as a backup target. A candidate is only ever proposed once photographs the catalog names are proven to be there, the same proof `metasearch.relink` already used for exported copies; a drive marked as a backup is never touched at all. Applying repoints a *live* catalog for the first time in the suite -- verified backup, then a journal, then a single-column update, committed last -- and the run can be undone. Own command (`lrlink`), own tile and mark in the launcher, own window.  |
 | **r25.1.0** | 17 Sep |  | Andreas opened the new window and could not tell what it wanted from him: a "Photos checked" count that said nothing about proof or failure, and no explanation of the workflow before a plan existed. The window now walks through the four steps up front, and the count reads "N photo(s) matched" or "none found nearby" rather than a bare number that meant one thing when proven and something else entirely when not. |
 | **r25.1.1** | 17 Sep |  | Every window but LR-FolderCraft's showed the generic Python rocket in the macOS Dock: `setWindowIcon` had only ever been set on the window, and the Dock reads the application's icon instead. `lrcs`, `lrms gui` and `lrlink gui` now set it too. |
+| **r26.0.0** | 17 Sep | Facettenreich | Andreas's own report using the search tab: a long one-column form, a keyword field that took typing and hoping, and two fields (ISO, focal length) simply missing. Now two columns plus a keyword panel listing every tag the index actually has with its count, camera/lens/library fields that suggest real values as you type, ISO and focal length as ranges, and "originals / include copies / copies only" in place of a checkbox that could not say the third of those. |
 
 ---
 

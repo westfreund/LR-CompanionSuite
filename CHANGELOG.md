@@ -16,6 +16,38 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [26.0.0] — 2026-09-17 — "Facettenreich"
+
+Andreas's own report after using the search tab: the form was long, the
+keyword field took typing and hoping, and two real fields (ISO, focal length)
+were simply missing. All from LR-MetaSearch's own window, which already
+searches by keyword, camera, lens and much else — this makes using those
+criteria easier, it does not add new ones to the index.
+
+### Added
+
+- **The search tab is two columns, plus a keyword panel**, not one long form —
+  the same criteria in roughly half the height, leaving the result table the
+  room it had been giving up to the form above it.
+- **Every keyword the index has, listed with its count**, filterable as you
+  type, check any number and add them to "any of them" in one click — a
+  search built from tags known to exist, not typed and hoped for.
+- **Camera, lens and library fields suggest real values** from the index as
+  you type (`QCompleter`, live), for the same reason: what counts as "a
+  camera" is whatever the libraries actually contain.
+- **ISO and focal length**, each as a from–to range, reading straight from
+  columns the index already carried (`hasAIMasks`'s neighbours) but had no
+  field for.
+- **Originals / include copies / copies only**, replacing the previous
+  "include virtual copies" checkbox with the three actual answers to "which
+  copies": a checkbox could only ever say yes or no to widening the search, no
+  answer meant "only copies, not the originals".
+- `lrms find`/`export` gained matching flags: `--min-iso`, `--max-iso`,
+  `--min-focal`, `--max-focal`, `--only-copies`.
+- `metasearch.query.lenses()`, alongside the existing `cameras()`.
+
+---
+
 ## [25.1.1] — 2026-09-17
 
 ### Fixed
