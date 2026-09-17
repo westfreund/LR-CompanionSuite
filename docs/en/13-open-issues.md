@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r24.0.1 · Build date 2026-09-16**
+**Revision r25.0.0 · Build date 2026-09-17**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -391,7 +391,7 @@ closes it when done, exactly the pattern the window's own workers already
 used; sharing one connection was tried first and failed every threaded test
 until this was found.
 
-### O-34 · LR-LinkRepair — mending links that lead nowhere
+### O-34 · LR-LinkRepair — mending links that lead nowhere ✔ r25.0.0
 Proposed by Andreas on 15 September 2026, as a third tool in the suite.
 
 **The problem.** A catalog remembers where its photographs are as an absolute
@@ -439,9 +439,15 @@ So the tool has to ask about this rather than guess:
 A drive that serves as a backup target should be markable as one, and then be
 left alone.
 
-**Open:** the command name (`lrlink`?), whether it needs a window of its own or
-a tile with a dialog will do, and whether backup drives are recognised by a
-mark the user sets or by something found in the directory naming.
+**Settled in r25.0.0.** Command name `lrlink`, with subcommands `drives`,
+`mark-backup`/`--unmark`, `plan`, `apply`, `undo` and `gui`. A backup drive is
+recognised **only** by the mark a person set -- never by anything found in the
+directory naming, because that would be guessing again under another name. A
+window of its own, not a tile with a dialog: choose a drive, toggle its backup
+mark, see the plan in a table, apply it. Applying is also the first place in
+the suite that writes a *live* catalog rather than a copy -- carried by the
+same three-part safety LR-FolderCraft uses: verified backup, a journal before
+every action, `lrlink undo` afterwards.
 
 ### O-30 · Writing keywords — deferred
 Originally the first wish, **deferred entirely** at Andreas's decision.

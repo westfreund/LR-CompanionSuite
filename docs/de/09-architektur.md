@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r24.0.1 · Build-Datum 2026-09-16**
+**Revision r25.0.0 · Build-Datum 2026-09-17**
 
 ## Leitregel
 
@@ -74,11 +74,18 @@ LR-FolderCraft/
 │   │   ├── duplicates.py           Gleichheit und Nähe
 │   │   ├── subset.py               Kataloge kopieren und verkleinern
 │   │   ├── volumes.py              Laufwerkskennung je Betriebssystem
+│   │   ├── relink.py               beweisen, wo eine verschobene Bibliothek wirklich liegt
 │   │   ├── main.py                 der Befehl `lrms`
 │   │   ├── cli.py                  dessen Unterbefehle
 │   │   ├── gui/                    das LR-MetaSearch-Fenster
 │   │   └── tui/                    die LR-MetaSearch-Terminaloberfläche
-│   ├── suite/                       der Startbildschirm über beiden
+│   ├── linkrepair/                  LR-LinkRepair, der einzige Schreiber lebender Kataloge
+│   │   ├── plan.py                 welche Root-Ordner ins Leere zeigen, und wohin
+│   │   ├── apply.py                geprüfte Sicherung, Journal, Ein-Spalten-Schreiben, Undo
+│   │   ├── main.py                 der Befehl `lrlink`
+│   │   ├── cli.py                  dessen Unterbefehle
+│   │   └── gui/                    das LR-LinkRepair-Fenster
+│   ├── suite/                       der Startbildschirm über allen dreien
 │   │   ├── __init__.py             die Liste der Werkzeuge
 │   │   ├── launcher.py             das Fenster mit den Kacheln
 │   │   └── cli.py                  der Befehl `lrcs`
@@ -88,7 +95,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           653 Tests, synthetischer Katalog als Fixture
+├── tests/                           728 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```
@@ -235,6 +242,24 @@ eine *Kopie*, die er zuvor selbst angelegt hat. Ein Test prüft, dass `cli.py`,
 importieren: Ein Fehler hier kann den Teil, der Fotos bewegt, nicht erreichen.
 
 Siehe [15-bibliotheksindex.md](15-bibliotheksindex.md).
+
+### `linkrepair/`
+
+Das einzige Paket, das einen *lebenden* Katalog schreiben darf statt einer
+Kopie (O-34). `plan.py` liest nur: Es fragt den Index von LR-MetaSearch, welche
+Bibliotheken auf einem gewählten Laufwerk liegen, nutzt
+`metasearch.relink.find_root` erneut, um einen neuen Ort für einen Root-Ordner
+mit verschwundenem Pfad zu beweisen, und schlägt für ein als Backup markiertes
+Laufwerk grundsätzlich nichts vor. `apply.py` ist die einzige Stelle, die etwas
+ändert: eine geprüfte Sicherung (`executor.backup_catalog`, unverändert
+wiederverwendet), ein Journal-Eintrag vor jedem Schreiben, eine Aktualisierung
+von `AgLibraryRootFolder.absolutePath` je bewiesenem Kandidaten, und ein Commit
+erst, wenn jeder Kandidat eines Katalogs geglückt ist — dieselbe
+Zuletzt-Committen-Disziplin, die `executor.py` für einen ganzen Ordnerbaum
+nutzt, hier angewandt auf eine einzelne Spalte. `apply.undo` macht einen Lauf
+rückgängig, indem es die geprüfte Sicherung als Ganzes zurückspielt — einfacher
+als das Zurücknehmen einer einzelnen Spalte und genauso korrekt, weil sich am
+Katalog zwischen Sicherung und Commit sonst nichts ändert.
 
 ### `suite/`
 

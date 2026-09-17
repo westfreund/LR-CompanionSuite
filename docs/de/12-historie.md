@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r24.0.1 · Build-Datum 2026-09-16**
+**Revision r25.0.0 · Build-Datum 2026-09-17**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -112,6 +112,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r23.0.0** | 16.09. | Viergeteilt | Die Terminaloberfläche von LR-MetaSearch, die letzte der drei fehlenden Oberflächen: Suche, Bibliotheken, Kuratieren, Export, in derselben Reihenfolge wie das Fenster. Eine Index-Verbindung zwischen Threads zu teilen scheiterte rundweg — jeder Worker öffnet jetzt seine eigene, das Muster, das die Worker des Fensters bereits nutzten. |
 | **r24.0.0** | 16.09. | Zusammengeführt | Eine benannte Gruppe oder eine explizite ID erreicht jetzt direkt `find` und `export` — `lrms export --group NAME --to DIR` ist der ganze Befehl, wo vorher nur das Ausdrucken der Gruppen-IDs und erneute Eintippen half. |
 | **r24.0.1** | 16.09. |  | Die Überprüfung von r22.0.0 an einer echten, älteren Bibliothek statt an den synthetischen Katalogen der Testsuite fand genau das, wofür Prüfen gut ist: `hasAIMasks`/`hasMasks` gibt es nicht in jedem Katalog, und sie ungefragt anzusprechen hatte das ganze Lesen scheitern lassen. Der Scan prüft jetzt vorher nach. |
+| **r25.0.0** | 17.09. | Neuverknüpft | O-34: **LR-LinkRepair**, das dritte Werkzeug der Suite — vorgeschlagen an dem Tag, an dem die echte, 47 Kataloge umfassende Sammlung erstmals ein Laufwerk zeigte, das zugleich Backup-Ziel war. Ein Kandidat wird nur vorgeschlagen, wenn Fotos, die der Katalog nennt, nachweislich dort liegen — derselbe Beweis, den `metasearch.relink` bereits für exportierte Kopien nutzte —, und ein als Backup markiertes Laufwerk wird gar nicht erst angefasst. Das Anwenden biegt zum ersten Mal in der Suite einen *lebenden* Katalog um: gesicherte Kopie, dann Journal, dann eine einzelne Spaltenänderung, zuletzt committet — und der Lauf lässt sich rückgängig machen. Eigener Befehl (`lrlink`), eigene Kachel samt Markierung im Startbildschirm, eigenes Fenster. |
 
 ---
 
@@ -551,7 +552,7 @@ Jeder Zyklus endete bitidentisch am Ausgangszustand: zehn Katalogtabellen, alle
 Pfade und alle 51.063 Dateien auf der Platte.
 
 **Die meisten Fehler, die zählten, fanden echte Läufe, nicht die Testsuite.**
-Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 653 Tests.
+Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 728 Tests.
 
 ## Siehe auch
 

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img"
+     aria-label="LR-LinkRepair">
+  <title>LR-LinkRepair</title>
+  <desc>A chain link, closed, over the LR monogram: the small cut of the mark.</desc>
+  <!--
+    The small cut, for 16 and 24 px: a broken link and a repair arrow cannot
+    survive sixteen pixels, so this keeps a single closed link and the
+    monogram, with the strokes thickened to hold up at that size.
+  -->
+  <g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round">
+    <rect x="-10" y="-6.5" width="29" height="13" rx="6.5"
+          transform="translate(21,16) rotate(-45)" opacity=".85"/>
+    <rect x="-10" y="-6.5" width="29" height="13" rx="6.5"
+          transform="translate(41,26) rotate(-45)" opacity=".85"/>
+  </g>
+  <g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"
+     stroke-linejoin="round">
+    <path d="M19.5 41v14h8"/>
+    <path d="M34.5 55V41h4.6a4.4 4.4 0 0 1 0 8.8h-4.6"/>
+    <path d="m38.9 49.8 4.6 5.6"/>
+  </g>
+</svg>

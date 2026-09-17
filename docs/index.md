@@ -3,21 +3,22 @@ hide:
   - navigation
 ---
 
-# Two tools that sit beside Adobe Lightroom Classic
+# Three tools that sit beside Adobe Lightroom Classic
 
 <p align="center">
   <img src="images/brand/suite-128-dark.png" alt="LR-CompanionSuite" width="96" height="96">
 </p>
 
 **LR-CompanionSuite** is free, open source, and has no account, no telemetry and
-no cost. It holds two tools:
+no cost. It holds three tools:
 
 | | | |
 | :---: | --- | --- |
 | <img src="images/brand/logo-64-dark.png" width="40" alt=""> | **LR-FolderCraft** · `lrfc` | Reorganise the folder tree — files and catalog together, so nothing is lost and every run can be taken back. |
 | <img src="images/brand/metasearch-64-dark.png" width="40" alt=""> | **LR-MetaSearch** · `lrms` | Search across every library you own, find what is held twice, and build catalogs out of a selection. Reads only. |
+| <img src="images/brand/linkrepair-64-dark.png" width="40" alt=""> | **LR-LinkRepair** · `lrlink` | Mend catalog links that lead nowhere after a drive was renamed or a library moved — never without proof, never on a drive marked as a backup. |
 
-`lrcs` opens a launcher offering both.
+`lrcs` opens a launcher offering all three.
 
 [Install them](en/02-installation.md) ·
 [Read the safety story](en/06-safety.md) ·
@@ -135,6 +136,24 @@ drive in a cupboard, and then tells you which drive to connect.
 
 [**Read more →**](en/15-index.md)
 
+---
+
+## LR-LinkRepair — mend catalog links that lead nowhere
+
+```bash
+lrlink drives                          # every drive the index knows, backups marked
+lrlink plan  --drive <identity>        # see what would be repointed -- nothing is touched
+lrlink apply --drive <identity>        # repoint what was proven, backed up first
+```
+
+A renamed or replaced drive leaves a catalog naming a volume that no longer
+exists. LR-LinkRepair proposes a new location only once photographs the
+catalog names are proven to be there, and never touches a drive marked as a
+backup target — a backup catalog pointing at its source drive is correct as it
+is.
+
+[**Read more →**](en/13-open-issues.md#o-34-lr-linkrepair-mending-links-that-lead-nowhere)
+
 ## Requirements and limits
 
 | | |
@@ -149,17 +168,18 @@ drive in a cupboard, and then tells you which drive to connect.
 ---
 ---
 
-# Zwei Werkzeuge, die neben Adobe Lightroom Classic stehen
+# Drei Werkzeuge, die neben Adobe Lightroom Classic stehen
 
 **LR-CompanionSuite** ist frei, quelloffen, ohne Konto, ohne Telemetrie,
-kostenlos. Sie enthält zwei Werkzeuge:
+kostenlos. Sie enthält drei Werkzeuge:
 
 | | | |
 | :---: | --- | --- |
 | <img src="images/brand/logo-64-dark.png" width="40" alt=""> | **LR-FolderCraft** · `lrfc` | Den Ordnerbaum umsortieren — Dateien und Katalog in einem Zug, sodass nichts verloren geht und jeder Lauf zurücknehmbar ist. |
 | <img src="images/brand/metasearch-64-dark.png" width="40" alt=""> | **LR-MetaSearch** · `lrms` | Über alle Bibliotheken suchen, Doppeltes finden und aus einer Auswahl Kataloge bauen. Liest nur. |
+| <img src="images/brand/linkrepair-64-dark.png" width="40" alt=""> | **LR-LinkRepair** · `lrlink` | Katalogverknüpfungen reparieren, die ins Leere zeigen, nachdem ein Laufwerk umbenannt oder eine Bibliothek verschoben wurde — nie ohne Beweis, nie auf einem als Backup markierten Laufwerk. |
 
-`lrcs` öffnet einen Startbildschirm, der beide anbietet.
+`lrcs` öffnet einen Startbildschirm, der alle drei anbietet.
 
 [Installieren](de/02-installation.md) ·
 [Wie sicher das ist](de/06-sicherheit.md) ·
@@ -274,6 +294,24 @@ Sekunden eingelesen**, ohne eine einzige Bilddatei zu öffnen. Es antwortet auch
 bei abgestecktem Laufwerk — und sagt dann, welches anzuschließen ist.
 
 [**Mehr dazu →**](de/15-bibliotheksindex.md)
+
+---
+
+## LR-LinkRepair — Katalogverknüpfungen reparieren, die ins Leere zeigen
+
+```bash
+lrlink drives                          # jedes bekannte Laufwerk, Backups markiert
+lrlink plan  --drive <identity>        # zeigen, was umgebogen würde -- nichts wird angefasst
+lrlink apply --drive <identity>        # umbiegen, was bewiesen wurde, zuvor gesichert
+```
+
+Ein umbenanntes oder ersetztes Laufwerk lässt einen Katalog ein Volume nennen,
+das es nicht mehr gibt. LR-LinkRepair schlägt einen neuen Ort erst vor, wenn
+Fotos, die der Katalog kennt, dort nachweislich liegen, und rührt nie ein als
+Backup markiertes Laufwerk an — ein Backup-Katalog, der auf sein Quelllaufwerk
+zeigt, ist korrekt, so wie er ist.
+
+[**Mehr dazu →**](de/13-offene-punkte.md#o-34-lr-linkrepair-verknüpfungen-reparieren-die-ins-leere-zeigen)
 
 ## Voraussetzungen und Grenzen
 

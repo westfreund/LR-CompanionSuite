@@ -11,9 +11,9 @@ every UI surface (TUI header, CLI banner, log header, reports).
 
 from __future__ import annotations
 
-__version__ = "24.0.1"
-__build_date__ = "2026-09-16"
-__codename__ = "Zusammengeführt"
+__version__ = "25.0.0"
+__build_date__ = "2026-09-17"
+__codename__ = "Neuverknüpft"
 
 #: Human readable revision tag, e.g. ``r1.0.0 (2026-08-22)``.
 REVISION = "r{v} ({d})".format(v=__version__, d=__build_date__)
@@ -32,6 +32,10 @@ APP_URL = SUITE_URL
 #: Tool two: the index across libraries.
 METASEARCH_NAME = "LR-MetaSearch"
 METASEARCH_SLUG = "lr-metasearch"
+
+#: Tool three: mending catalog links that lead nowhere.
+LINKREPAIR_NAME = "LR-LinkRepair"
+LINKREPAIR_SLUG = "lr-linkrepair"
 
 #: Lightroom Classic catalog schema versions this revision was verified against.
 VERIFIED_CATALOG_VERSIONS = ("18.0.0",)

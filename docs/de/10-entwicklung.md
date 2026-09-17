@@ -1,6 +1,6 @@
 # Entwicklung und Fortsetzung
 
-**Revision r24.0.1 · Build-Datum 2026-09-16**
+**Revision r25.0.0 · Build-Datum 2026-09-17**
 
 Dieses Dokument existiert, damit die Arbeit später fortgesetzt werden kann —
 von Ihnen, von jemand anderem oder von einem KI-Assistenten — ohne den Kontext
@@ -20,9 +20,8 @@ exFAT).
 | Sicherheit | vollständig: 8 Prüfungen, Backup, Journal, Rollback, Undo, Verifikation |
 | CLI | vollständig: 9 Befehle |
 | TUI | vollständig: Laden, Planen, Ausführen, Live-Vorschau, EN/DE |
-| Index | vollständig: Einlesen, Suche, Dubletten, Export — nur Kommandozeile |
-| GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
-| Tests | 653 Tests, 84 % Abdeckung |
+| Index | vollständig: Einlesen, Suche, Dubletten, Export — nur Kommandozeile || Verknüpfungsreparatur | vollständig: Plan, Anwenden (geprüfte Sicherung, Journal, Undo), eigenes Fenster, eigener Befehl `lrlink` (O-34) || GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
+| Tests | 728 Tests, 81 % Abdeckung |
 | CI | GitLab, Python 3.9–3.13 |
 | Dokumentation | vollständig, EN und DE |
 | Installationsskripte | macOS, Linux, Windows |

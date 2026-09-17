@@ -23,6 +23,13 @@ TEXT = {
         "Über alle Bibliotheken suchen, Doppeltes finden und aus einer Auswahl "
         "Kataloge bauen. Liest nur.",
     ),
+    "linkrepair_what": (
+        "Mend catalog links that lead nowhere after a drive was renamed or a "
+        "library moved — never without proof, never on a drive marked as a backup.",
+        "Katalogverknüpfungen reparieren, die ins Leere zeigen, nachdem ein "
+        "Laufwerk umbenannt oder eine Bibliothek verschoben wurde — nie ohne "
+        "Beweis, nie auf einem als Backup markierten Laufwerk.",
+    ),
     "open": ("Open", "Öffnen"),
     "or_type": ("or type: {c}", "oder tippen: {c}"),
     "more": ("More to come", "Weitere folgen"),

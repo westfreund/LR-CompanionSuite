@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r24.0.1 · Build-Datum 2026-09-16**
+**Revision r25.0.0 · Build-Datum 2026-09-17**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -418,7 +418,7 @@ Worker des Fensters bereits nutzten; eine gemeinsame Verbindung wurde zuerst
 versucht und scheiterte an jedem Test mit mehreren Threads, bis das gefunden
 war.
 
-### O-34 · LR-LinkRepair — ins Leere laufende Verknüpfungen richtigstellen
+### O-34 · LR-LinkRepair — ins Leere laufende Verknüpfungen richtigstellen ✔ r25.0.0
 Von Andreas am 15.09.2026 vorgeschlagen, als drittes Werkzeug der Suite.
 
 **Das Problem.** Ein Katalog merkt sich den Ort seiner Fotos als absoluten
@@ -471,9 +471,16 @@ Das Werkzeug muss diesen Fall also fragen und nicht raten:
 Ein Laufwerk, das als Sicherungsziel dient, sollte sich als solches markieren
 lassen — dann bleibt es in Ruhe.
 
-**Offen:** der Befehlsname (`lrlink`?), ob es ein eigenes Fenster bekommt oder
-eine Kachel mit Dialog genügt, und ob die Erkennung von Sicherungslaufwerken
-über eine Markierung oder über einen Fund im Verzeichnisnamen laufen soll.
+**So umgesetzt in r25.0.0.** Befehlsname `lrlink`, mit den Unterbefehlen
+`drives`, `mark-backup`/`--unmark`, `plan`, `apply`, `undo` und `gui`. Ein
+Sicherungslaufwerk wird ausschließlich über die vom Menschen gesetzte
+Markierung erkannt — nie über einen Fund im Verzeichnisnamen, denn genau das
+wäre wieder Raten statt Wissen. Ein eigenes Fenster (keine bloße Kachel mit
+Dialog): Laufwerk wählen, die Sicherungsmarkierung umschalten, den Plan in
+einer Tabelle sehen, anwenden. Das Anwenden ist zugleich die erste Stelle in
+der Suite, die einen *lebenden* Katalog schreibt statt einer Kopie — mit
+derselben dreifachen Absicherung wie LR-FolderCraft: geprüfte Sicherung,
+Journal vor jeder Aktion, `lrlink undo` danach.
 
 ### O-30 · Stichwörter schreiben — zurückgestellt
 Ursprünglich der erste Wunsch, auf Andreas' Entscheidung hin **komplett

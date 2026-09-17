@@ -16,6 +16,35 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [25.0.0] — 2026-09-17 — "Neuverknüpft"
+
+O-34: a third tool in the suite, proposed the same day the real catalog
+collection turned up a drive that was doing double duty as a backup target.
+
+### Added
+
+- **LR-LinkRepair** (`lrlink`), mending `AgLibraryRootFolder.absolutePath`
+  links that lead nowhere after a drive was renamed or a library moved.
+  - `lrlink drives` lists every drive LR-MetaSearch's index knows, and which
+    ones are marked as a backup target.
+  - `lrlink mark-backup`/`--unmark` records that mark -- never guessed from a
+    drive's name or contents.
+  - `lrlink plan --drive ID` shows, without changing anything, which root
+    folders on a drive would be repointed and to where -- only once
+    photographs the catalog names are proven to be there, the same proof
+    `metasearch.relink` already used for exported copies.
+  - `lrlink apply` repoints what was proven: the catalog is backed up and
+    verified first, every action is journalled before it is attempted, and
+    `lrlink undo JOURNAL` reverses a completed run. This is the first place in
+    the suite that writes to a *live* catalog rather than a copy.
+  - A drive marked as a backup target is left alone entirely -- a backup
+    catalog pointing at its source drive is correct as it is, and bending it
+    would arrange for someone to work on copies instead of their photographs.
+  - Its own tile in the `lrcs` launcher, its own window, and its own mark in
+    the suite's visual family.
+
+---
+
 ## [24.0.1] — 2026-09-16
 
 Found scanning a real, older library rather than the synthetic catalogs the

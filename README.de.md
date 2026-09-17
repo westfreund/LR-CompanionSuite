@@ -9,8 +9,8 @@
 
 **Zwei Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r24.0.1-blue)](CHANGELOG.md)
-[![Build-Datum](https://img.shields.io/badge/build-2026--09--15-lightgrey)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r25.0.0-blue)](CHANGELOG.md)
+[![Build-Datum](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
 
@@ -24,8 +24,9 @@
 | :---: | --- | --- |
 | <img src="docs/images/brand/logo-64-dark.png" width="48" alt=""> | **LR-FolderCraft** · `lrfc` | Den Ordnerbaum umsortieren — Dateien und Katalog in einem Zug, sodass nichts verloren geht und jeder Lauf zurücknehmbar ist. |
 | <img src="docs/images/brand/metasearch-64-dark.png" width="48" alt=""> | **LR-MetaSearch** · `lrms` | Über alle Bibliotheken suchen, Doppeltes finden und aus einer Auswahl Kataloge bauen. Liest nur. |
+| <img src="docs/images/brand/linkrepair-64-dark.png" width="48" alt=""> | **LR-LinkRepair** · `lrlink` | Katalogverknüpfungen reparieren, die ins Leere zeigen, nachdem ein Laufwerk umbenannt oder eine Bibliothek verschoben wurde — nie ohne Beweis, nie auf einem als Backup markierten Laufwerk. |
 
-`lrcs` öffnet einen Startbildschirm, der beide anbietet.
+`lrcs` öffnet einen Startbildschirm, der alle drei anbietet.
 
 ---
 
@@ -208,6 +209,41 @@ Stichwörter, eingelesen in 26 Sekunden** — ohne eine einzige Bilddatei zu
   Lightrooms eigenes *Aus anderem Katalog importieren*.
 
 [**Vollständige Dokumentation →**](docs/de/15-bibliotheksindex.md)
+
+---
+
+# LR-LinkRepair
+
+**Katalogverknüpfungen reparieren, die ins Leere zeigen — nie ohne Beweis, nie auf einem als Backup markierten Laufwerk.**
+
+Ein Katalog merkt sich den Ort seiner Fotos als absoluten Pfad. Wird ein
+Laufwerk umbenannt oder ersetzt, oder eine Bibliothek verschoben, zeigt dieser
+Pfad ins Leere: Lightroom meldet jedes Foto darin als fehlend. Von Hand ist das
+*Fehlenden Ordner suchen*, einmal je Root-Ordner, wiederholt über jede
+Bibliothek auf einem Laufwerk.
+
+```bash
+lrlink drives                    # jedes bekannte Laufwerk, Backups markiert
+lrlink plan  --drive <identity>  # zeigen, was umgebogen würde -- nichts wird angefasst
+lrlink apply --drive <identity>  # umbiegen, was bewiesen wurde, zuvor gesichert
+lrlink undo  <journal-datei>     # und zurücknehmen, wenn gewünscht
+```
+
+- **Nie ohne Beweis.** Ein Kandidat wird erst vorgeschlagen, wenn Fotos, die
+  der Katalog nennt, nachweislich dort liegen — derselbe Beweis, den
+  LR-MetaSearchs Export bereits für seine Kopien nutzt.
+- **Nie auf einem Backup-Laufwerk.** `lrlink mark-backup` merkt sich, dass ein
+  Laufwerk ein Backup-Ziel ist, und `plan`/`apply` lassen es dann vollständig
+  in Ruhe: Ein Backup-Katalog, der auf sein Quelllaufwerk zeigt, ist korrekt,
+  so wie er ist.
+- **Rückgängig machbar.** Es ändert sich genau eine Spalte je Root-Ordner
+  (`AgLibraryRootFolder.absolutePath`). Der Katalog wird zuerst gesichert und
+  geprüft, jede Aktion wird protokolliert, bevor sie versucht wird, und
+  `lrlink undo` macht einen abgeschlossenen Lauf rückgängig.
+- Nutzt denselben Laufwerks-/Bibliotheksindex, den `lrms scan` bereits baut —
+  der muss zuerst laufen.
+
+[**Mehr dazu →**](docs/de/13-offene-punkte.md#o-34-lr-linkrepair-verknüpfungen-reparieren-die-ins-leere-zeigen)
 
 ## Voraussetzungen
 

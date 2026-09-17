@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r24.0.1 · Build date 2026-09-16**
+**Revision r25.0.0 · Build date 2026-09-17**
 
 This document preserves the request that created LR-FolderCraft, a generic
 prompt for regenerating a comparable tool from scratch, and the context needed
@@ -577,7 +577,7 @@ already taken and the questions still open.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-FolderCraft && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # expect 702 passing
+python -m pip install -e '.[dev]' && pytest        # expect 728 passing
 ```
 
 Then read, in this order:

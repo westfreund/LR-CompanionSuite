@@ -272,7 +272,7 @@ def open_catalog(
     if is_locked(path):
         message = (
             "catalog is locked by Lightroom ({lock}). Close Lightroom Classic "
-            "before running LR-FolderCraft.".format(lock=lock_file_for(path).name)
+            "before continuing.".format(lock=lock_file_for(path).name)
         )
         if not ignore_lock:
             raise CatalogLockedError(message)

@@ -7,10 +7,10 @@
 
 # LR-CompanionSuite
 
-**Two tools that sit beside Adobe Lightroom Classic rather than replacing it.**
+**Three tools that sit beside Adobe Lightroom Classic rather than replacing it.**
 
-[![Revision](https://img.shields.io/badge/revision-r24.0.1-blue)](CHANGELOG.md)
-[![Build date](https://img.shields.io/badge/build-2026--09--15-lightgrey)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r25.0.0-blue)](CHANGELOG.md)
+[![Build date](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20GPL--3.0--or--later-green)](LICENSE)
 
@@ -24,8 +24,9 @@
 | :---: | --- | --- |
 | <img src="docs/images/brand/logo-64-dark.png" width="48" alt=""> | **LR-FolderCraft** · `lrfc` | Reorganise the folder tree — files and catalog together, so nothing is lost and every run can be taken back. |
 | <img src="docs/images/brand/metasearch-64-dark.png" width="48" alt=""> | **LR-MetaSearch** · `lrms` | Search across every library you own, find what is held twice, and build catalogs out of a selection. Reads only. |
+| <img src="docs/images/brand/linkrepair-64-dark.png" width="48" alt=""> | **LR-LinkRepair** · `lrlink` | Mend catalog links that lead nowhere after a drive was renamed or a library moved — never without proof, never on a drive marked as a backup. |
 
-`lrcs` opens a launcher that offers both.
+`lrcs` opens a launcher that offers all three.
 
 ---
 
@@ -199,6 +200,39 @@ because Lightroom already harvested the EXIF at import.
   Another Catalog*.
 
 [**Full documentation →**](docs/en/15-index.md)
+
+---
+
+# LR-LinkRepair
+
+**Mend catalog links that lead nowhere — never without proof, never on a drive marked as a backup.**
+
+A catalog remembers where its photographs are as an absolute path. Rename or
+replace a drive, or move the library, and that path leads nowhere: Lightroom
+reports every photograph in it as missing. By hand this is *Find Missing
+Folder*, once per root folder, repeated across every library on a drive.
+
+```bash
+lrlink drives                    # every drive the index knows, backups marked
+lrlink plan  --drive <identity>  # see what would be repointed -- nothing is touched
+lrlink apply --drive <identity>  # repoint what was proven, backed up first
+lrlink undo  <journal-file>      # and take it back if you want to
+```
+
+- **Never without proof.** A candidate is only proposed once photographs the
+  catalog names are proven to be there — the same proof LR-MetaSearch's export
+  already uses for the copies it makes.
+- **Never on a backup drive.** `lrlink mark-backup` records that a drive is a
+  backup target, and `plan`/`apply` then leave it alone entirely: a backup
+  catalog pointing at its source drive is correct as it is.
+- **Reversible.** Exactly one column changes per root folder
+  (`AgLibraryRootFolder.absolutePath`). The catalog is backed up and verified
+  first, every action is journalled before it is attempted, and `lrlink undo`
+  reverses a completed run.
+- Reads the same drive-and-library index `lrms scan` already builds — run that
+  first.
+
+[**Read more →**](docs/en/13-open-issues.md#o-34-lr-linkrepair-mending-links-that-lead-nowhere)
 
 ## Requirements
 

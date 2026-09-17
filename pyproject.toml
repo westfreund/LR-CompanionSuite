@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lr-companion-suite"
-version = "24.0.1"
-description = "A companion suite for Adobe Lightroom Classic: reorganise folder trees without losing the catalog connection, and search across every library you own."
+version = "25.0.0"
+description = "A companion suite for Adobe Lightroom Classic: reorganise folder trees without losing the catalog connection, search across every library you own, and mend catalog links that lead nowhere."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT OR GPL-3.0-or-later" }
@@ -61,6 +61,7 @@ Changelog = "https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGE
 lrcs = "lrcompanion.suite.cli:main"
 lrfc = "lrcompanion.cli:main"
 lrms = "lrcompanion.metasearch.main:main"
+lrlink = "lrcompanion.linkrepair.main:main"
 lr-companion-suite = "lrcompanion.suite.cli:main"
 
 [tool.setuptools.packages.find]

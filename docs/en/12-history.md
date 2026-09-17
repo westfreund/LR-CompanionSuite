@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r24.0.1 · Build date 2026-09-16**
+**Revision r25.0.0 · Build date 2026-09-17**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -108,6 +108,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r23.0.0** | 16 Sep | Viergeteilt | LR-MetaSearch's terminal interface, the last of its three front ends still missing: Search, Libraries, Curating, Export, in the same order as the window. Sharing one index connection between threads turned out to fail outright -- each worker opens its own, the pattern the window's workers already used. |
 | **r24.0.0** | 16 Sep | Zusammengeführt | A named group or an explicit id now reaches `find` and `export` directly -- `lrms export --group NAME --to DIR` is the whole command, where printing a group's ids and retyping them was the only way before. |
 | **r24.0.1** | 16 Sep |  | Verifying r22.0.0 against a real, older library rather than the test suite's synthetic ones found what testing was for: `hasAIMasks`/`hasMasks` do not exist on every catalog, and referencing them unconditionally had failed the whole read. The scan checks first now. |
+| **r25.0.0** | 17 Sep | Neuverknüpft | O-34: **LR-LinkRepair**, the suite's third tool -- proposed the same day the real, 47-catalog collection first turned up a drive doing double duty as a backup target. A candidate is only ever proposed once photographs the catalog names are proven to be there, the same proof `metasearch.relink` already used for exported copies; a drive marked as a backup is never touched at all. Applying repoints a *live* catalog for the first time in the suite -- verified backup, then a journal, then a single-column update, committed last -- and the run can be undone. Own command (`lrlink`), own tile and mark in the launcher, own window.  |
 
 ---
 
@@ -517,7 +518,7 @@ Every cycle ended byte-identical to where it started: ten catalog tables, every
 path, and all 51,063 files on disk.
 
 **Most of the defects that mattered were found by real runs, not by the test
-suite.** Its job is to keep them fixed — 653 tests by now.
+suite.** Its job is to keep them fixed — 728 tests by now.
 
 ## See also
 

@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r24.0.1 · Build date 2026-09-16**
+**Revision r25.0.0 · Build date 2026-09-17**
 
 ## Guiding rule
 
@@ -72,11 +72,18 @@ LR-FolderCraft/
 │   │   ├── duplicates.py           sameness and nearness
 │   │   ├── subset.py               copying and reducing catalogs
 │   │   ├── volumes.py              drive identity, per operating system
+│   │   ├── relink.py               proving where a moved library really is
 │   │   ├── main.py                 the `lrms` command
 │   │   ├── cli.py                  its subcommands
 │   │   ├── gui/                    the LR-MetaSearch window
 │   │   └── tui/                    the LR-MetaSearch terminal interface
-│   ├── suite/                       the launcher over both
+│   ├── linkrepair/                  LR-LinkRepair, the only writer of live catalogs
+│   │   ├── plan.py                 which root folders point nowhere, and to where
+│   │   ├── apply.py                verified backup, journal, single-column write, undo
+│   │   ├── main.py                 the `lrlink` command
+│   │   ├── cli.py                  its subcommands
+│   │   └── gui/                    the LR-LinkRepair window
+│   ├── suite/                       the launcher over all three
 │   │   ├── __init__.py             the list of tools
 │   │   ├── launcher.py             the window of tiles
 │   │   └── cli.py                  the `lrcs` command
@@ -86,7 +93,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           653 tests, synthetic catalog fixture
+├── tests/                           728 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```
@@ -226,6 +233,22 @@ and `folders.py` do not so much as import this package: a fault here cannot
 reach the part that moves photographs.
 
 See [15-index.md](15-index.md).
+
+### `linkrepair/`
+
+The only package allowed to write a *live* catalog rather than a copy (O-34).
+`plan.py` only ever reads: it asks LR-MetaSearch's own index which libraries
+sit on a chosen drive, reuses `metasearch.relink.find_root` to prove a new
+location for a root folder whose stated path is gone, and refuses outright to
+propose anything for a drive marked as a backup target. `apply.py` is the one
+place that changes anything: a verified backup
+(`executor.backup_catalog`, reused as-is), a journal entry before every write,
+one `AgLibraryRootFolder.absolutePath` update per proven candidate, and a
+commit only once every candidate for a catalog has succeeded -- the same
+commit-last discipline `executor.py` uses for a whole folder tree, applied here
+to a single column. `apply.undo` reverses a run by restoring the verified
+backup wholesale, which is simpler than reversing one column and exactly as
+correct, since nothing else about the catalog changed in between.
 
 ### `suite/`
 

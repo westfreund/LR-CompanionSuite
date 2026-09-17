@@ -45,12 +45,16 @@ class Relinked(NamedTuple):
     checked: int
 
 
-def _samples(db: sqlite3.Connection, root_id: int) -> List[str]:
+def samples_for_root(db: sqlite3.Connection, root_id: int) -> List[str]:
     """Paths of real photographs below the root, relative to it.
 
     Files rather than folders. A library whose photographs all sit in the root
     folder has no subfolders to check -- and a folder that happens to have the
     right name is weaker proof than a photograph that is actually there.
+
+    Public because LR-LinkRepair (O-34) proves candidates for *live* catalogs
+    the same way this proves them for copies -- the proof does not care which
+    tool is asking.
     """
     return [
         "{p}{b}.{e}".format(p=row[0] or "", b=row[1], e=row[2])
@@ -108,7 +112,7 @@ def relink(db: sqlite3.Connection, source_catalog: Path) -> List[Relinked]:
     ).fetchall():
         if not stated or os.path.isdir(stated):
             continue
-        samples = _samples(db, root_id)
+        samples = samples_for_root(db, root_id)
         found = find_root(stated, source_catalog, samples)
         if found is None:
             log.info("Could not find where %s really is", stated)

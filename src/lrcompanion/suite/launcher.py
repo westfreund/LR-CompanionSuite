@@ -203,6 +203,10 @@ class Launcher(QMainWindow):
                 from ..metasearch.gui.app import MetaSearchWindow
 
                 window = MetaSearchWindow(language=self.language)
+            elif key == "linkrepair":
+                from ..linkrepair.gui.app import LinkRepairWindow
+
+                window = LinkRepairWindow(language=self.language)
             else:  # pragma: no cover - TOOLS is the only source of keys
                 return
         except ImportError as exc:

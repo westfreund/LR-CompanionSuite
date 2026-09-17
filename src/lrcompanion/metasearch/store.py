@@ -38,7 +38,8 @@ create table if not exists volumes (
     mount        text,
     filesystem   text,
     total_bytes  integer,
-    last_seen    text
+    last_seen    text,
+    is_backup    integer default 0       -- set by the operator, never guessed
 );
 
 create table if not exists catalogs (
@@ -159,6 +160,15 @@ class CatalogRow(NamedTuple):
     volume_kind: str
 
 
+class VolumeRow(NamedTuple):
+    identity: str
+    kind: str
+    label: str
+    mount: str
+    last_seen: str
+    is_backup: bool
+
+
 def now() -> str:
     return datetime.now().isoformat(timespec="seconds")
 
@@ -214,6 +224,9 @@ class Index:
                 self.db.execute(
                     "alter table photos add column {c} integer default 0".format(c=column)
                 )
+        volume_columns = {row[1] for row in self.db.execute("pragma table_info(volumes)")}
+        if "is_backup" not in volume_columns:
+            self.db.execute("alter table volumes add column is_backup integer default 0")
 
     def close(self) -> None:
         self.db.commit()
@@ -386,6 +399,27 @@ class Index:
         )
 
     # -- reading --------------------------------------------------------
+
+    def volumes(self) -> list[VolumeRow]:
+        """Every drive the index has ever seen, in label order."""
+        rows = self.db.execute(
+            "select identity, kind, label, mount, last_seen, is_backup from volumes order by label"
+        ).fetchall()
+        return [VolumeRow(row[0], row[1], row[2], row[3], row[4], bool(row[5])) for row in rows]
+
+    def mark_backup(self, identity: str, is_backup: bool = True) -> None:
+        """Record that *identity* is (or is not) a backup target.
+
+        Never inferred from a drive's name or contents -- LR-LinkRepair's whole
+        safety rests on this being a deliberate, operator-made statement, not a
+        guess. See O-34: a backup catalog pointing at its source drive is
+        correct and must be left alone.
+        """
+        cursor = self.db.execute(
+            "update volumes set is_backup = ? where identity = ?", (1 if is_backup else 0, identity)
+        )
+        if cursor.rowcount == 0:
+            raise IndexError_("no known drive with identity {i}".format(i=identity))
 
     def catalogs(self, include_superseded: bool = False) -> list[CatalogRow]:
         where = "" if include_superseded else " where c.superseded_by is null"

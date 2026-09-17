@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img"
+     aria-label="LR-LinkRepair">
+  <title>LR-LinkRepair</title>
+  <desc>A broken chain link closing again, over the LR monogram.</desc>
+  <!--
+    Tool three of the suite. Same family rules: one colour through
+    `currentColor`, the same stroke weight, the same rule and the same drawn
+    LR monogram.
+
+    Where LR-FolderCraft shows scattered frames becoming ordered folders, and
+    LR-MetaSearch a lens over stacked libraries, this shows a chain link torn
+    apart, and a small curved arrow closing the gap: the whole of what O-34
+    does: prove where a photograph's folder really is, then close the link the
+    catalog lost.
+
+    Editing note: a double hyphen is illegal inside an XML comment. It raises
+    no error anywhere obvious; the renderer simply produces an empty image.
+  -->
+
+  <g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round">
+    <rect x="-8.5" y="-5.5" width="25" height="11" rx="5.5"
+          transform="translate(21,15) rotate(-45)" opacity=".85"/>
+    <rect x="-8.5" y="-5.5" width="25" height="11" rx="5.5"
+          transform="translate(43,27) rotate(-45)" opacity=".85"/>
+  </g>
+
+  <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"
+     stroke-linejoin="round">
+    <path d="M22 30a11 11 0 0 1 11 -11"/>
+    <path d="M28.5 16.5 33 19l-2.2 5.2"/>
+  </g>
+
+  <path d="M5 48h54" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".38"
+        stroke-linecap="round"/>
+
+  <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
+     stroke-linejoin="round">
+    <path d="M23 50v11h6.6"/>
+    <path d="M34.6 61V50h3.6a3.2 3.2 0 0 1 0 6.4h-3.6"/>
+    <path d="m38.2 56.4 3.2 4.6"/>
+  </g>
+</svg>
