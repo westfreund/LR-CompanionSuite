@@ -1,6 +1,6 @@
 # Entwicklung und Fortsetzung
 
-**Revision r28.0.0 · Build-Datum 2026-09-17**
+**Revision r29.0.0 · Build-Datum 2026-09-17**
 
 Dieses Dokument existiert, damit die Arbeit später fortgesetzt werden kann —
 von Ihnen, von jemand anderem oder von einem KI-Assistenten — ohne den Kontext
@@ -23,7 +23,7 @@ exFAT).
 | Index | vollständig: Einlesen, Suche mit Wertelisten, Dubletten, Export — Kommandozeile, Fenster und Terminal |
 | Verknüpfungsreparatur | vollständig: Plan, Anwenden (geprüfte Sicherung, Journal, Undo), eigenes Fenster, eigener Befehl `lrlink` (O-34) |
 | GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
-| Tests | 778 Tests, 85 % Abdeckung |
+| Tests | 799 Tests, 85 % Abdeckung |
 | CI | GitLab, Python 3.9–3.13 |
 | Dokumentation | vollständig, EN und DE |
 | Installationsskripte | macOS, Linux, Windows |

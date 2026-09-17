@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r28.0.0 · Build date 2026-09-17**
+**Revision r29.0.0 · Build date 2026-09-17**
 
 ## Guiding rule
 
@@ -94,7 +94,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           778 tests, synthetic catalog fixture
+├── tests/                           799 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```
@@ -240,6 +240,13 @@ the terminal's Values screen -- so that all three agree on a number. It builds
 its `where` clause from `query.conditions`, the same one the search itself
 uses, because a list that counted differently from the search it feeds would
 be worse than no list at all.
+
+`store.DETAIL` is what lets the index outlive a revision that reads something
+new. It is raised whenever a scan starts reading another column, written onto
+every catalog row it reads, and compared against by `Index.read_before` -- so a
+library read earlier keeps working and each interface can say what it does not
+know, rather than the index being thrown away and rebuilt. Rebuilding needs
+every drive plugged back in, which is precisely what the index exists to avoid.
 
 `gui/profiles.py` is the window's own addition, not the index's: a named
 bundle of which folders to scan, the search criteria and the export settings,

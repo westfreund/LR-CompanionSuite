@@ -57,7 +57,7 @@ from ..facets import FIELDS as FACET_FIELDS
 from ..facets import values as facet_values
 from ..query import Filter, Hit, by_ids, search
 from ..scan import scan
-from ..store import Index, IndexError_
+from ..store import DETAIL, Index, IndexError_
 from ..subset import SubsetError, build
 
 TEXT = {
@@ -74,6 +74,16 @@ TEXT = {
         "Gezählt unter den übrigen Kriterien — eine Zahl führt also immer irgendwohin.",
     ),
     "picked_values": ("Picked values", "Gewählte Werte"),
+    "flag_picked": ("picked", "markiert"),
+    "flag_unflagged": ("unflagged", "unmarkiert"),
+    "flag_rejected": ("rejected", "abgelehnt"),
+    "state_edited": ("edited", "bearbeitet"),
+    "state_untouched": ("untouched", "unbearbeitet"),
+    "read_before": (
+        "{n} librar(ies) were read before flags and edits were known — read them in again.",
+        "{n} Bibliothek(en) wurden vor Flags und Bearbeitungsstand eingelesen — "
+        "bitte erneut einlesen.",
+    ),
     "bad_values": (
         "Cannot read “{v}” — it wants field=value. Press Values… to pick from a list.",
         "„{v}“ ist nicht lesbar — erwartet wird feld=wert. Mit „Werte…“ aus einer Liste wählen.",
@@ -167,6 +177,16 @@ def _split(text: str) -> tuple:
 #: Which field of the filter each offered list fills in.
 FACET_FILLS = {name: FACETS[name].fills for name in FACET_FIELDS}
 
+#: Values that are words with a meaning rather than names, and so are shown
+#: translated while the filter keeps the word itself.
+SPOKEN = {
+    "picked": "flag_picked",
+    "unflagged": "flag_unflagged",
+    "rejected": "flag_rejected",
+    "edited": "state_edited",
+    "untouched": "state_untouched",
+}
+
 
 class BadValues(ValueError):
     """The picked-values line cannot be understood."""
@@ -256,9 +276,18 @@ class ValuesScreen(ModalScreen):
         try:
             with Index.open(self.index_path, create=False) as index:
                 self.offered = facet_values(index, self.field, self.criteria)
+                stale = (
+                    index.read_before(DETAIL)
+                    if self.field in ("pick", "edited", "keyword_path")
+                    else []
+                )
         except IndexError_ as exc:
             self.notify(str(exc), severity="error")
-            self.offered = []
+            self.offered, stale = [], []
+        if stale:
+            # An empty list that explains itself beats one that looks like an
+            # answer: these fields know nothing about a library read earlier.
+            self.notify(tr("read_before", self.language).format(n=len(stale)), severity="warning")
         self._show()
 
     def _show(self) -> None:
@@ -269,6 +298,8 @@ class ValuesScreen(ModalScreen):
         options = []
         for value in self.offered:
             shown = value.label or tr("values_none", self.language)
+            if value.value in SPOKEN:
+                shown = tr(SPOKEN[value.value], self.language)
             if needle and needle not in shown.lower():
                 continue
             options.append(

@@ -23,7 +23,7 @@ from __future__ import annotations
 import re
 from typing import Iterable, List, NamedTuple, Optional, Sequence, Tuple
 
-from .query import Filter, conditions
+from .query import EDITS, PICKS, Filter, conditions
 from .store import Index
 
 
@@ -123,11 +123,30 @@ BANDS = {
     "aperture_bands": APERTURE_BANDS,
 }
 
+#: How a keyword hierarchy is written down, in the index and here. The same
+#: separator Lightroom's own XMP export uses.
+KEYWORD_SEPARATOR = "|"
+
 #: What counts as a part of a file name: a run of letters, two or more. The
 #: digits are what makes each name unique and are therefore the one thing
 #: nobody wants to pick from a list -- ``DSC_4711`` offers ``DSC``, and that is
 #: what "everything the camera numbered" is called.
 _WORDS = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
+
+
+#: The fields whose stored value is a number and whose *meaning* is a word.
+#: The list offers the word, and the filter carries the word, so that a saved
+#: search reads as what it is rather than as ``pick = -1``.
+CODED = {
+    "picks": {number: name for name, number in PICKS.items()},
+    "edits": {number: name for name, number in EDITS.items()},
+}
+
+#: The order they are worth showing in, which is not alphabetical.
+CODED_ORDER = {
+    "picks": ("picked", "unflagged", "rejected"),
+    "edits": ("edited", "untouched"),
+}
 
 
 class Facet(NamedTuple):
@@ -176,6 +195,16 @@ FACETS = {
         Facet("month", "months", "substr(coalesce(p.capture_time, ''), 1, 7)", ordered=True),
         Facet("rating", "ratings", "coalesce(p.rating, 0)", ordered=True, keeps_empty=True),
         Facet("color", "colors", "coalesce(p.color_label, '')", ordered=True, keeps_empty=True),
+        Facet(
+            "keyword_path",
+            "keyword_paths",
+            "k.path",
+            join="join photo_keywords k on k.photo = p.id",
+            derive="paths",
+            ordered=True,
+        ),
+        Facet("pick", "picks", "p.pick", ordered=True),
+        Facet("edited", "edits", "p.edited", ordered=True),
         Facet("iso", "iso_bands", derive_from="p.iso", ordered=True),
         Facet("focal_length", "focal_bands", derive_from="p.focal_length", ordered=True),
         Facet("aperture", "aperture_bands", derive_from="p.aperture", ordered=True),
@@ -254,6 +283,47 @@ def _words(names: Iterable[Tuple]) -> dict:
     }
 
 
+def _pairs(index: Index, expression: str, join: str, criteria: Filter) -> List[Tuple]:
+    """One row per photograph and value, where a count per value is not enough."""
+    clause, params = conditions(criteria)
+    sql = "select p.id, {e}".format(e=expression) + _FROM
+    if join:
+        sql += " " + join
+    sql += clause
+    return [(row[0], row[1]) for row in index.db.execute(sql, params)]
+
+
+def _prefixes(rows: Iterable[Tuple]) -> dict:
+    """Every keyword path and every path above it, with how many photographs.
+
+    A parent counts every photograph filed anywhere below it, which is what
+    choosing it in a search will find. Counted over photographs rather than
+    summed over children on purpose: a photograph carrying both
+    ``Nature|Animals|Bird`` and ``Nature|Plants|Oak`` is *one* photograph under
+    ``Nature``, and adding the two children up would say two.
+    """
+    seen: dict = {}
+    for photo, path in rows:
+        parts = [part for part in str(path or "").split(KEYWORD_SEPARATOR) if part]
+        for depth in range(1, len(parts) + 1):
+            seen.setdefault(KEYWORD_SEPARATOR.join(parts[:depth]), set()).add(photo)
+    return {prefix: len(photos) for prefix, photos in seen.items()}
+
+
+def _nested(index: Index) -> bool:
+    """Whether any keyword in the index sits below another one.
+
+    Asked because a flat hierarchy -- which is what most libraries have, the
+    one this was built against included -- can be counted far more cheaply,
+    and both ways give the same numbers when there is nothing nested.
+    """
+    row = index.db.execute(
+        "select 1 from photo_keywords where path like ? escape '\\' limit 1",
+        ("%{s}%".format(s=KEYWORD_SEPARATOR),),
+    ).fetchone()
+    return row is not None
+
+
 def _bands(rows: Iterable[Tuple], bands: Sequence[Band]) -> List[Value]:
     totals = {band.value: 0 for band in bands}
     for raw, number in rows:
@@ -315,6 +385,20 @@ def values(
             _tally(index, wanted.derive_from, wanted.join, without),
             BANDS[wanted.fills],
         )
+    elif wanted.derive == "paths":
+        if _nested(index):
+            counted = _prefixes(_pairs(index, wanted.expression, wanted.join, without))
+        else:
+            # Nothing is nested, so every path is its own only prefix and the
+            # grouped count already *is* the answer. Worth the branch: on a
+            # real library of 245,887 keyword assignments this is 20 ms where
+            # pulling every pair into Python to reach the same numbers is 390.
+            counted = {
+                str(path): number
+                for path, number in _tally(index, wanted.expression, wanted.join, without)
+                if path
+            }
+        found = [Value(path, path, number) for path, number in counted.items()]
     elif wanted.derive == "segments":
         found = [
             Value(part, part, number)
@@ -325,6 +409,19 @@ def values(
             Value(spelling, spelling, number)
             for spelling, number in _words(_tally(index, wanted.derive_from, "", without)).values()
         ]
+    elif wanted.fills in CODED:
+        meanings = CODED[wanted.fills]
+        counted: dict = {}
+        for raw, number in _tally(index, wanted.expression, wanted.join, without):
+            # Null is "not known" -- a catalog read before this revision --
+            # and belongs in no answer here. ``Index.read_before`` is what
+            # tells somebody that, rather than a value they cannot search for.
+            if raw is None:
+                continue
+            name = meanings.get(int(raw))
+            if name:
+                counted[name] = counted.get(name, 0) + number
+        found = [Value(name, name, counted[name]) for name in counted]
     else:
         found = [
             Value(str(raw if raw is not None else ""), str(raw if raw is not None else ""), number)
@@ -360,8 +457,11 @@ def values(
 
 
 def _ordering(wanted: Facet):
-    """Sort a ranged field by its bands, everything else by its value."""
+    """Sort a ranged field by its bands, a coded one by meaning, else by value."""
     if wanted.fills in BANDS:
         order = {band.value: position for position, band in enumerate(BANDS[wanted.fills])}
+        return lambda value: order.get(value.value, len(order))
+    if wanted.fills in CODED_ORDER:
+        order = {name: position for position, name in enumerate(CODED_ORDER[wanted.fills])}
         return lambda value: order.get(value.value, len(order))
     return lambda value: (value.value == "", value.value)

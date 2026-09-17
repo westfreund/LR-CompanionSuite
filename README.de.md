@@ -9,7 +9,7 @@
 
 **Zwei Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r28.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r29.0.0-blue)](CHANGELOG.md)
 [![Build-Datum](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
@@ -211,6 +211,9 @@ Stichwörter, eingelesen in 26 Sekunden** — ohne eine einzige Bilddatei zu
   Teil eines Dateinamens, Dateiendung, Format, ISO, Brennweite, Blende,
   Aufnahmedatum, Jahr, Monat, Bewertung, Farbmarkierung, GPS-Position und
   Original/Kopie, beliebig kombiniert.
+- **Auch Lightrooms eigene Entscheidungen sind Kriterien**: das Flag
+  (markiert, unmarkiert, abgelehnt), ob ein Foto je entwickelt wurde, und die
+  Stichworthierarchie als Baum — einen Ast wählen findet alles darunter.
 - **Jedes Feld bietet an, was wirklich da ist.** Ein „…“-Knopf neben jedem
   Kriterium listet die vorhandenen Werte auf, mit der Zahl der Fotos je Wert
   und Kästchen zum Ankreuzen. Gezählt wird unter den bereits gesetzten

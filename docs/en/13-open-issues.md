@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r28.0.0 · Build date 2026-09-17**
+**Revision r29.0.0 · Build date 2026-09-17**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -605,7 +605,7 @@ worked out rather than grouped) takes 55 ms, every other one under 15. The
 list of ISO bands showed steps holding nothing, which is exactly the promise
 the numbers are supposed to make -- they are dropped now.
 
-### O-38 · What only a fresh read of the catalog can answer
+### O-38 · What only a fresh read of the catalog can answer ✔ r29.0.0
 Raised with O-37 and deliberately held back to **one** rebuild of the index
 rather than two. All three were confirmed to exist in a real catalog
 (Masterkatalog, 51,496 photographs, read from a backup copy read-only) before
@@ -630,6 +630,30 @@ and discarding it over two columns would be the wrong trade. Each catalog
 should instead record which level of detail it was read at, so the interface
 can say "this library was read before flags were known" rather than quietly
 counting every photograph as unflagged.
+
+**Delivered in r29.0.0**, all three, as `pick`, `edited` and
+`photo_keywords.path`, with `catalogs.detail` recording what each library was
+read for. `store.DETAIL` is raised whenever a revision starts reading
+something new; `Index.read_before` answers which libraries are behind it, and
+the window, the terminal and `lrms status` each say so rather than showing a
+zero that looks like an answer.
+
+Two things the building taught:
+
+**Null is not zero.** A photograph whose catalog was read earlier matches no
+flag at all -- not "unflagged". The difference is the whole reason the index
+could be kept rather than rebuilt, and it is enforced by the `in` clause
+itself, which null never satisfies.
+
+**A branch counts photographs, not keywords.** The number beside `Nature` in
+the tree has to be what choosing `Nature` will find. Adding its children up
+says two where one photograph carries both `Nature|Animals|Bird` and
+`Nature|Plants|Oak`, so the count is taken over photographs.
+
+The hierarchy is built by walking each keyword's `parent` rather than reading
+`genealogy`, which holds ids that would have to be resolved anyway, and the
+unnamed root Lightroom hangs everything under is left out of the path -- it is
+a container, not a keyword.
 
 ## Ideas, not commitments
 

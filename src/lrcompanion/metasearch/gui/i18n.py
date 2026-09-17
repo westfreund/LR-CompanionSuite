@@ -111,6 +111,33 @@ TEXT = {
     "rating_color": ("Stars / Colour", "Sterne / Farbe"),
     "aperture": ("Aperture", "Blende"),
     "bands": ("Ranges", "Bereiche"),
+    # -- what Lightroom decided about the photograph (r29.0.0)
+    "keyword_path": ("Keyword branch", "Stichwort-Ast"),
+    "pick_edited": ("Flag / Edited", "Flag / Bearbeitung"),
+    "pick": ("Flag", "Flag"),
+    "edited": ("Edited", "Bearbeitung"),
+    "flag_picked": ("picked", "markiert"),
+    "flag_unflagged": ("unflagged", "unmarkiert"),
+    "flag_rejected": ("rejected", "abgelehnt"),
+    "state_edited": ("edited", "bearbeitet"),
+    "state_untouched": ("untouched", "unbearbeitet"),
+    "branch_included": (
+        "A branch stands for everything below it. Ticking one does not tick its "
+        "children — it does not need to.",
+        "Ein Ast steht für alles darunter. Ihn anzuhaken hakt die Unterpunkte nicht "
+        "mit an — das ist auch nicht nötig.",
+    ),
+    "read_before": (
+        "{n} librar(ies) were read before flags, edits and the keyword hierarchy were "
+        "known. Their photographs are not counted here. Read them in again on the "
+        "Libraries tab, with their drives attached.",
+        "{n} Bibliothek(en) wurden eingelesen, bevor Flags, Bearbeitungsstand und "
+        "Stichworthierarchie bekannt waren. Ihre Fotos zählen hier nicht mit. Im Reiter "
+        "„Bibliotheken“ mit angeschlossenem Laufwerk erneut einlesen.",
+    ),
+    "col_detail": ("Knows", "Kennt"),
+    "detail_current": ("everything", "alles"),
+    "detail_old": ("no flags", "keine Flags"),
     "format": ("Format", "Format"),
     "volume": ("Drive", "Laufwerk"),
     "year": ("Year", "Jahr"),

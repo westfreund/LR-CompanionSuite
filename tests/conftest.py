@@ -66,7 +66,8 @@ CREATE TABLE AgInternedExifCameraSN (
 CREATE TABLE AgInternedExifLens (
     id_local INTEGER PRIMARY KEY, searchIndex, value);
 CREATE TABLE Adobe_imageDevelopSettings (
-    id_local INTEGER PRIMARY KEY, image INTEGER, hasAIMasks INTEGER, hasMasks INTEGER, text);
+    id_local INTEGER PRIMARY KEY, image INTEGER, hasAIMasks INTEGER, hasMasks INTEGER,
+    hasDevelopAdjustments INTEGER, hasDevelopAdjustmentsEx INTEGER, text);
 """
 
 
@@ -151,6 +152,8 @@ class CatalogBuilder:
         virtual_copies: int = 0,
         has_ai_masks: bool = False,
         has_masks: bool = False,
+        pick: Optional[int] = None,
+        edited: Optional[bool] = None,
     ) -> int:
         """Insert one file plus its master image and return the file id."""
         folder_id = self.add_folder(folder) if folder else self.folders[""]
@@ -217,11 +220,25 @@ class CatalogBuilder:
                 lens_ref,
             ),
         )
-        if has_ai_masks or has_masks:
+        if has_ai_masks or has_masks or edited is not None:
             self._conn.execute(
-                "INSERT INTO Adobe_imageDevelopSettings (id_local,image,hasAIMasks,hasMasks) "
-                "VALUES (?,?,?,?)",
-                (self._new_id(), image_id, int(has_ai_masks), int(has_masks or has_ai_masks)),
+                "INSERT INTO Adobe_imageDevelopSettings "
+                "(id_local,image,hasAIMasks,hasMasks,hasDevelopAdjustmentsEx) "
+                "VALUES (?,?,?,?,?)",
+                (
+                    self._new_id(),
+                    image_id,
+                    int(has_ai_masks),
+                    int(has_masks or has_ai_masks),
+                    # Lightroom's own values: 1 developed, -1 not. Left out
+                    # entirely when the caller says nothing, which is how a
+                    # real catalog looks to a scan that cannot tell.
+                    None if edited is None else (1 if edited else -1),
+                ),
+            )
+        if pick is not None:
+            self._conn.execute(
+                "UPDATE Adobe_images SET pick = ? WHERE id_local = ?", (float(pick), image_id)
             )
         self._conn.commit()
 

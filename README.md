@@ -9,7 +9,7 @@
 
 **Three tools that sit beside Adobe Lightroom Classic rather than replacing it.**
 
-[![Revision](https://img.shields.io/badge/revision-r28.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r29.0.0-blue)](CHANGELOG.md)
 [![Build date](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20GPL--3.0--or--later-green)](LICENSE)
@@ -202,6 +202,9 @@ because Lightroom already harvested the EXIF at import.
   name, extension, format, ISO, focal length, aperture, capture date, year,
   month, rating, colour label, GPS presence and originals/copies, in any
   combination.
+- **Lightroom's own decisions are criteria too**: the flag (picked, unflagged,
+  rejected), whether a photograph was ever developed, and the keyword
+  hierarchy as a tree — choose a branch and everything below it is found.
 - **Every field offers what is actually there.** A "…" button beside each
   criterion lists the values the libraries hold, with how many photographs
   carry each, and boxes to tick. The counts are taken under the criteria

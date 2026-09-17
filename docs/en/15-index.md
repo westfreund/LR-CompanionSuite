@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r28.0.0 · Build date 2026-09-17**
+**Revision r29.0.0 · Build date 2026-09-17**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -138,10 +138,10 @@ lrms values folder_part --like 2024      # folder names containing "2024"
 lrms values year --is camera=X100VI      # the years *that* camera shot in
 ```
 
-The fields are: `keyword`, `mark`, `camera`, `lens`, `catalog`, `volume`,
-`extension`, `format`, `folder`, `folder_part`, `name_part`, `year`, `month`,
-`rating`, `color`, `iso`, `focal_length`, `aperture`. `lrms values` with no
-field names them.
+The fields are: `keyword`, `keyword_path`, `mark`, `camera`, `lens`,
+`catalog`, `volume`, `extension`, `format`, `folder`, `folder_part`,
+`name_part`, `year`, `month`, `rating`, `color`, `pick`, `edited`, `iso`,
+`focal_length`, `aperture`. `lrms values` with no field names them.
 
 Two of them are worked out rather than looked up:
 
@@ -155,6 +155,30 @@ Two of them are worked out rather than looked up:
 
 `iso`, `focal_length` and `aperture` come as steps rather than single values —
 ISO in doubling stops, focal length by way of seeing, aperture by whole stop.
+
+Three of them are what **Lightroom decided** about the photograph:
+
+- **`pick`** is the flag: `picked`, `unflagged` or `rejected`. On a large
+  library this is usually the fastest way to shrink a search — in the
+  collection this was built against, two photographs in three are rejects.
+- **`edited`** is `edited` or `untouched`: whether the photograph was ever
+  developed.
+- **`keyword_path`** is the keyword hierarchy, written `Nature|Animals|Bird`.
+  Choosing a branch finds everything below it, so `--is keyword_path=Nature`
+  finds the bird. The number beside a branch counts *photographs*: one
+  photograph filed under two keywords of the same branch is one photograph.
+
+```bash
+lrms find --is pick=picked --is edited=edited        # the keepers, developed
+lrms find --is keyword_path=Nature --is rating=5
+```
+
+> **These three need the libraries read in again.** They are not in an index
+> built before r29.0.0, and a library that has not been read since knows none
+> of them. `lrms status`, the window and the terminal all say how many
+> libraries that applies to. Run `lrms scan` with the drives attached.
+
+
 
 **Searching by what was picked** uses `--is FIELD=VALUE`, repeatable:
 
@@ -369,6 +393,10 @@ Four tabs, one per step of the work: **Search**, **Libraries** (drives and
 catalogs, saying which are attached), **Duplicates** and **Export**. The log
 sits below the tabs because that is where errors appear — and an error behind a
 tab is an error nobody sees. The same lesson the folder window learned in r18.
+
+The keyword branch opens as a **tree**: every level can be ticked, and ticking
+a branch does not tick what is below it, because a branch already means "here
+or anywhere below".
 
 Beside every criterion is a **"…" button**: it opens what the index holds for
 that field — a line to narrow the list, every value with how many photographs

@@ -504,6 +504,34 @@ def _status(args, language: str) -> int:
                 am=_(language, "with AI-based masks", "mit KI-basierten Masken"),
             )
         )
+        print(
+            "  {p} {pi}, {r} {re}, {e} {ed}".format(
+                p=_n(counts["picked"], language),
+                pi=_(language, "picked", "markiert"),
+                r=_n(counts["rejected"], language),
+                re=_(language, "rejected", "abgelehnt"),
+                e=_n(counts["edited"], language),
+                ed=_(language, "edited", "bearbeitet"),
+            )
+        )
+        if counts["read_before"]:
+            # Said plainly rather than left to be inferred from a zero: a
+            # library read before r29.0.0 knows none of the three numbers
+            # above, and an unexplained zero reads as "none of them".
+            print()
+            print(
+                _(
+                    language,
+                    "  ! {n} librar(ies) were read before flags, edits and the keyword\n"
+                    "    hierarchy were known. Their photographs are counted in the totals\n"
+                    "    above but not in the three numbers beside them. Run 'lrms scan'\n"
+                    "    again, with the drives attached, to fill them in.",
+                    "  ! {n} Bibliothek(en) wurden eingelesen, bevor Flags, Bearbeitungsstand\n"
+                    "    und Stichworthierarchie bekannt waren. Ihre Fotos zählen oben mit,\n"
+                    "    aber nicht in den drei Zahlen daneben. Mit angeschlossenen Laufwerken\n"
+                    "    erneut „lrms scan“ ausführen, um das nachzuholen.",
+                ).format(n=counts["read_before"])
+            )
         print()
         print(_(language, "Drives:", "Laufwerke:"))
         for row in index.db.execute(

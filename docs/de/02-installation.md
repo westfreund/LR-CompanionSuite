@@ -1,6 +1,6 @@
 # Installation
 
-**Revision r28.0.0 · Build-Datum 2026-09-17**
+**Revision r29.0.0 · Build-Datum 2026-09-17**
 
 LR-FolderCraft ist ein Python-Paket. Die Installationsskripte legen eine
 isolierte virtuelle Umgebung an, sodass am System-Python nichts verändert wird.

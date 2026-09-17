@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r28.0.0 · Build-Datum 2026-09-17**
+**Revision r29.0.0 · Build-Datum 2026-09-17**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -143,10 +143,10 @@ lrms values folder_part --like 2024      # Ordnernamen, die „2024“ enthalten
 lrms values year --is camera=X100VI      # die Jahre, in denen *diese* Kamera lief
 ```
 
-Die Felder sind: `keyword`, `mark`, `camera`, `lens`, `catalog`, `volume`,
-`extension`, `format`, `folder`, `folder_part`, `name_part`, `year`, `month`,
-`rating`, `color`, `iso`, `focal_length`, `aperture`. `lrms values` ohne Feld
-nennt sie alle.
+Die Felder sind: `keyword`, `keyword_path`, `mark`, `camera`, `lens`,
+`catalog`, `volume`, `extension`, `format`, `folder`, `folder_part`,
+`name_part`, `year`, `month`, `rating`, `color`, `pick`, `edited`, `iso`,
+`focal_length`, `aperture`. `lrms values` ohne Feld nennt sie alle.
 
 Zwei davon werden errechnet statt nachgeschlagen:
 
@@ -160,6 +160,31 @@ Zwei davon werden errechnet statt nachgeschlagen:
 
 `iso`, `focal_length` und `aperture` kommen als Stufen statt als Einzelwerte —
 ISO in Verdopplungsschritten, Brennweite nach Sehweise, Blende in ganzen Stufen.
+
+Drei davon sind das, was **Lightroom über das Foto entschieden** hat:
+
+- **`pick`** ist das Flag: `picked` (markiert), `unflagged` (unmarkiert) oder
+  `rejected` (abgelehnt). In einer großen Bibliothek ist das meist der
+  schnellste Weg, eine Suche zu verkleinern — in der Sammlung, an der dies
+  gebaut wurde, sind zwei von drei Fotos abgelehnt.
+- **`edited`** ist `edited` oder `untouched`: ob das Foto je entwickelt wurde.
+- **`keyword_path`** ist die Stichworthierarchie, geschrieben als
+  `Natur|Tiere|Vogel`. Die Wahl eines Astes findet alles darunter, also findet
+  `--is keyword_path=Natur` auch den Vogel. Die Zahl neben einem Ast zählt
+  *Fotos*: Ein Foto unter zwei Stichwörtern desselben Astes ist ein Foto.
+
+```bash
+lrms find --is pick=picked --is edited=edited        # die Behalter, entwickelt
+lrms find --is keyword_path=Natur --is rating=5
+```
+
+> **Diese drei brauchen ein erneutes Einlesen der Bibliotheken.** In einem vor
+> r29.0.0 gebauten Index stehen sie nicht, und eine seither nicht gelesene
+> Bibliothek kennt keines davon. `lrms status`, das Fenster und das Terminal
+> sagen jeweils, wie viele Bibliotheken das betrifft. Mit angeschlossenen
+> Laufwerken `lrms scan` ausführen.
+
+
 
 **Nach Gewähltem suchen** geht mit `--is FELD=WERT`, wiederholbar:
 
@@ -384,6 +409,10 @@ und Kataloge, mit dem Hinweis, was gerade angeschlossen ist), **Dubletten** und
 **Export**. Das Protokoll liegt unter den Reitern, weil dort die Fehler
 erscheinen — und ein Fehler hinter einem Reiter ist ein Fehler, den niemand
 sieht. Dieselbe Lehre wie beim Ordnerfenster in r18.
+
+Der Stichwort-Ast öffnet sich als **Baum**: Jede Ebene lässt sich anhaken, und
+einen Ast anzuhaken hakt die Unterpunkte nicht mit an — ein Ast bedeutet
+ohnehin schon „hier oder irgendwo darunter“.
 
 Neben jedem Kriterium steht ein **„…“-Knopf**: Er öffnet, was der Index für
 dieses Feld enthält — eine Zeile zum Einengen der Liste, jeden Wert mit der

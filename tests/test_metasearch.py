@@ -1152,3 +1152,260 @@ def test_asking_for_values_without_a_field_names_them(filled, capsys):
     assert main(["values", "--index", str(filled.path)]) == 2
     printed = capsys.readouterr().out
     assert "folder_part" in printed and "aperture" in printed
+
+
+# -- what only the catalog knows: flags, edits, the keyword tree (O-38) ------
+
+
+@pytest.fixture
+def decided(builder, tmp_path):
+    """A library where Lightroom's own decisions have been made."""
+    nature = builder.add_keyword("Nature")
+    animals = builder.add_keyword("Animals", parent=nature)
+    bird = builder.add_keyword("Bird", parent=animals)
+    kept = builder.add_photo("A0001.CR2", pick=1, edited=True)
+    builder.add_photo("A0002.CR2", pick=-1, edited=False)
+    builder.add_photo("A0003.CR2", pick=0, edited=True)
+    builder.add_photo("A0004.CR2")  # nothing decided at all
+    builder.tag(kept, bird)
+    index = Index.open(tmp_path / "index.db")
+    scan([builder.catalog_path], index)
+    yield index
+    index.close()
+
+
+def test_a_scan_records_the_flag_and_whether_it_was_edited(decided):
+    rows = {
+        row[0]: (row[1], row[2])
+        for row in decided.db.execute("select base_name, pick, edited from photos")
+    }
+    assert rows["A0001"] == (1, 1)
+    assert rows["A0002"] == (-1, 0)
+    assert rows["A0003"] == (0, 1)
+    # Nothing was decided, so nothing is claimed -- not "unflagged, untouched".
+    assert rows["A0004"] == (None, None)
+
+
+def test_searching_by_flag_and_by_edit_state(decided):
+    assert query.count(decided, query.Filter(picks=("rejected",))) == 1
+    assert query.count(decided, query.Filter(picks=("picked", "unflagged"))) == 2
+    assert query.count(decided, query.Filter(edits=("edited",))) == 2
+    assert query.count(decided, query.Filter(edits=("untouched",))) == 1
+
+
+def test_a_photograph_whose_flag_is_unknown_matches_no_flag(decided):
+    """Not knowing is not the same as knowing there is none.
+
+    A0004 has no develop-settings row and no pick, exactly like every
+    photograph in an index built before r29.0.0. Counting it as "unflagged"
+    would be a confident answer to a question nobody can answer yet.
+    """
+    every_flag = query.Filter(picks=("picked", "unflagged", "rejected"))
+    assert query.count(decided, every_flag) == 3
+    assert query.count(decided, query.Filter()) == 4
+
+
+def test_the_lists_offer_words_not_numbers(decided):
+    assert _values(decided, "pick") == {"picked": 1, "unflagged": 1, "rejected": 1}
+    assert _values(decided, "edited") == {"edited": 2, "untouched": 1}
+
+
+def test_the_keyword_hierarchy_is_read_and_kept(decided):
+    paths = [row[0] for row in decided.db.execute("select path from photo_keywords")]
+    assert paths == ["Nature|Animals|Bird"]
+    # The leaf name is kept beside it: the flat list is what most searches want.
+    names = [row[0] for row in decided.db.execute("select keyword from photo_keywords")]
+    assert names == ["Bird"]
+
+
+def test_a_keyword_path_finds_everything_below_it(decided):
+    """Choosing "Nature" has to find the bird filed three levels down.
+
+    Any other reading makes a hierarchy pointless.
+    """
+    assert query.count(decided, query.Filter(keyword_paths=("Nature",))) == 1
+    assert query.count(decided, query.Filter(keyword_paths=("Nature|Animals",))) == 1
+    assert query.count(decided, query.Filter(keyword_paths=("Nature|Animals|Bird",))) == 1
+    assert query.count(decided, query.Filter(keyword_paths=("Animals",))) == 0
+    # The list offers every level, not only the leaf that was actually applied
+    # -- a hierarchy nobody can choose a branch of is a list with extra
+    # punctuation.
+    assert _values(decided, "keyword_path") == {
+        "Nature": 1,
+        "Nature|Animals": 1,
+        "Nature|Animals|Bird": 1,
+    }
+
+
+def test_a_branch_counts_photographs_and_not_keywords(builder, tmp_path):
+    """One photograph under two keywords of the same branch is one photograph.
+
+    Adding the children up would say two, and the number beside "Nature" is
+    meant to be what choosing it would find.
+    """
+    nature = builder.add_keyword("Nature")
+    bird = builder.add_keyword("Bird", parent=nature)
+    oak = builder.add_keyword("Oak", parent=nature)
+    both = builder.add_photo("A0001.CR2")
+    builder.tag(both, bird)
+    builder.tag(both, oak)
+    with Index.open(tmp_path / "index.db") as index:
+        scan([builder.catalog_path], index)
+        assert _values(index, "keyword_path")["Nature"] == 1
+        assert query.count(index, query.Filter(keyword_paths=("Nature",))) == 1
+
+
+def test_the_unnamed_root_keyword_is_not_part_of_a_path(builder, tmp_path):
+    """Lightroom hangs every keyword under one nameless container.
+
+    It is not a keyword, and a path beginning with an empty segment would sort
+    and display as one.
+    """
+    from lrcompanion.catalog.db import open_catalog
+    from lrcompanion.metasearch.scan import keyword_paths
+
+    root = builder.add_keyword("Nature")
+    builder._conn.execute("UPDATE AgLibraryKeyword SET name = NULL WHERE id_local = ?", (root,))
+    builder._conn.commit()
+    child = builder.add_keyword("Animals", parent=root)
+    with open_catalog(builder.catalog_path, writable=False, allow_unsupported=True) as catalog:
+        assert keyword_paths(catalog)[child] == ("Animals", "Animals")
+
+
+def test_a_keyword_whose_parents_loop_does_not_hang_the_scan(builder, tmp_path):
+    """It cannot happen in a sound catalog, which is why a broken one matters."""
+    from lrcompanion.catalog.db import open_catalog
+    from lrcompanion.metasearch.scan import keyword_paths
+
+    first = builder.add_keyword("One")
+    second = builder.add_keyword("Two", parent=first)
+    builder._conn.execute(
+        "UPDATE AgLibraryKeyword SET parent = ? WHERE id_local = ?", (second, first)
+    )
+    builder._conn.commit()
+    with open_catalog(builder.catalog_path, writable=False, allow_unsupported=True) as catalog:
+        paths = keyword_paths(catalog)
+    assert set(paths) == {first, second}
+
+
+def test_a_catalog_without_the_edit_column_still_scans(builder, tmp_path):
+    """The column is newer than the table it sits in."""
+    builder.add_photo("A0001.CR2", has_masks=True)
+    con = sqlite3.connect(str(builder.catalog_path))
+    con.execute("alter table Adobe_imageDevelopSettings rename to old_settings")
+    con.execute(
+        "create table Adobe_imageDevelopSettings (id_local integer primary key, image integer,"
+        " hasAIMasks integer, hasMasks integer, text)"
+    )
+    con.execute(
+        "insert into Adobe_imageDevelopSettings select id_local, image, hasAIMasks, hasMasks, text"
+        " from old_settings"
+    )
+    con.execute("drop table old_settings")
+    con.commit()
+    con.close()
+
+    with Index.open(tmp_path / "index.db") as index:
+        assert scan([builder.catalog_path], index)[0].state == "read"
+        row = index.db.execute("select has_masks, edited from photos").fetchone()
+        assert tuple(row) == (1, None)
+
+
+def test_a_catalog_without_the_pick_column_still_scans(builder, tmp_path):
+    """Written without ``drop column``, which wants a newer SQLite than CI has."""
+    builder.add_photo("A0001.CR2")
+    con = sqlite3.connect(str(builder.catalog_path))
+    con.execute("alter table Adobe_images rename to old_images")
+    con.execute(
+        "create table Adobe_images (id_local integer primary key, id_global unique not null,"
+        " captureTime, copyName, copyReason, fileFormat not null default 'unset',"
+        " masterImage integer, rating, rootFile integer not null default 0,"
+        " fileHeight, fileWidth, colorLabels)"
+    )
+    con.execute(
+        "insert into Adobe_images select id_local, id_global, captureTime, copyName, copyReason,"
+        " fileFormat, masterImage, rating, rootFile, fileHeight, fileWidth, colorLabels"
+        " from old_images"
+    )
+    con.execute("drop table old_images")
+    con.commit()
+    con.close()
+
+    with Index.open(tmp_path / "index.db") as index:
+        assert scan([builder.catalog_path], index)[0].state == "read"
+        assert index.db.execute("select pick from photos").fetchone()[0] is None
+
+
+def test_an_index_says_which_libraries_were_read_before_all_this(decided, builder):
+    """An index built with the drives attached must not be thrown away.
+
+    Two new columns are not worth losing an index that can only be rebuilt
+    when every drive is plugged back in. Instead each catalog records what it
+    was read for, so an interface can say what it does not know.
+    """
+    from lrcompanion.metasearch.store import DETAIL
+
+    assert decided.read_before(DETAIL) == []
+    decided.db.execute("update catalogs set detail = 1")
+    decided.db.commit()
+    stale = decided.read_before(DETAIL)
+    assert [row.name for row in stale] == [Path(builder.catalog_path).stem]
+    assert decided.counts()["read_before"] == 1
+
+
+def test_an_index_file_from_before_r29_gains_the_new_columns():
+    """The migration has to reach a file that is already on a disk somewhere."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "old.db"
+        old = sqlite3.connect(str(path))
+        old.execute(
+            "create table photos (id integer primary key, catalog integer, local_id integer,"
+            " uuid text, folder text, base_name text, extension text, capture_time text,"
+            " camera text, lens text, iso integer, focal_length real, aperture real,"
+            " shutter real, width integer, height integer, file_format text, rating integer,"
+            " color_label text, latitude real, longitude real, is_copy integer default 0,"
+            " sameness text, has_ai_masks integer default 0, has_masks integer default 0)"
+        )
+        old.execute("insert into photos (id, catalog, local_id, base_name) values (1,1,1,'kept')")
+        old.execute("create table photo_keywords (photo integer, keyword text)")
+        old.execute("insert into photo_keywords (photo, keyword) values (1, 'Urlaub')")
+        old.execute("create table meta (key text primary key, value text)")
+        old.execute("insert into meta (key, value) values ('version', '1')")
+        old.commit()
+        old.close()
+
+        with Index.open(path) as index:
+            row = index.db.execute("select base_name, pick, edited from photos").fetchone()
+            assert tuple(row) == ("kept", None, None)
+            kept = index.db.execute("select keyword, path from photo_keywords").fetchone()
+            assert tuple(kept) == ("Urlaub", None)
+
+
+def test_the_command_line_searches_by_flag(decided, capsys):
+    from lrcompanion.metasearch.main import main
+
+    assert main(["find", "--index", str(decided.path), "--is", "pick=rejected"]) == 0
+    printed = capsys.readouterr().out
+    assert "A0002.CR2" in printed
+    assert "A0001.CR2" not in printed
+
+
+def test_the_command_line_lists_flags_as_words(decided, capsys):
+    from lrcompanion.metasearch.main import main
+
+    assert main(["values", "pick", "--index", str(decided.path)]) == 0
+    printed = capsys.readouterr().out
+    assert "rejected" in printed and "picked" in printed
+
+
+def test_status_says_which_libraries_know_nothing_of_flags(decided, capsys):
+    """A zero nobody can explain is worse than a sentence."""
+    from lrcompanion.metasearch.main import main
+
+    decided.db.execute("update catalogs set detail = 1")
+    decided.db.commit()
+    assert main(["status", "--index", str(decided.path)]) == 0
+    printed = capsys.readouterr().out
+    assert "read before flags" in printed

@@ -27,11 +27,13 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
 )
 
 from ...logging_setup import get_logger
-from ..facets import Value
+from ..facets import KEYWORD_SEPARATOR, Value
 from .i18n import tr
 
 log = get_logger("metasearch.gui.facets")
@@ -47,9 +49,13 @@ class FacetDialog(QDialog):
         values: Sequence[Value],
         chosen: Sequence[str] = (),
         language: str = "en",
+        hierarchical: bool = False,
     ):
         super().__init__(parent)
         self.language = language
+        #: A keyword hierarchy is the one field whose values contain each
+        #: other, so it is the one field shown as a tree rather than a list.
+        self.hierarchical = hierarchical
         self.setWindowTitle(title)
         self.setModal(True)
         self.resize(460, 520)
@@ -61,12 +67,21 @@ class FacetDialog(QDialog):
         self.filter_edit.textChanged.connect(self._narrow)
         column.addWidget(self.filter_edit)
 
-        self.list = QListWidget()
-        self.list.setSelectionMode(QListWidget.NoSelection)
-        self.list.itemChanged.connect(lambda _item: self._count_chosen())
-        column.addWidget(self.list, 1)
+        self.list = None
+        self.tree = None
+        if hierarchical:
+            self.tree = QTreeWidget()
+            self.tree.setHeaderHidden(True)
+            self.tree.setSelectionMode(QTreeWidget.NoSelection)
+            self.tree.itemChanged.connect(lambda _item, _c: self._count_chosen())
+            column.addWidget(self.tree, 1)
+        else:
+            self.list = QListWidget()
+            self.list.setSelectionMode(QListWidget.NoSelection)
+            self.list.itemChanged.connect(lambda _item: self._count_chosen())
+            column.addWidget(self.list, 1)
 
-        self.hint = QLabel(tr("counted_under", language))
+        self.hint = QLabel(tr("branch_included" if hierarchical else "counted_under", language))
         self.hint.setWordWrap(True)
         self.hint.setEnabled(False)
         column.addWidget(self.hint)
@@ -95,6 +110,9 @@ class FacetDialog(QDialog):
     # -- the list -------------------------------------------------------
 
     def _fill(self, values: Sequence[Value], chosen: Sequence[str]) -> None:
+        if self.tree is not None:
+            self._fill_tree(values, chosen)
+            return
         already = {str(value) for value in chosen}
         self.list.blockSignals(True)
         for value in values:
@@ -111,12 +129,56 @@ class FacetDialog(QDialog):
         self.list.blockSignals(False)
         self._count_chosen()
 
+    def _fill_tree(self, values: Sequence[Value], chosen: Sequence[str]) -> None:
+        """The paths as the tree they describe, parents made where needed.
+
+        Every level is offered, including one nothing was filed under
+        directly: a branch nobody can choose is a list with extra
+        punctuation. Ticking a branch does not tick what is below it, because
+        the search already means "here or anywhere below".
+        """
+        already = {str(value) for value in chosen}
+        counts = {value.value: value.count for value in values}
+        self.tree.blockSignals(True)
+        nodes: dict = {}
+        for path in sorted(counts, key=lambda p: (p.count(KEYWORD_SEPARATOR), p.lower())):
+            parts = path.split(KEYWORD_SEPARATOR)
+            parent_path = KEYWORD_SEPARATOR.join(parts[:-1])
+            parent = nodes.get(parent_path)
+            item = QTreeWidgetItem(parent) if parent is not None else QTreeWidgetItem(self.tree)
+            item.setText(0, "{n}   ({c})".format(n=parts[-1], c=self._n(counts[path])))
+            item.setData(0, Qt.UserRole, path)
+            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+            item.setCheckState(0, Qt.Checked if path in already else Qt.Unchecked)
+            nodes[path] = item
+        self.tree.expandAll()
+        self.tree.blockSignals(False)
+        self._count_chosen()
+
+    def _nodes(self) -> list:
+        """Every item in the tree, parents before children."""
+        found = []
+        stack = [self.tree.topLevelItem(i) for i in range(self.tree.topLevelItemCount())]
+        while stack:
+            item = stack.pop()
+            found.append(item)
+            stack += [item.child(i) for i in range(item.childCount())]
+        return found
+
     def _n(self, number: int) -> str:
         grouped = "{n:,}".format(n=int(number))
         return grouped.replace(",", ".") if self.language == "de" else grouped
 
     def _narrow(self, text: str) -> None:
         needle = text.strip().lower()
+        if self.tree is not None:
+            # A branch stays visible when anything below it matches, or
+            # narrowing would hide the path to what was found.
+            for item in reversed(self._nodes()):
+                hit = needle in item.text(0).lower()
+                below = any(not item.child(i).isHidden() for i in range(item.childCount()))
+                item.setHidden(bool(needle) and not hit and not below)
+            return
         for row in range(self.list.count()):
             item = self.list.item(row)
             hit = needle in item.text().lower()
@@ -129,6 +191,14 @@ class FacetDialog(QDialog):
         the person just did, which is the opposite of what the button is for.
         """
         state = Qt.Checked if checked else Qt.Unchecked
+        if self.tree is not None:
+            self.tree.blockSignals(True)
+            for item in self._nodes():
+                if not item.isHidden():
+                    item.setCheckState(0, state)
+            self.tree.blockSignals(False)
+            self._count_chosen()
+            return
         self.list.blockSignals(True)
         for row in range(self.list.count()):
             item = self.list.item(row)
@@ -143,6 +213,12 @@ class FacetDialog(QDialog):
     def chosen(self) -> List[str]:
         """Every ticked value, hidden rows included: a filter line narrows the
         view, it does not undo a choice made before it was typed."""
+        if self.tree is not None:
+            return [
+                str(item.data(0, Qt.UserRole))
+                for item in self._nodes()
+                if item.checkState(0) == Qt.Checked
+            ]
         return [
             str(self.list.item(row).data(Qt.UserRole))
             for row in range(self.list.count())
@@ -157,9 +233,10 @@ def pick(
     values: Sequence[Value],
     chosen: Sequence[str] = (),
     language: str = "en",
+    hierarchical: bool = False,
 ) -> Optional[List[str]]:
     """Show the list for *field*; return what was ticked, or ``None`` if not accepted."""
-    dialog = FacetDialog(parent, title, values, chosen, language)
+    dialog = FacetDialog(parent, title, values, chosen, language, hierarchical)
     if dialog.exec() != QDialog.Accepted:
         log.debug("Value list for %s dismissed", field)
         return None

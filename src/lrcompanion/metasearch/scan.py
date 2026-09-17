@@ -18,7 +18,7 @@ from typing import Callable, Iterator, NamedTuple, Optional
 
 from ..catalog.db import is_locked, open_catalog
 from ..logging_setup import get_logger
-from .store import Index
+from .store import DETAIL, Index
 from .volumes import describe, mount_point
 
 log = get_logger("metasearch.scan")
@@ -46,50 +46,53 @@ SKIP_DIRECTORIES = {
 #: photographs are the ones a copy and its original still share.
 FINGERPRINT_SAMPLE = 500
 
-PHOTO_QUERY = """
-select i.id_local, i.id_global, rf.absolutePath, fo.pathFromRoot,
+#: What every catalog has, in the order the index stores it.
+PHOTO_COLUMNS = """i.id_local, i.id_global, rf.absolutePath, fo.pathFromRoot,
        f.baseName, f.extension, i.captureTime,
        cm.value, ln.value,
        e.isoSpeedRating, e.focalLength, e.aperture, e.shutterSpeed,
        i.fileWidth, i.fileHeight, i.fileFormat, i.rating, i.colorLabels,
-       e.gpsLatitude, e.gpsLongitude, i.masterImage
-from Adobe_images i
-join AgLibraryFile f on f.id_local = i.rootFile
-join AgLibraryFolder fo on fo.id_local = f.folder
-join AgLibraryRootFolder rf on rf.id_local = fo.rootFolder
-left join AgHarvestedExifMetadata e on e.image = i.id_local
-left join AgInternedExifCameraModel cm on cm.id_local = e.cameraModelRef
-left join AgInternedExifLens ln on ln.id_local = e.lensRef
-"""
+       e.gpsLatitude, e.gpsLongitude, i.masterImage"""
 
-#: Added alongside the ``hasAIMasks``/``hasMasks`` columns (O-36). A catalog
-#: last touched by a Lightroom version that predates Select Sky/Subject and
-#: Denoise has neither the columns nor, sometimes, the table at all --
-#: referencing them unconditionally failed the *whole* read rather than just
-#: this one detail, which is worse than not knowing.
-PHOTO_QUERY_WITH_MASKS = """
-select i.id_local, i.id_global, rf.absolutePath, fo.pathFromRoot,
-       f.baseName, f.extension, i.captureTime,
-       cm.value, ln.value,
-       e.isoSpeedRating, e.focalLength, e.aperture, e.shutterSpeed,
-       i.fileWidth, i.fileHeight, i.fileFormat, i.rating, i.colorLabels,
-       e.gpsLatitude, e.gpsLongitude, i.masterImage, ds.hasAIMasks, ds.hasMasks
-from Adobe_images i
+PHOTO_FROM = """from Adobe_images i
 join AgLibraryFile f on f.id_local = i.rootFile
 join AgLibraryFolder fo on fo.id_local = f.folder
 join AgLibraryRootFolder rf on rf.id_local = fo.rootFolder
 left join AgHarvestedExifMetadata e on e.image = i.id_local
 left join AgInternedExifCameraModel cm on cm.id_local = e.cameraModelRef
-left join AgInternedExifLens ln on ln.id_local = e.lensRef
-left join Adobe_imageDevelopSettings ds on ds.image = i.id_local
-"""
+left join AgInternedExifLens ln on ln.id_local = e.lensRef"""
+
+DEVELOP_JOIN = "left join Adobe_imageDevelopSettings ds on ds.image = i.id_local"
+
+#: The columns that are not in every catalog, in the order they are read.
+#:
+#: A catalog last written by an older Lightroom has neither the AI-mask
+#: columns nor, sometimes, the develop-settings table at all -- and referencing
+#: them unconditionally failed the *whole* read rather than just that one
+#: detail, which is worse than not knowing (r24.0.1, found on a real library).
+#: So each one is asked for only where it exists and selected as ``null``
+#: where it does not: the shape of a row stays the same either way, and the
+#: index stores null, meaning "not known", rather than a confident zero.
+OPTIONAL_COLUMNS = (
+    ("masks", "ds.hasAIMasks"),
+    ("masks", "ds.hasMasks"),
+    # Not ``hasDevelopAdjustments``, which a real catalog of 51,496
+    # photographs holds as null for every single row. Its neighbour carries
+    # the answer: 1 where the photograph was developed, -1 where it was not,
+    # cross-checked against masks, retouching and crops rather than assumed.
+    ("edited", "ds.hasDevelopAdjustmentsEx"),
+    # -1 rejected, 0 unflagged, 1 picked. Stored as a REAL.
+    ("pick", "i.pick"),
+)
 
 KEYWORD_QUERY = """
-select ki.image, k.name
+select ki.image, ki.tag
 from AgLibraryKeywordImage ki
-join AgLibraryKeyword k on k.id_local = ki.tag
-where k.name is not null
 """
+
+#: How Lightroom's own XMP export separates a keyword hierarchy, and therefore
+#: how this index does.
+KEYWORD_SEPARATOR = "|"
 
 
 class Outcome(NamedTuple):
@@ -199,32 +202,115 @@ def fingerprint(uuids: list) -> str:
     return hashlib.sha256("".join(uuids).encode("utf-8")).hexdigest()
 
 
-def _has_mask_columns(connection) -> bool:
-    """Whether this catalog's schema has ``hasAIMasks``/``hasMasks`` at all.
-
-    Added to Lightroom alongside Select Sky/Subject and Denoise -- a catalog
-    an older Lightroom last wrote has neither the columns nor, sometimes, the
-    table (``Adobe_imageDevelopSettings``) itself.
-    """
-    tables = connection.query(
-        "select 1 from sqlite_master where type = 'table' and name = 'Adobe_imageDevelopSettings'"
+def _columns(connection, table: str) -> set:
+    """The column names of *table*, or nothing at all if it is not there."""
+    present = connection.query(
+        "select 1 from sqlite_master where type = 'table' and name = ?", (table,)
     )
-    if not tables:
-        return False
-    columns = {row[1] for row in connection.query("pragma table_info(Adobe_imageDevelopSettings)")}
-    return {"hasAIMasks", "hasMasks"}.issubset(columns)
+    if not present:
+        return set()
+    return {row[1] for row in connection.query("pragma table_info({t})".format(t=table))}
+
+
+def available(connection) -> dict:
+    """Which of the optional columns this catalog actually has.
+
+    Asked once per catalog rather than per photograph, and asked at all
+    because the schema differs by Lightroom version: see ``OPTIONAL_COLUMNS``.
+    """
+    images = _columns(connection, "Adobe_images")
+    develop = _columns(connection, "Adobe_imageDevelopSettings")
+    return {
+        "masks": {"hasAIMasks", "hasMasks"}.issubset(develop),
+        "edited": "hasDevelopAdjustmentsEx" in develop,
+        "pick": "pick" in images,
+        "develop_table": bool(develop),
+    }
+
+
+def photo_query(have: dict) -> str:
+    """The read for this catalog: every column it has, ``null`` for the rest."""
+    optional = ", ".join(
+        expression if have.get(name) else "null" for name, expression in OPTIONAL_COLUMNS
+    )
+    return "select {c},\n       {o}\n{f}\n{j}".format(
+        c=PHOTO_COLUMNS,
+        o=optional,
+        f=PHOTO_FROM,
+        j=DEVELOP_JOIN if have.get("develop_table") else "",
+    )
+
+
+def keyword_paths(connection) -> dict:
+    """Every keyword by id, as ``(name, full path)``.
+
+    Lightroom keeps one row per keyword with a ``parent``, and one unnamed
+    root above all of them -- which is a container, not a keyword, and so is
+    left out of the path. The path is walked rather than read out of the
+    ``genealogy`` column, which holds ids and would have to be resolved
+    anyway.
+    """
+    rows = {}
+    for row in connection.query("select id_local, name, parent from AgLibraryKeyword"):
+        rows[int(row[0])] = (row[1], None if row[2] is None else int(row[2]))
+
+    resolved: dict = {}
+
+    def path_of(keyword_id: int, seen: frozenset = frozenset()) -> list:
+        if keyword_id in resolved:
+            return resolved[keyword_id]
+        name, parent = rows.get(keyword_id, (None, None))
+        if name is None:
+            return []
+        # A parent chain that loops would otherwise recurse for ever. It
+        # cannot happen in a sound catalog, which is exactly why a corrupt one
+        # must not take the whole scan down with it.
+        above = (
+            path_of(parent, seen | {keyword_id})
+            if parent is not None and parent not in seen and parent != keyword_id
+            else []
+        )
+        resolved[keyword_id] = above + [str(name)]
+        return resolved[keyword_id]
+
+    return {
+        keyword_id: (str(name), KEYWORD_SEPARATOR.join(path_of(keyword_id)))
+        for keyword_id, (name, _parent) in rows.items()
+        if name is not None
+    }
+
+
+def _flag(value) -> Optional[int]:
+    """Lightroom's pick flag as -1, 0 or 1; ``None`` where not known."""
+    if value is None:
+        return None
+    try:
+        return max(-1, min(1, int(round(float(value)))))
+    except (TypeError, ValueError):  # pragma: no cover - a corrupt value
+        return None
+
+
+def _edited(value) -> Optional[int]:
+    """``hasDevelopAdjustmentsEx``: 1 developed, -1 not. ``None`` where absent."""
+    if value is None:
+        return None
+    try:
+        return 1 if float(value) > 0 else 0
+    except (TypeError, ValueError):  # pragma: no cover - a corrupt value
+        return None
 
 
 def _rows(connection) -> Iterator[tuple]:
     """Every photograph in the catalog, shaped for the index."""
-    keywords: dict[int, list[str]] = {}
-    for image, name in connection.query(KEYWORD_QUERY):
-        keywords.setdefault(image, []).append(name)
+    names = keyword_paths(connection)
+    keywords: dict = {}
+    for image, tag in connection.query(KEYWORD_QUERY):
+        if int(tag) in names:
+            keywords.setdefault(image, []).append(names[int(tag)])
 
-    with_masks = _has_mask_columns(connection)
-    query = PHOTO_QUERY_WITH_MASKS if with_masks else PHOTO_QUERY
+    have = available(connection)
 
-    for row in connection.query(query):
+    for row in connection.query(photo_query(have)):
         (
             local_id,
             uuid,
@@ -247,9 +333,11 @@ def _rows(connection) -> Iterator[tuple]:
             latitude,
             longitude,
             master,
-            *mask_values,
+            ai_masks,
+            any_masks,
+            developed,
+            flag,
         ) = row
-        ai_masks, any_masks = mask_values if with_masks else (None, None)
         folder = "{a}{r}".format(a=absolute or "", r=relative or "")
         is_copy = 1 if master is not None else 0
         yield (
@@ -278,6 +366,8 @@ def _rows(connection) -> Iterator[tuple]:
             None if is_copy else _sameness(capture, camera, base_name, width, height),
             1 if ai_masks else 0,
             1 if any_masks else 0,
+            _flag(flag),
+            _edited(developed),
             keywords.get(local_id, []),
         )
 
@@ -364,6 +454,7 @@ def scan(
                     images,
                     keyword_count,
                     version,
+                    detail=DETAIL,
                 )
                 index.add_photos(catalog_id, _rows(connection))
                 # Stored before the twin is looked for, so that a later scan

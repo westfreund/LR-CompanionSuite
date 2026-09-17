@@ -66,7 +66,7 @@ from ...version import METASEARCH_NAME, REVISION, SUITE_NAME, __build_date__
 from .. import default_index_path
 from ..facets import values as facet_values
 from ..query import Filter, cameras, lenses
-from ..store import Index, IndexError_
+from ..store import DETAIL, Index, IndexError_
 from .facets import pick as pick_values
 from .i18n import tr
 from .profiles import ProfileError, SearchProfile
@@ -289,6 +289,9 @@ class MetaSearchWindow(QMainWindow):
         "month": "month",
         "rating": "ratings",
         "color": "color",
+        "keyword_path": "keyword_path",
+        "pick": "pick",
+        "edited": "edited",
         "iso": "iso",
         "focal_length": "focal_length",
         "aperture": "aperture",
@@ -333,6 +336,9 @@ class MetaSearchWindow(QMainWindow):
         self.month_edit = QLineEdit()
         self.ratings_edit = QLineEdit()
         self.color_edit = QLineEdit()
+        self.keyword_path_edit = QLineEdit()
+        self.pick_edit = QLineEdit()
+        self.edited_edit = QLineEdit()
         self.rating_combo = QComboBox()
         self.gps_check = QCheckBox()
         self.copies_combo = QComboBox()
@@ -369,6 +375,7 @@ class MetaSearchWindow(QMainWindow):
         for key, widget in (
             ("keywords", self.keywords_edit),
             ("any_keywords", self._pickable("keyword", self.any_keywords_edit)),
+            ("keyword_path", self._pickable("keyword_path", self.keyword_path_edit)),
             ("text", self.text_edit),
             ("folder_part", self._pickable("folder_part", self.folder_part_edit)),
             ("name_part", self._pickable("name_part", self.name_part_edit)),
@@ -378,6 +385,7 @@ class MetaSearchWindow(QMainWindow):
                 "extension_format",
                 self._pair("extension", self.extension_edit, "format", self.format_edit),
             ),
+            ("pick_edited", self._pair("pick", self.pick_edit, "edited", self.edited_edit)),
         ):
             label = QLabel()
             self.keyword_labels[key] = label
@@ -461,6 +469,9 @@ class MetaSearchWindow(QMainWindow):
             self.month_edit,
             self.ratings_edit,
             self.color_edit,
+            self.keyword_path_edit,
+            self.pick_edit,
+            self.edited_edit,
             self.iso_min_edit,
             self.iso_max_edit,
             self.focal_min_edit,
@@ -552,6 +563,44 @@ class MetaSearchWindow(QMainWindow):
         with Index.open(self.index_path or None, create=False) as index:
             return facet_values(index, field, criteria)
 
+    #: The two fields whose values are words with a meaning rather than names:
+    #: they come out of the index in English and are shown translated, while
+    #: the filter keeps the word itself.
+    SPOKEN = {
+        "picked": "flag_picked",
+        "unflagged": "flag_unflagged",
+        "rejected": "flag_rejected",
+        "edited": "state_edited",
+        "untouched": "state_untouched",
+    }
+
+    def _readable(self, values):
+        """The offered values with their labels in the reader's language."""
+        return [
+            value._replace(label=tr(self.SPOKEN[value.value], self.language))
+            if value.value in self.SPOKEN
+            else value
+            for value in values
+        ]
+
+    def _warn_if_partly_read(self, field: str) -> None:
+        """Say so where a list cannot see every library.
+
+        A library read before r29.0.0 knows no flag and no edit state. Its
+        photographs are simply absent from these two lists, and an absence
+        that explains itself is worth the extra line.
+        """
+        if field not in ("pick", "edited", "keyword_path"):
+            return
+        try:
+            with Index.open(self.index_path or None, create=False) as index:
+                stale = index.read_before(DETAIL)
+        except Exception as exc:  # noqa: BLE001 - nothing to warn about yet
+            log.debug("Cannot tell how much was read: %s", exc)
+            return
+        if stale:
+            self.say(tr("read_before", self.language).format(n=len(stale)))
+
     def _pick(self, field: str, edit: QLineEdit) -> None:
         try:
             offered = self._offer(field)
@@ -559,13 +608,15 @@ class MetaSearchWindow(QMainWindow):
             log.info("No values to offer for %s: %s", field, exc)
             self.say(tr("no_index_yet", self.language))
             return
+        self._warn_if_partly_read(field)
         chosen = pick_values(
             self,
             field,
             tr(self.FIELD_LABELS[field], self.language),
-            offered,
+            self._readable(offered),
             self._selected(field, edit),
             self.language,
+            hierarchical=field == "keyword_path",
         )
         if chosen is None:
             return
@@ -631,7 +682,7 @@ class MetaSearchWindow(QMainWindow):
 
         self.libraries_group = QGroupBox()
         libraries = QVBoxLayout(self.libraries_group)
-        self.library_table = QTableWidget(0, 5)
+        self.library_table = QTableWidget(0, 6)
         self.library_table.verticalHeader().setVisible(False)
         self.library_table.setEditTriggers(QTableWidget.NoEditTriggers)
         libraries.addWidget(self.library_table)
@@ -762,6 +813,8 @@ class MetaSearchWindow(QMainWindow):
             ("month", self.month_edit),
             ("rating", self.ratings_edit),
             ("color", self.color_edit),
+            ("pick", self.pick_edit),
+            ("edited", self.edited_edit),
         ):
             # Two fields share one row, so each says which half it is.
             edit.setPlaceholderText(tr(self.FIELD_LABELS[field], language))
@@ -806,6 +859,7 @@ class MetaSearchWindow(QMainWindow):
                 tr("col_drive", language),
                 tr("col_read", language),
                 tr("col_state", language),
+                tr("col_detail", language),
             ]
         )
         self.result_table.setHorizontalHeaderLabels(
@@ -904,6 +958,9 @@ class MetaSearchWindow(QMainWindow):
             years=self._selected("year", self.year_edit),
             months=self._selected("month", self.month_edit),
             colors=self._selected("color", self.color_edit),
+            keyword_paths=self._selected("keyword_path", self.keyword_path_edit),
+            picks=self._selected("pick", self.pick_edit),
+            edits=self._selected("edited", self.edited_edit),
             ratings=tuple(
                 int(value)
                 for value in self._selected("rating", self.ratings_edit)
@@ -1098,6 +1155,9 @@ class MetaSearchWindow(QMainWindow):
         self._restore("year", self.year_edit, criteria.years)
         self._restore("month", self.month_edit, criteria.months)
         self._restore("color", self.color_edit, criteria.colors)
+        self._restore("keyword_path", self.keyword_path_edit, criteria.keyword_paths)
+        self._restore("pick", self.pick_edit, criteria.picks)
+        self._restore("edited", self.edited_edit, criteria.edits)
         self._restore("rating", self.ratings_edit, criteria.ratings)
         self.bands["iso"] = tuple(criteria.iso_bands)
         self.bands["focal_length"] = tuple(criteria.focal_bands)
@@ -1225,6 +1285,12 @@ class MetaSearchWindow(QMainWindow):
                     catalog.last_read[:16].replace("T", "  "),
                     tr(
                         "state_copy" if catalog.superseded_by is not None else "state_current",
+                        language,
+                    ),
+                    # What this library was read for. A number would mean
+                    # nothing to a reader; what it is missing does.
+                    tr(
+                        "detail_current" if int(catalog.detail or 1) >= DETAIL else "detail_old",
                         language,
                     ),
                 ]

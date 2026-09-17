@@ -64,6 +64,16 @@ class Filter(NamedTuple):
     focal_bands: tuple[str, ...] = ()
     aperture_bands: tuple[str, ...] = ()
 
+    # -- what Lightroom decided about the photograph (r29.0.0)
+    #
+    # Named rather than numbered -- "rejected", not -1 -- so that a saved
+    # filter, a profile and a command line all say what they mean. A
+    # photograph whose catalog was read before r29.0.0 knows none of this and
+    # matches none of these, rather than passing as unflagged.
+    picks: tuple[str, ...] = ()  # 'picked' | 'unflagged' | 'rejected'
+    edits: tuple[str, ...] = ()  # 'edited' | 'untouched'
+    keyword_paths: tuple[str, ...] = ()  # 'Nature|Animals', and everything below it
+
     limit: int = 0
 
     @property
@@ -105,6 +115,9 @@ class Filter(NamedTuple):
                 self.iso_bands,
                 self.focal_bands,
                 self.aperture_bands,
+                self.picks,
+                self.edits,
+                self.keyword_paths,
             ]
         )
 
@@ -145,6 +158,14 @@ def restore(data: dict) -> Filter:
         if name in known:
             known[name] = tuple(known[name] or ())
     return Filter(**known)
+
+
+#: Lightroom's flag, as it is stored and as it is spoken of.
+PICKS = {"rejected": -1, "unflagged": 0, "picked": 1}
+
+#: Whether the photograph was developed. See ``scan.OPTIONAL_COLUMNS`` for why
+#: this is not the column whose name suggests it.
+EDITS = {"untouched": 0, "edited": 1}
 
 
 def _marks(values) -> str:
@@ -309,6 +330,30 @@ def conditions(criteria: Filter) -> tuple[str, list]:
     # the index starts and ends with a separator, so the pattern is symmetric.
     _any_like("p.folder", criteria.folder_parts, "%/{v}/%", clauses, params)
     _any_like("p.base_name", criteria.name_parts, "%{v}%", clauses, params)
+    # A photograph read before r29.0.0 has null here, and null matches no
+    # ``in`` -- which is right: not knowing a flag is not the same as knowing
+    # there is none.
+    for column, chosen, meanings in (
+        ("p.pick", criteria.picks, PICKS),
+        ("p.edited", criteria.edits, EDITS),
+    ):
+        known = [meanings[str(value)] for value in chosen if str(value) in meanings]
+        if known:
+            clauses.append("{c} in ({m})".format(c=column, m=_marks(known)))
+            params += known
+    # A keyword path stands for itself and for everything below it: choosing
+    # "Nature" finds the bird filed under Nature > Animals > Bird, which is the
+    # only reading that makes a hierarchy worth having.
+    if criteria.keyword_paths:
+        alternatives = []
+        for path in criteria.keyword_paths:
+            alternatives.append("(k.path = ? or k.path like ? escape '\\')")
+            params += [str(path), "{p}|%".format(p=_literally(str(path)))]
+        clauses.append(
+            "exists (select 1 from photo_keywords k where k.photo = p.id and ({a}))".format(
+                a=" or ".join(alternatives)
+            )
+        )
     _banded("p.iso", criteria.iso_bands, clauses, params)
     _banded("p.focal_length", criteria.focal_bands, clauses, params)
     _banded("p.aperture", criteria.aperture_bands, clauses, params)

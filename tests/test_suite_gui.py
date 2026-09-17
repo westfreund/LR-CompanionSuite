@@ -14,7 +14,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtCore import QCoreApplication  # noqa: E402
+from PySide6.QtCore import QCoreApplication, Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from lrcompanion.metasearch.gui.app import MetaSearchWindow  # noqa: E402
@@ -402,3 +402,77 @@ def test_the_buttons_do_not_lie_about_the_commands():
         command, _, subcommand = tool.command.partition(" ")
         if command == "lrms":
             assert subcommand in choices, tool.command
+
+
+# -- what only the catalog knows: flags, edits, the keyword tree (O-38) -------
+
+
+@pytest.fixture
+def index_with_decisions(builder, tmp_path):
+    nature = builder.add_keyword("Nature")
+    bird = builder.add_keyword("Bird", parent=nature)
+    kept = builder.add_photo("A0001.CR2", pick=1, edited=True)
+    builder.add_photo("A0002.CR2", pick=-1, edited=False)
+    builder.tag(kept, bird)
+    path = tmp_path / "index.db"
+    with Index.open(path) as index:
+        scan([builder.catalog_path], index)
+    return str(path)
+
+
+def test_the_flag_is_offered_in_the_reader_s_language(qt_app, index_with_decisions):
+    """The filter keeps the word, the reader sees their own."""
+    window = MetaSearchWindow(language="de", index_path=index_with_decisions)
+    offered = window._readable(window._offer("pick"))
+    assert {value.value for value in offered} == {"picked", "rejected"}
+    assert {value.label for value in offered} == {"markiert", "abgelehnt"}
+    window.close()
+
+
+def test_searching_by_flag_and_edit_state(qt_app, index_with_decisions):
+    window = MetaSearchWindow(index_path=index_with_decisions)
+    window.picked["pick"] = ("rejected",)
+    window.pick_edit.setText("rejected")
+    window.picked["edited"] = ("untouched",)
+    window.edited_edit.setText("untouched")
+    criteria = window.current_filter()
+    assert criteria.picks == ("rejected",)
+    assert criteria.edits == ("untouched",)
+    window.close()
+
+
+def test_the_keyword_branch_is_shown_as_a_tree(qt_app, index_with_decisions):
+    from lrcompanion.metasearch.gui.facets import FacetDialog
+
+    window = MetaSearchWindow(index_path=index_with_decisions)
+    dialog = FacetDialog(
+        window, "Branch", window._offer("keyword_path"), ("Nature",), hierarchical=True
+    )
+    paths = [str(item.data(0, Qt.UserRole)) for item in dialog._nodes()]
+    assert sorted(paths) == ["Nature", "Nature|Bird"]
+    # Ticking a branch does not tick what is below it: the search already means
+    # "here or anywhere below".
+    assert dialog.chosen() == ["Nature"]
+    # Narrowing keeps the way to a match visible, or the match cannot be seen.
+    dialog.filter_edit.setText("Bird")
+    shown = {str(i.data(0, Qt.UserRole)) for i in dialog._nodes() if not i.isHidden()}
+    assert shown == {"Nature", "Nature|Bird"}
+    dialog.close()
+    window.close()
+
+
+def test_a_library_read_before_this_revision_says_so(qt_app, index_with_decisions):
+    """An empty list that explains itself beats one that looks like an answer."""
+    from lrcompanion.metasearch.store import Index as OpenIndex
+
+    with OpenIndex.open(index_with_decisions, create=False) as index:
+        index.db.execute("update catalogs set detail = 1")
+        index.db.commit()
+    window = MetaSearchWindow(language="de", index_path=index_with_decisions)
+    window._warn_if_partly_read("pick")
+    assert "Flags" in window.log_view.toPlainText()
+    # Every other field is unaffected, and says nothing.
+    window.log_view.clear()
+    window._warn_if_partly_read("camera")
+    assert window.log_view.toPlainText() == ""
+    window.close()

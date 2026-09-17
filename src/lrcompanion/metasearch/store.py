@@ -22,8 +22,21 @@ from .volumes import Volume
 log = get_logger("metasearch.store")
 
 #: Bumped when a column changes meaning. An older file is refused rather than
-#: misread -- the alternative is answers that are quietly wrong.
+#: misread -- the alternative is answers that are quietly wrong. *Adding* a
+#: column does not bump it: the migration below adds it, the old rows say
+#: "not known" rather than something wrong, and an index built while the
+#: drives were attached keeps working.
 INDEX_VERSION = 1
+
+#: How much a scan reads. Raised whenever a revision starts reading something
+#: new out of a catalog, and written onto every catalog row it reads, so the
+#: index can tell a library read today from one read before the new columns
+#: existed.
+#:
+#: 1 -- up to r28.0.0.
+#: 2 -- r29.0.0: the flag, whether the photograph was edited, and the whole
+#:      keyword hierarchy rather than the leaf name alone.
+DETAIL = 2
 
 SCHEMA = """
 create table if not exists meta (
@@ -53,6 +66,11 @@ create table if not exists catalogs (
     keywords       integer default 0,
     schema_version text,
     last_read      text,
+    -- How much this catalog was read for. Raised whenever a revision starts
+    -- reading something new, so an index built while the drives were attached
+    -- keeps working and can *say* what it does not know, instead of being
+    -- thrown away over two columns. See ``scan.DETAIL``.
+    detail         integer default 1,
     superseded_by  integer references catalogs(id),
     note           text,
     unique (volume, relative_path)
@@ -83,12 +101,22 @@ create table if not exists photos (
     is_copy       integer default 0,     -- a virtual copy
     sameness      text,                  -- the key two identical photographs share
     has_ai_masks  integer default 0,     -- Adobe_imageDevelopSettings.hasAIMasks
-    has_masks     integer default 0      -- Adobe_imageDevelopSettings.hasMasks (any kind)
+    has_masks     integer default 0,     -- Adobe_imageDevelopSettings.hasMasks (any kind)
+    -- Null in all three of these means *not known*, not "no": a catalog read
+    -- by a revision before r29.0.0, or one whose Lightroom did not keep the
+    -- column. Counting an unknown as a zero would report every photograph in
+    -- an older index as unflagged and untouched, which is a lie told
+    -- confidently. ``catalogs.detail`` says which is the case.
+    pick          integer,               -- -1 rejected, 0 unflagged, 1 picked
+    edited        integer                -- 1 edited, 0 untouched
 );
 
 create table if not exists photo_keywords (
     photo   integer not null references photos(id) on delete cascade,
-    keyword text not null
+    keyword text not null,
+    -- The whole hierarchy, "Nature|Animals|Bird", separated the way
+    -- Lightroom's own XMP export separates it. Null where not known.
+    path    text
 );
 
 create table if not exists catalog_sample (
@@ -126,6 +154,14 @@ create table if not exists group_photos (
     primary key (group_id, photo)
 );
 
+"""
+
+#: Made after the migration below, never with the tables.
+#:
+#: An index names a column, and a column added by a later revision does not
+#: exist yet in a file written by an earlier one -- so creating the two in one
+#: script fails on exactly the files the migration is there to rescue.
+INDEXES = """
 create index if not exists sample_by_uuid    on catalog_sample(uuid);
 create index if not exists sample_by_catalog on catalog_sample(catalog);
 create index if not exists photos_by_catalog  on photos(catalog);
@@ -134,6 +170,8 @@ create index if not exists photos_by_name     on photos(base_name);
 create index if not exists photos_by_capture  on photos(capture_time);
 create index if not exists photos_by_camera   on photos(camera);
 create index if not exists keywords_by_name   on photo_keywords(keyword);
+create index if not exists keywords_by_path   on photo_keywords(path);
+create index if not exists photos_by_pick     on photos(pick);
 create index if not exists keywords_by_photo  on photo_keywords(photo);
 create index if not exists marks_by_photo     on marks(photo);
 create index if not exists marks_by_label     on marks(label);
@@ -158,6 +196,7 @@ class CatalogRow(NamedTuple):
     superseded_by: Optional[int]
     volume_label: str
     volume_kind: str
+    detail: int = 1
 
 
 class VolumeRow(NamedTuple):
@@ -198,6 +237,7 @@ class Index:
     def _prepare(self) -> None:
         self.db.executescript(SCHEMA)
         self._migrate_columns()
+        self.db.executescript(INDEXES)
         row = self.db.execute("select value from meta where key = 'version'").fetchone()
         if row is None:
             self.db.execute(
@@ -224,6 +264,19 @@ class Index:
                 self.db.execute(
                     "alter table photos add column {c} integer default 0".format(c=column)
                 )
+        # Added in r29.0.0. No default: an existing row's flag is unknown until
+        # its catalog is read again, and null is how the index says so.
+        for column in ("pick", "edited"):
+            if column not in existing:
+                self.db.execute("alter table photos add column {c} integer".format(c=column))
+        keyword_columns = {row[1] for row in self.db.execute("pragma table_info(photo_keywords)")}
+        if "path" not in keyword_columns:
+            self.db.execute("alter table photo_keywords add column path text")
+        catalog_columns = {row[1] for row in self.db.execute("pragma table_info(catalogs)")}
+        if "detail" not in catalog_columns:
+            # Default 1, not the current level: every catalog already in the
+            # file was read before any of this existed.
+            self.db.execute("alter table catalogs add column detail integer default 1")
         volume_columns = {row[1] for row in self.db.execute("pragma table_info(volumes)")}
         if "is_backup" not in volume_columns:
             self.db.execute("alter table volumes add column is_backup integer default 0")
@@ -286,11 +339,12 @@ class Index:
         keywords: int,
         schema_version: str,
         note: str = "",
+        detail: int = 1,
     ) -> int:
         cursor = self.db.execute(
             "insert into catalogs (volume, relative_path, full_path, name, fingerprint,"
-            " images, keywords, schema_version, last_read, note)"
-            " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " images, keywords, schema_version, last_read, note, detail)"
+            " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 volume,
                 relative_path,
@@ -302,6 +356,7 @@ class Index:
                 schema_version,
                 now(),
                 note,
+                int(detail),
             ),
         )
         return int(cursor.lastrowid)
@@ -319,18 +374,18 @@ class Index:
                 "insert into photos (catalog, local_id, uuid, folder, base_name, extension,"
                 " capture_time, camera, lens, iso, focal_length, aperture, shutter,"
                 " width, height, file_format, rating, color_label, latitude, longitude,"
-                " is_copy, sameness, has_ai_masks, has_masks)"
-                " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (catalog_id,) + row[:23],
+                " is_copy, sameness, has_ai_masks, has_masks, pick, edited)"
+                " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (catalog_id,) + row[:25],
             )
             # Read once and held: the next insert moves lastrowid on to the
             # keyword row, and every keyword after the first would then be
             # hung on a photo id that does not exist.
             photo_id = cursor.lastrowid
-            for keyword in row[23]:
+            for keyword, path in row[25]:
                 cursor.execute(
-                    "insert into photo_keywords (photo, keyword) values (?, ?)",
-                    (photo_id, keyword),
+                    "insert into photo_keywords (photo, keyword, path) values (?, ?, ?)",
+                    (photo_id, keyword, path),
                 )
             count += 1
         return count
@@ -425,10 +480,22 @@ class Index:
         where = "" if include_superseded else " where c.superseded_by is null"
         rows = self.db.execute(
             "select c.id, c.volume, c.full_path, c.name, c.fingerprint, c.images,"
-            " c.keywords, c.last_read, c.superseded_by, v.label, v.kind"
+            " c.keywords, c.last_read, c.superseded_by, v.label, v.kind,"
+            " coalesce(c.detail, 1)"
             " from catalogs c join volumes v on v.identity = c.volume" + where + " order by c.name"
         ).fetchall()
         return [CatalogRow(*row) for row in rows]
+
+    def read_before(self, detail: int) -> list[CatalogRow]:
+        """Every current catalog read for less than *detail*.
+
+        What lets an interface say "this library was read before flags were
+        known" instead of counting its photographs as unflagged. An index is
+        built while the drives are attached, which is the whole point of it;
+        throwing one away because a later revision reads two more columns
+        would be the wrong trade.
+        """
+        return [row for row in self.catalogs() if int(row.detail or 1) < detail]
 
     def counts(self) -> dict:
         one = self.db.execute(
@@ -437,7 +504,13 @@ class Index:
             " (select count(*) from catalogs where superseded_by is not null),"
             " (select count(*) from photos),"
             " (select count(distinct keyword) from photo_keywords),"
-            " (select count(*) from photos where has_ai_masks = 1)"
+            " (select count(*) from photos where has_ai_masks = 1),"
+            " (select count(*) from photos where pick = 1),"
+            " (select count(*) from photos where pick = -1),"
+            " (select count(*) from photos where edited = 1),"
+            " (select count(*) from catalogs where superseded_by is null"
+            "  and coalesce(detail, 1) < ?)",
+            (DETAIL,),
         ).fetchone()
         return {
             "volumes": one[0],
@@ -446,4 +519,8 @@ class Index:
             "photos": one[3],
             "keywords": one[4],
             "ai_masks": one[5],
+            "picked": one[6],
+            "rejected": one[7],
+            "edited": one[8],
+            "read_before": one[9],
         }

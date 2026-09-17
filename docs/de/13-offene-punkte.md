@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r28.0.0 · Build-Datum 2026-09-17**
+**Revision r29.0.0 · Build-Datum 2026-09-17**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -649,7 +649,7 @@ errechnet und nicht gruppiert werden) braucht 55 ms, jede andere unter 15. Die
 ISO-Liste zeigte dabei Stufen ohne einen einzigen Treffer — genau das Gegenteil
 der Zusage, die die Zahlen geben sollen; sie entfallen jetzt.
 
-### O-38 · Was nur ein erneutes Einlesen des Katalogs beantworten kann
+### O-38 · Was nur ein erneutes Einlesen des Katalogs beantworten kann ✔ r29.0.0
 Zusammen mit O-37 aufgebracht und bewusst zurückgestellt, damit der Index
 **einmal** neu aufgebaut wird statt zweimal. Alle drei wurden in einem echten
 Katalog nachgewiesen (Masterkatalog, 51.496 Fotos, an einer Sicherungskopie
@@ -675,6 +675,30 @@ Tausch. Stattdessen sollte jeder Katalog festhalten, auf welchem Stand er
 eingelesen wurde, damit die Oberfläche sagen kann „diese Bibliothek wurde
 gelesen, bevor es Flags gab“, statt jedes Foto stillschweigend als unmarkiert
 zu zählen.
+
+**In r29.0.0 geliefert**, alle drei, als `pick`, `edited` und
+`photo_keywords.path`, dazu `catalogs.detail` als Festhalten dessen, wofür
+jede Bibliothek gelesen wurde. `store.DETAIL` wird angehoben, sobald eine
+Revision Neues aus dem Katalog liest; `Index.read_before` beantwortet, welche
+Bibliotheken zurückliegen, und Fenster, Terminal und `lrms status` sagen es
+jeweils, statt eine Null zu zeigen, die wie eine Antwort aussieht.
+
+Zwei Dinge, die das Bauen gelehrt hat:
+
+**Null ist nicht Nullkommanichts.** Ein Foto, dessen Katalog früher gelesen
+wurde, passt auf gar kein Flag — nicht auf „unmarkiert“. Genau dieser
+Unterschied erlaubt es, den Index zu behalten statt ihn neu zu bauen, und er
+wird von der `in`-Klausel selbst durchgesetzt, die null nie erfüllt.
+
+**Ein Ast zählt Fotos, keine Stichwörter.** Die Zahl neben `Natur` im Baum muss
+das sein, was die Wahl von `Natur` findet. Die Kinder aufzuaddieren ergäbe
+zwei, wo ein Foto sowohl `Natur|Tiere|Vogel` als auch `Natur|Pflanzen|Eiche`
+trägt — deshalb wird über Fotos gezählt.
+
+Die Hierarchie entsteht durch Verfolgen des `parent` jedes Stichworts, nicht
+aus `genealogy`, das IDs enthält, die ohnehin erst aufgelöst werden müssten;
+die namenlose Wurzel, unter die Lightroom alles hängt, bleibt aus dem Pfad
+heraus — sie ist ein Behälter, kein Stichwort.
 
 ## Ideen, keine Zusagen
 

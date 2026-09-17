@@ -16,6 +16,65 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [29.0.0] — 2026-09-17 — "Entschieden"
+
+O-38: the three things r28.0.0 could not offer, because none of them is in
+the index until the catalogs are read again — Lightroom's flag, whether a
+photograph was ever developed, and the keyword hierarchy. Bundled into one
+revision so the index is rebuilt **once** rather than twice.
+
+All three were confirmed in a real catalog (51,496 photographs, read from a
+backup copy, read-only) before being promised.
+
+### Added
+
+- **Flags.** Picked, unflagged, rejected — `Adobe_images.pick`. In the
+  library this was checked against, 33,182 of 51,496 photographs are
+  rejected, which makes hiding them the single most effective way to shrink
+  a search.
+- **Edited or not.** From `hasDevelopAdjustmentsEx`, cross-checked rather
+  than assumed: every photograph carrying a mask, retouching or a crop sits
+  on the "edited" side.
+- **The keyword hierarchy.** Read by walking each keyword's parent, stored
+  as `Nature|Animals|Bird`, and offered as a **tree** in the window.
+  Choosing a branch finds everything below it, and a branch's number counts
+  *photographs*, not keywords — one photograph filed under two keywords of
+  the same branch is one photograph.
+- All three are criteria everywhere: value lists in the window, `--is
+  pick=rejected`, `--is edited=untouched`, `--is keyword_path=Nature` on the
+  command line, and the terminal's Values screen. The values are words, not
+  numbers, so a saved search reads as what it means.
+- **`lrms status` now reports** how many photographs are picked, rejected
+  and edited.
+
+### Changed
+
+- **An index is never thrown away over a new column.** The two new columns
+  are added to an index already on disk, and each catalog records what it
+  was read for (`catalogs.detail`). A library read before this revision
+  keeps working, and every interface *says* what it does not know instead of
+  counting its photographs as unflagged and untouched. Null means "not
+  known" — it is not a zero.
+- **The scan builds its query from what the catalog has.** Four hand-written
+  variants would have been needed for four optional columns; there is now
+  one query with `null` in place of whatever this catalog's Lightroom did
+  not keep. The shape of a row no longer depends on the schema version.
+
+### Fixed
+
+- **The index's own indexes are created after the migration, not with the
+  tables.** An index names a column, and a column added by a later revision
+  does not exist yet in a file written by an earlier one — so creating both
+  in one script failed on exactly the files the migration exists to rescue.
+
+### Upgrading
+
+Run **`lrms scan`** again, with the drives attached, to fill the new columns
+in. Until then the three new criteria find nothing in the libraries read
+earlier, and the window, the terminal and `lrms status` all say so.
+
+---
+
 ## [28.0.0] — 2026-09-17 — "Abgehakt"
 
 Andreas, on taking the project over to a new assistant: the search fields

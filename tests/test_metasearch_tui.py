@@ -216,3 +216,26 @@ def test_the_value_screen_offers_what_the_index_holds(scanned_index):
 
     app = MetaSearchTuiApp(index_path=str(scanned_index))
     assert asyncio.run(_drive(app, steps))
+
+
+def test_the_terminal_searches_by_flag(builder, tmp_path):
+    """The same criteria as the window, reached the same way."""
+    builder.add_photo("A0001.CR2", pick=1)
+    builder.add_photo("A0002.CR2", pick=-1)
+    path = tmp_path / "index.db"
+    with Index.open(path) as index:
+        scan([builder.catalog_path], index)
+
+    async def steps(app, pilot):
+        app.query_one("#kw-is", Input).value = "pick=rejected"
+        await pilot.pause()
+        app._search_pressed()
+        for _ in range(80):
+            await pilot.pause(0.05)
+            if app.current_hits:
+                break
+        assert [hit.file_name for hit in app.current_hits] == ["A0002.CR2"]
+        return True
+
+    app = MetaSearchTuiApp(index_path=str(path))
+    assert asyncio.run(_drive(app, steps))

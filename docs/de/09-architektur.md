@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r28.0.0 · Build-Datum 2026-09-17**
+**Revision r29.0.0 · Build-Datum 2026-09-17**
 
 ## Leitregel
 
@@ -96,7 +96,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           778 Tests, synthetischer Katalog als Fixture
+├── tests/                           799 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```
@@ -249,6 +249,14 @@ zählende Hälfte jeder Werteliste der Suite: der „…“-Knöpfe im Fenster, 
 dieselbe Zahl. Die `where`-Klausel stammt aus `query.conditions`, derselben,
 die auch die Suche benutzt — eine Liste, die anders zählte als die Suche, die
 sie füttert, wäre schlimmer als gar keine Liste.
+
+`store.DETAIL` lässt den Index eine Revision überleben, die Neues liest. Er
+wird angehoben, sobald ein Scan eine weitere Spalte liest, auf jede gelesene
+Katalogzeile geschrieben und von `Index.read_before` verglichen — so bleibt eine
+früher gelesene Bibliothek benutzbar, und jede Oberfläche kann sagen, was sie
+nicht weiß, statt dass der Index verworfen und neu gebaut wird. Ein Neuaufbau
+verlangt, jedes Laufwerk wieder anzustecken — genau das, was der Index
+ersparen soll.
 
 `gui/profiles.py` gehört dem Fenster, nicht dem Index: ein benanntes Bündel
 aus einzulesenden Ordnern, Suchkriterien und Exporteinstellungen, gespeichert
