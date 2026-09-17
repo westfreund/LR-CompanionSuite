@@ -46,7 +46,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
-    QListWidgetItem,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
@@ -65,9 +64,10 @@ from ...logging_setup import get_logger, setup_logging
 from ...resources import logo_for
 from ...version import METASEARCH_NAME, REVISION, SUITE_NAME, __build_date__
 from .. import default_index_path
+from ..facets import values as facet_values
 from ..query import Filter, cameras, lenses
-from ..query import keywords as list_keywords
 from ..store import Index, IndexError_
+from .facets import pick as pick_values
 from .i18n import tr
 from .profiles import ProfileError, SearchProfile
 from .profiles import delete_profile as delete_search_profile
@@ -267,10 +267,48 @@ class MetaSearchWindow(QMainWindow):
         column.addWidget(self.roots_group, 1)
         return page
 
+    #: The fields whose typed text is a "contains", because somebody typing a
+    #: camera or a library name cannot know how it was spelled. Every other
+    #: field's text is read as exact values, comma separated -- there is
+    #: nothing to guess about a year or a file extension.
+    CONTAINS = ("camera", "lens", "catalog")
+
+    #: Which string names each field in the window. The facet's own name is an
+    #: identifier, not a heading.
+    FIELD_LABELS = {
+        "keyword": "any_keywords",
+        "camera": "camera",
+        "lens": "lens",
+        "extension": "extension",
+        "format": "format",
+        "folder_part": "folder_part",
+        "name_part": "name_part",
+        "catalog": "catalog",
+        "volume": "volume",
+        "year": "year",
+        "month": "month",
+        "rating": "ratings",
+        "color": "color",
+        "iso": "iso",
+        "focal_length": "focal_length",
+        "aperture": "aperture",
+    }
+
     def _search_page(self) -> QWidget:
         page = QWidget()
         column = QVBoxLayout(page)
         column.setContentsMargins(0, 0, 0, 0)
+
+        # What a "…" button put into a box, per field. Typing into a box by
+        # hand clears its entry here, and that is what lets one box mean two
+        # things without ambiguity: values picked from a list match exactly,
+        # because they came from the index itself; text typed by a person is a
+        # "contains", because a person cannot know the spelling.
+        self.picked: dict = {}
+        #: The "…" button of each field, so the language switch can reach them.
+        self.pick_buttons: dict = {}
+        #: The ranged fields, which have no box to type into -- see ``_band_row``.
+        self.bands: dict = {"iso": (), "focal_length": (), "aperture": ()}
 
         self.criteria_group = QGroupBox()
         criteria_row = QHBoxLayout(self.criteria_group)
@@ -283,16 +321,26 @@ class MetaSearchWindow(QMainWindow):
         self.text_edit = QLineEdit()
         self.camera_edit = QLineEdit()
         self.lens_edit = QLineEdit()
-        self.catalog_edit = QLineEdit()
         self.extension_edit = QLineEdit()
+        self.format_edit = QLineEdit()
+        self.folder_part_edit = QLineEdit()
+        self.name_part_edit = QLineEdit()
+        self.catalog_edit = QLineEdit()
+        self.volume_edit = QLineEdit()
         self.since_edit = QLineEdit()
         self.until_edit = QLineEdit()
+        self.year_edit = QLineEdit()
+        self.month_edit = QLineEdit()
+        self.ratings_edit = QLineEdit()
+        self.color_edit = QLineEdit()
         self.rating_combo = QComboBox()
         self.gps_check = QCheckBox()
         self.copies_combo = QComboBox()
 
         # Live suggestions from the index itself, not a fixed list: what counts
-        # as "a camera" is whatever the libraries actually contain.
+        # as "a camera" is whatever the libraries actually contain. Kept beside
+        # the value lists rather than replaced by them, because these three are
+        # the fields where a part of the name is a reasonable thing to type.
         self.camera_completer = QCompleter([])
         self.camera_completer.setCaseSensitivity(Qt.CaseInsensitive)
         self.camera_completer.setFilterMode(Qt.MatchContains)
@@ -311,59 +359,71 @@ class MetaSearchWindow(QMainWindow):
         for edit in (self.iso_min_edit, self.iso_max_edit):
             edit.setValidator(QIntValidator(0, 999999, edit))
             edit.setMaximumWidth(70)
-            edit.returnPressed.connect(self.do_search)
         self.focal_min_edit = QLineEdit()
         self.focal_max_edit = QLineEdit()
         for edit in (self.focal_min_edit, self.focal_max_edit):
             edit.setValidator(QDoubleValidator(0.0, 9999.0, 1, edit))
             edit.setMaximumWidth(70)
-            edit.returnPressed.connect(self.do_search)
 
         self.keyword_labels = {}
         for key, widget in (
             ("keywords", self.keywords_edit),
-            ("any_keywords", self.any_keywords_edit),
+            ("any_keywords", self._pickable("keyword", self.any_keywords_edit)),
             ("text", self.text_edit),
-            ("camera", self.camera_edit),
-            ("lens", self.lens_edit),
-            ("catalog", self.catalog_edit),
-            ("extension", self.extension_edit),
+            ("folder_part", self._pickable("folder_part", self.folder_part_edit)),
+            ("name_part", self._pickable("name_part", self.name_part_edit)),
+            ("camera", self._pickable("camera", self.camera_edit)),
+            ("lens", self._pickable("lens", self.lens_edit)),
+            (
+                "extension_format",
+                self._pair("extension", self.extension_edit, "format", self.format_edit),
+            ),
         ):
             label = QLabel()
             self.keyword_labels[key] = label
             left_form.addRow(label, widget)
-            widget.returnPressed.connect(self.do_search)
 
         for key, widget in (
+            (
+                "catalog_volume",
+                self._pair("catalog", self.catalog_edit, "volume", self.volume_edit),
+            ),
             ("since", self.since_edit),
             ("until", self.until_edit),
+            ("year_month", self._pair("year", self.year_edit, "month", self.month_edit)),
             ("min_rating", self.rating_combo),
+            ("rating_color", self._pair("rating", self.ratings_edit, "color", self.color_edit)),
             ("iso", self._range_row(self.iso_min_edit, self.iso_max_edit)),
             ("focal_length", self._range_row(self.focal_min_edit, self.focal_max_edit)),
+            ("bands", self._band_row()),
         ):
             label = QLabel()
             self.keyword_labels[key] = label
             right_form.addRow(label, widget)
-            if isinstance(widget, QLineEdit):
-                widget.returnPressed.connect(self.do_search)
         right_form.addRow("", self.gps_check)
         copies_label = QLabel()
         self.keyword_labels["copies_mode"] = copies_label
         right_form.addRow(copies_label, self.copies_combo)
 
+        # One place, so that no box is connected twice and none is forgotten.
+        for edit in self._criteria_edits():
+            edit.returnPressed.connect(self.do_search)
+
         criteria_row.addLayout(left_form, 1)
         criteria_row.addLayout(right_form, 1)
-        criteria_row.addWidget(self._keyword_picker(), 1)
 
         area = QScrollArea()
         area.setWidget(self.criteria_group)
         area.setWidgetResizable(True)
         area.setFrameShape(QScrollArea.NoFrame)
         area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        # Two columns plus the keyword panel instead of one long list: the same
-        # criteria in roughly half the height, leaving the result table -- the
-        # thing being looked at, not the form asking about it -- the room.
-        area.setMaximumHeight(230)
+        # Two columns instead of one long list: the same criteria in roughly
+        # half the height, leaving the result table -- the thing being looked
+        # at, not the form asking about it -- the room. Raised from 230 in
+        # r28.0.0, where the criteria grew by five rows; the last of them
+        # would otherwise only ever be reached by scrolling, and a criterion
+        # nobody scrolls to is a criterion nobody knows about.
+        area.setMaximumHeight(330)
         column.addWidget(area)
 
         self.hits_label = QLabel()
@@ -381,6 +441,32 @@ class MetaSearchWindow(QMainWindow):
         column.addWidget(self.result_table, 1)
         return page
 
+    def _criteria_edits(self) -> tuple:
+        """Every box on the search tab, for clearing them and for Enter."""
+        return (
+            self.keywords_edit,
+            self.any_keywords_edit,
+            self.text_edit,
+            self.folder_part_edit,
+            self.name_part_edit,
+            self.camera_edit,
+            self.lens_edit,
+            self.extension_edit,
+            self.format_edit,
+            self.catalog_edit,
+            self.volume_edit,
+            self.since_edit,
+            self.until_edit,
+            self.year_edit,
+            self.month_edit,
+            self.ratings_edit,
+            self.color_edit,
+            self.iso_min_edit,
+            self.iso_max_edit,
+            self.focal_min_edit,
+            self.focal_max_edit,
+        )
+
     @staticmethod
     def _range_row(low: QLineEdit, high: QLineEdit) -> QWidget:
         """A "from – to" pair in one form row, either side optional."""
@@ -393,49 +479,128 @@ class MetaSearchWindow(QMainWindow):
         row.addStretch(1)
         return holder
 
-    def _keyword_picker(self) -> QWidget:
-        """Every keyword the index actually has, so a search is built from tags
+    def _pickable(self, field: str, edit: QLineEdit) -> QWidget:
+        """A box with the button that fills it from the index's own values."""
+        holder = QWidget()
+        row = QHBoxLayout(holder)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(4)
+        row.addWidget(edit, 1)
+        button = QPushButton("…")
+        button.setMaximumWidth(30)
+        button.clicked.connect(lambda _checked=False, f=field, e=edit: self._pick(f, e))
+        self.pick_buttons[field] = button
+        row.addWidget(button)
+        # Typed into by hand, so whatever a list put there is no longer what
+        # this box means. Only ``textEdited`` says "a person did this";
+        # ``textChanged`` also fires when the window fills the box itself.
+        edit.textEdited.connect(lambda _text, f=field: self.picked.pop(f, None))
+        return holder
 
-        that are known to exist rather than typed and hoped for.
+    def _pair(self, first: str, first_edit: QLineEdit, second: str, second_edit: QLineEdit):
+        """Two small fields sharing one form row, each with its own list."""
+        holder = QWidget()
+        row = QHBoxLayout(holder)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(8)
+        row.addWidget(self._pickable(first, first_edit), 1)
+        row.addWidget(self._pickable(second, second_edit), 1)
+        return holder
+
+    def _band_row(self) -> QWidget:
+        """The three measured fields, which are picked in steps, not typed.
+
+        ISO, focal length and aperture have no sensible list of single values
+        -- a library holds hundreds of focal lengths and nobody searches for
+        exactly 47 mm. They are offered as the steps a photographer thinks in,
+        each with how many photographs fall inside it.
         """
-        self.keyword_picker_group = QGroupBox()
-        layout = QVBoxLayout(self.keyword_picker_group)
-        self.keyword_filter_edit = QLineEdit()
-        self.keyword_filter_edit.textChanged.connect(self._filter_keyword_list)
-        layout.addWidget(self.keyword_filter_edit)
-        self.keyword_list = QListWidget()
-        self.keyword_list.setSelectionMode(QListWidget.NoSelection)
-        layout.addWidget(self.keyword_list, 1)
-        self.insert_keywords_button = QPushButton()
-        self.insert_keywords_button.clicked.connect(self._insert_checked_keywords)
-        layout.addWidget(self.insert_keywords_button)
-        return self.keyword_picker_group
+        holder = QWidget()
+        row = QHBoxLayout(holder)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(6)
+        self.band_buttons = {}
+        for field in ("iso", "focal_length", "aperture"):
+            button = QPushButton()
+            button.clicked.connect(lambda _checked=False, f=field: self._pick_band(f))
+            self.band_buttons[field] = button
+            row.addWidget(button)
+        row.addStretch(1)
+        return holder
 
-    def _filter_keyword_list(self, text: str) -> None:
-        needle = text.strip().lower()
-        for row in range(self.keyword_list.count()):
-            item = self.keyword_list.item(row)
-            word = str(item.data(Qt.UserRole) or "")
-            item.setHidden(bool(needle) and needle not in word.lower())
+    # -- choosing from what the index holds ------------------------------
 
-    def _insert_checked_keywords(self) -> None:
-        """Checked tags join 'any of them' -- refining by picking several,
+    def _selected(self, field: str, edit: QLineEdit) -> tuple:
+        """What is currently chosen in *field*: picked from a list, or typed.
 
-        not by typing them exactly. 'all of them' stays a field to type into,
-        for the rarer case of requiring every one of a handful of tags.
+        Text typed into one of the ``CONTAINS`` fields is *not* a selection --
+        it is a fragment to match, and offering it back as a ticked value would
+        claim the index holds a camera called "nikon".
         """
-        chosen = [
-            str(self.keyword_list.item(row).data(Qt.UserRole))
-            for row in range(self.keyword_list.count())
-            if self.keyword_list.item(row).checkState() == Qt.Checked
-        ]
-        if not chosen:
+        if self.picked.get(field):
+            return tuple(self.picked[field])
+        return () if field in self.CONTAINS else _split(edit.text())
+
+    def _offer(self, field: str):
+        """The values *field* holds under everything else currently set.
+
+        Opened and closed around the one question: the index is a file, other
+        windows read it too, and holding it open across a modal dialog is the
+        way to be the reason somebody else's scan fails.
+        """
+        criteria = self.current_filter()._replace(limit=0)
+        with Index.open(self.index_path or None, create=False) as index:
+            return facet_values(index, field, criteria)
+
+    def _pick(self, field: str, edit: QLineEdit) -> None:
+        try:
+            offered = self._offer(field)
+        except Exception as exc:  # noqa: BLE001 - shown in the window
+            log.info("No values to offer for %s: %s", field, exc)
+            self.say(tr("no_index_yet", self.language))
             return
-        existing = list(_split(self.any_keywords_edit.text()))
-        merged = list(dict.fromkeys(existing + chosen))
-        self.any_keywords_edit.setText(", ".join(merged))
-        for row in range(self.keyword_list.count()):
-            self.keyword_list.item(row).setCheckState(Qt.Unchecked)
+        chosen = pick_values(
+            self,
+            field,
+            tr(self.FIELD_LABELS[field], self.language),
+            offered,
+            self._selected(field, edit),
+            self.language,
+        )
+        if chosen is None:
+            return
+        self.picked[field] = tuple(chosen)
+        edit.setText(", ".join(chosen))
+        edit.setToolTip(", ".join(chosen))
+
+    def _pick_band(self, field: str) -> None:
+        try:
+            offered = self._offer(field)
+        except Exception as exc:  # noqa: BLE001 - shown in the window
+            log.info("No ranges to offer for %s: %s", field, exc)
+            self.say(tr("no_index_yet", self.language))
+            return
+        chosen = pick_values(
+            self,
+            field,
+            tr(self.FIELD_LABELS[field], self.language),
+            offered,
+            self.bands.get(field, ()),
+            self.language,
+        )
+        if chosen is None:
+            return
+        self.bands[field] = tuple(chosen)
+        self._retranslate_bands()
+
+    def _retranslate_bands(self) -> None:
+        """Each range button says its field, and how many steps are ticked."""
+        for field, button in self.band_buttons.items():
+            name = tr(self.FIELD_LABELS[field], self.language)
+            number = len(self.bands.get(field, ()))
+            button.setText(
+                "{n} ({c})".format(n=name, c=number) if number else "{n} …".format(n=name)
+            )
 
     def _libraries_page(self) -> QWidget:
         page = QWidget()
@@ -588,9 +753,21 @@ class MetaSearchWindow(QMainWindow):
         self.since_edit.setPlaceholderText("JJJJ-MM-TT" if language == "de" else "YYYY-MM-DD")
         self.until_edit.setPlaceholderText("JJJJ-MM-TT" if language == "de" else "YYYY-MM-DD")
         self.gps_check.setText(tr("with_gps", language))
-        self.keyword_picker_group.setTitle(tr("keyword_picker", language))
-        self.keyword_filter_edit.setPlaceholderText(tr("keyword_filter_hint", language))
-        self.insert_keywords_button.setText(tr("insert_keywords", language))
+        for field, edit in (
+            ("extension", self.extension_edit),
+            ("format", self.format_edit),
+            ("catalog", self.catalog_edit),
+            ("volume", self.volume_edit),
+            ("year", self.year_edit),
+            ("month", self.month_edit),
+            ("rating", self.ratings_edit),
+            ("color", self.color_edit),
+        ):
+            # Two fields share one row, so each says which half it is.
+            edit.setPlaceholderText(tr(self.FIELD_LABELS[field], language))
+        for button in self.pick_buttons.values():
+            button.setToolTip(tr("pick_from_list", language))
+        self._retranslate_bands()
 
         current = self.rating_combo.currentIndex()
         self.rating_combo.blockSignals(True)
@@ -702,15 +879,39 @@ class MetaSearchWindow(QMainWindow):
             self.progress.setValue(0)
         self.status_label.setText(message or tr("ready" if not busy else "working", self.language))
 
+    def _typed(self, field: str, edit: QLineEdit) -> str:
+        """What was typed into *field*, or nothing where a list filled it in."""
+        return "" if self.picked.get(field) else edit.text().strip()
+
     def current_filter(self) -> Filter:
         return Filter(
             keywords=_split(self.keywords_edit.text()),
-            any_keywords=_split(self.any_keywords_edit.text()),
+            any_keywords=self._selected("keyword", self.any_keywords_edit),
             text=self.text_edit.text().strip(),
-            camera=self.camera_edit.text().strip(),
-            lens=self.lens_edit.text().strip(),
-            catalog=self.catalog_edit.text().strip(),
-            extension=self.extension_edit.text().strip(),
+            # Typed: a fragment of a name. Picked: the name itself. Both cannot
+            # be set at once -- typing clears what was picked.
+            camera=self._typed("camera", self.camera_edit),
+            lens=self._typed("lens", self.lens_edit),
+            catalog=self._typed("catalog", self.catalog_edit),
+            cameras=self._selected("camera", self.camera_edit),
+            lenses=self._selected("lens", self.lens_edit),
+            catalogs=self._selected("catalog", self.catalog_edit),
+            volumes=self._selected("volume", self.volume_edit),
+            extensions=self._selected("extension", self.extension_edit),
+            formats=self._selected("format", self.format_edit),
+            folder_parts=self._selected("folder_part", self.folder_part_edit),
+            name_parts=self._selected("name_part", self.name_part_edit),
+            years=self._selected("year", self.year_edit),
+            months=self._selected("month", self.month_edit),
+            colors=self._selected("color", self.color_edit),
+            ratings=tuple(
+                int(value)
+                for value in self._selected("rating", self.ratings_edit)
+                if str(value).strip().isdigit()
+            ),
+            iso_bands=tuple(self.bands.get("iso", ())),
+            focal_bands=tuple(self.bands.get("focal_length", ())),
+            aperture_bands=tuple(self.bands.get("aperture", ())),
             since=self.since_edit.text().strip(),
             until=self.until_edit.text().strip(),
             min_rating=self.rating_combo.currentIndex(),
@@ -724,28 +925,16 @@ class MetaSearchWindow(QMainWindow):
         )
 
     def clear_criteria(self) -> None:
-        for widget in (
-            self.keywords_edit,
-            self.any_keywords_edit,
-            self.text_edit,
-            self.camera_edit,
-            self.lens_edit,
-            self.catalog_edit,
-            self.extension_edit,
-            self.since_edit,
-            self.until_edit,
-            self.iso_min_edit,
-            self.iso_max_edit,
-            self.focal_min_edit,
-            self.focal_max_edit,
-        ):
+        for widget in self._criteria_edits():
             widget.clear()
+            widget.setToolTip("")
+        self.picked.clear()
+        for field in self.bands:
+            self.bands[field] = ()
+        self._retranslate_bands()
         self.rating_combo.setCurrentIndex(0)
         self.gps_check.setChecked(False)
         self.copies_combo.setCurrentIndex(0)
-        self.keyword_filter_edit.clear()
-        for row in range(self.keyword_list.count()):
-            self.keyword_list.item(row).setCheckState(Qt.Unchecked)
         self.result_table.setRowCount(0)
         self.hits_label.clear()
         self.hits = []
@@ -878,14 +1067,42 @@ class MetaSearchWindow(QMainWindow):
         self.profile_combo.setCurrentIndex(max(index, 0))
         self.profile_combo.blockSignals(False)
 
+    def _restore(self, field: str, edit: QLineEdit, values, typed: str = "") -> None:
+        """Put one field back as a saved filter had it.
+
+        *values* were picked from a list and go back as a selection; *typed* is
+        what somebody wrote and goes back as text. A saved filter cannot hold
+        both, because the window cannot produce both.
+        """
+        self.picked.pop(field, None)
+        if values:
+            self.picked[field] = tuple(str(value) for value in values)
+            edit.setText(", ".join(self.picked[field]))
+            edit.setToolTip(", ".join(self.picked[field]))
+        else:
+            edit.setText(typed)
+            edit.setToolTip("")
+
     def _apply_filter(self, criteria: Filter) -> None:
         self.keywords_edit.setText(", ".join(criteria.keywords))
-        self.any_keywords_edit.setText(", ".join(criteria.any_keywords))
+        self._restore("keyword", self.any_keywords_edit, criteria.any_keywords)
         self.text_edit.setText(criteria.text)
-        self.camera_edit.setText(criteria.camera)
-        self.lens_edit.setText(criteria.lens)
-        self.catalog_edit.setText(criteria.catalog)
-        self.extension_edit.setText(criteria.extension)
+        self._restore("camera", self.camera_edit, criteria.cameras, criteria.camera)
+        self._restore("lens", self.lens_edit, criteria.lenses, criteria.lens)
+        self._restore("catalog", self.catalog_edit, criteria.catalogs, criteria.catalog)
+        self._restore("volume", self.volume_edit, criteria.volumes)
+        self._restore("extension", self.extension_edit, criteria.extensions, criteria.extension)
+        self._restore("format", self.format_edit, criteria.formats)
+        self._restore("folder_part", self.folder_part_edit, criteria.folder_parts)
+        self._restore("name_part", self.name_part_edit, criteria.name_parts)
+        self._restore("year", self.year_edit, criteria.years)
+        self._restore("month", self.month_edit, criteria.months)
+        self._restore("color", self.color_edit, criteria.colors)
+        self._restore("rating", self.ratings_edit, criteria.ratings)
+        self.bands["iso"] = tuple(criteria.iso_bands)
+        self.bands["focal_length"] = tuple(criteria.focal_bands)
+        self.bands["aperture"] = tuple(criteria.aperture_bands)
+        self._retranslate_bands()
         self.since_edit.setText(criteria.since)
         self.until_edit.setText(criteria.until)
         self.rating_combo.setCurrentIndex(criteria.min_rating)
@@ -976,7 +1193,6 @@ class MetaSearchWindow(QMainWindow):
             log.info("No index to show yet: %s", exc)
             self.drive_table.setRowCount(0)
             self.library_table.setRowCount(0)
-            self.keyword_list.clear()
             self.camera_completer.model().setStringList([])
             self.lens_completer.model().setStringList([])
             self.catalog_completer.model().setStringList([])
@@ -1023,15 +1239,6 @@ class MetaSearchWindow(QMainWindow):
         than opening a second one -- these are cheap, indexed aggregate
         queries, the same kind that method already runs synchronously.
         """
-        current = self.keyword_filter_edit.text() if hasattr(self, "keyword_filter_edit") else ""
-        self.keyword_list.clear()
-        for word, n in list_keywords(index):
-            item = QListWidgetItem("{w} ({n})".format(w=word, n=self._n(n)))
-            item.setData(Qt.UserRole, word)
-            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
-            item.setCheckState(Qt.Unchecked)
-            self.keyword_list.addItem(item)
-        self._filter_keyword_list(current)
         self.camera_completer.model().setStringList([name for name, _n in cameras(index)])
         self.lens_completer.model().setStringList([name for name, _n in lenses(index)])
         self.catalog_completer.model().setStringList(

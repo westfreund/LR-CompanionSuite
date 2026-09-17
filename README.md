@@ -9,7 +9,7 @@
 
 **Three tools that sit beside Adobe Lightroom Classic rather than replacing it.**
 
-[![Revision](https://img.shields.io/badge/revision-r27.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r28.0.0-blue)](CHANGELOG.md)
 [![Build date](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20GPL--3.0--or--later-green)](LICENSE)
@@ -198,11 +198,16 @@ because Lightroom already harvested the EXIF at import.
 - Export copies each library and reduces the copy, so everything that survives
   was written by Lightroom itself. Merging is Lightroom's own *Import from
   Another Catalog*.
-- Search by keyword, camera, lens, library, ISO, focal length, capture date,
-  rating, GPS presence and originals/copies, in any combination — camera,
-  lens and library fields suggest real values from the index as you type, and
-  every keyword the index has is listed with its count, ready to check and
-  add to the search.
+- Search by keyword, camera, lens, library, drive, folder name, part of a file
+  name, extension, format, ISO, focal length, aperture, capture date, year,
+  month, rating, colour label, GPS presence and originals/copies, in any
+  combination.
+- **Every field offers what is actually there.** A "…" button beside each
+  criterion lists the values the libraries hold, with how many photographs
+  carry each, and boxes to tick. The counts are taken under the criteria
+  already set, so choosing a camera changes what the year list says — a number
+  beside a value is a promise that it leads somewhere. The same lists on the
+  command line: `lrms values camera`, `lrms find --is camera=X100VI`.
 - **Named profiles** bundle which folders to scan, the search criteria and
   the export target under a name — load one on the Settings tab, the first
   tab there is, before doing anything else.

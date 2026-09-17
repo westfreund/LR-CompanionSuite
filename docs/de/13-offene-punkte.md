@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r27.0.0 · Build-Datum 2026-09-17**
+**Revision r28.0.0 · Build-Datum 2026-09-17**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -606,6 +606,75 @@ tatsächlich abdeckt, hieße, genau dieses Risiko einzugehen. Zu erkennen,
 *dass* ein Foto so bearbeitet wurde, und *wie die Maske heißt*, brauchte
 nichts davon; die Maske selbst zurückzugewinnen bräuchte es weiterhin, und
 bleibt außerhalb des Umfangs.
+
+### O-37 · Auswählen statt tippen ✔ r28.0.0
+Aufgebracht am 17. September 2026 bei der Übergabe des Projekts an einen neuen
+Assistenten. Die ursprüngliche Anforderung:
+
+> Ich würde mir hier für die Suchfelder Listen wünschen, in denen man eine in
+> den ausgewählten Bibliotheken bzw. Dateinamen und Pfadangaben steckende
+> Information (gerne mit Anzahl der Vorkommnisse) angezeigt bekommt und über
+> Checkboxen auswählen könnte. Für Exif-Informationen und Stichwörter in der
+> Lightroom-Bibliothek gilt das gleichermaßen, wobei ein Teil schon vorhanden
+> ist.
+
+Geliefert als `metasearch/facets.py` und ein „…“-Knopf neben jedem Kriterium.
+Achtzehn Felder stehen zur Auswahl: Stichwort, Markierung, Kamera, Objektiv,
+Bibliothek, Laufwerk, Dateiendung, Format, ganzer Ordner, Ordnername, Teil
+eines Dateinamens, Jahr, Monat, Sterne, Farbmarkierung, ISO, Brennweite und
+Blende. Dieselben Listen erreichen die Kommandozeile als `lrms values FELD`
+und `--is FELD=WERT`, die Terminaloberfläche als Bildschirm „Werte“.
+
+Drei Entscheidungen, die es wert sind, festgehalten zu werden:
+
+**Live gezählt, und nie gegen sich selbst.** Jede Liste wird unter allen
+*übrigen* gesetzten Kriterien gezählt, antwortet also für die Suche, die
+gerade entsteht. Die eigene Auswahl eines Feldes bleibt bei dessen eigener
+Zählung außen vor — sonst lautete die Antwort „wie viele der gewählten Kameras
+sind die gewählten Kameras“, jede andere Kamera stünde auf null, und der
+gewählte Wert ließe sich nicht mehr mit dem vergleichen, wogegen er gewählt
+wurde. Ein gewählter Wert bleibt auch bei null in der Liste, sonst könnte das
+Ankreuzen ihn verschwinden lassen und niemand könnte ihn wieder abwählen.
+
+**Ein Feld, zwei ehrliche Bedeutungen.** Ein aus der Liste gewählter Wert wird
+exakt verglichen, denn er stammt aus dem Index. Getippter Text bleibt ein
+„enthält“, denn niemand weiß, wie Lightroom eine Kamera geschrieben hat. Wer
+in ein Feld tippt, verwirft damit, was eine Liste hineingeschrieben hatte —
+`textEdited` sagt, dass ein Mensch es war, wo `textChanged` auch auslöst, wenn
+das Fenster das Feld selbst füllt.
+
+**Am echten Index geprüft, bevor es eine Oberfläche gab.** 40.104 Fotos, 9
+Bibliotheken: Die langsamste Liste (die Bestandteile der Dateinamen, die
+errechnet und nicht gruppiert werden) braucht 55 ms, jede andere unter 15. Die
+ISO-Liste zeigte dabei Stufen ohne einen einzigen Treffer — genau das Gegenteil
+der Zusage, die die Zahlen geben sollen; sie entfallen jetzt.
+
+### O-38 · Was nur ein erneutes Einlesen des Katalogs beantworten kann
+Zusammen mit O-37 aufgebracht und bewusst zurückgestellt, damit der Index
+**einmal** neu aufgebaut wird statt zweimal. Alle drei wurden in einem echten
+Katalog nachgewiesen (Masterkatalog, 51.496 Fotos, an einer Sicherungskopie
+nur lesend geprüft), bevor sie zugesagt wurden:
+
+- **Flags.** `Adobe_images.pick`: −1 abgelehnt, 0 unmarkiert, 1 markiert. In
+  jener Bibliothek sind 33.182 Fotos abgelehnt — womit „Abgelehnte ausblenden“
+  dort die wirksamste Art ist, eine Suche zu verkleinern.
+- **Bearbeitet oder nicht.** Nicht `hasDevelopAdjustments`, das für alle 51.496
+  Zeilen `NULL` ist und die naheliegende falsche Wahl gewesen wäre, sondern
+  `Adobe_imageDevelopSettings.hasDevelopAdjustmentsEx`: 1 für bearbeitet
+  (36.140), −1 für unbearbeitet (15.356). Gegengeprüft statt angenommen — jedes
+  Foto mit Maske, Retusche oder Beschnitt liegt auf der Seite der 1.
+- **Die Stichworthierarchie.** `AgLibraryKeyword.parent`/`genealogy`. Vorab
+  wissenswert: In jener Bibliothek ist die Hierarchie *flach* — 576 von 577
+  Stichwörtern hängen direkt unter der einen Wurzel, keines tiefer. Ein Baum
+  sähe genauso aus wie die heutige Liste, bis Stichwörter verschachtelt werden.
+
+Beide neuen Spalten müssen **ohne** erzwungenen Neuaufbau in den Index kommen:
+Ein Index, der bei angeschlossenen Platten entstanden ist, ist der ganze Sinn
+des Werkzeugs, und ihn wegen zweier Spalten zu verwerfen wäre der falsche
+Tausch. Stattdessen sollte jeder Katalog festhalten, auf welchem Stand er
+eingelesen wurde, damit die Oberfläche sagen kann „diese Bibliothek wurde
+gelesen, bevor es Flags gab“, statt jedes Foto stillschweigend als unmarkiert
+zu zählen.
 
 ## Ideen, keine Zusagen
 

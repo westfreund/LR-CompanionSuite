@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r27.0.0 · Build date 2026-09-17**
+**Revision r28.0.0 · Build date 2026-09-17**
 
 ## Guiding rule
 
@@ -68,6 +68,7 @@ LR-FolderCraft/
 │   │   ├── store.py                the index file and its schema
 │   │   ├── scan.py                 finding and reading catalogs
 │   │   ├── query.py                searching
+│   │   ├── facets.py               what a field holds, and how often
 │   │   ├── curation.py             marks, saved filter sets, free groups
 │   │   ├── duplicates.py           sameness and nearness
 │   │   ├── subset.py               copying and reducing catalogs
@@ -93,7 +94,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           752 tests, synthetic catalog fixture
+├── tests/                           778 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```
@@ -231,6 +232,14 @@ read-only and writes only into a file of its own -- and, on export, into a
 *copy* it made first. A test checks that `cli.py`, `planner.py`, `executor.py`
 and `folders.py` do not so much as import this package: a fault here cannot
 reach the part that moves photographs.
+
+`facets.py` answers one question: which values a field holds, and for how
+many photographs, **under the criteria already set**. It is the counting half
+of every value list in the suite -- the window's "…" buttons, `lrms values`,
+the terminal's Values screen -- so that all three agree on a number. It builds
+its `where` clause from `query.conditions`, the same one the search itself
+uses, because a list that counted differently from the search it feeds would
+be worse than no list at all.
 
 `gui/profiles.py` is the window's own addition, not the index's: a named
 bundle of which folders to scan, the search criteria and the export settings,

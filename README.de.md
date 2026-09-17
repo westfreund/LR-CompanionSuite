@@ -9,7 +9,7 @@
 
 **Zwei Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r27.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r28.0.0-blue)](CHANGELOG.md)
 [![Build-Datum](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
@@ -207,11 +207,17 @@ Stichwörter, eingelesen in 26 Sekunden** — ohne eine einzige Bilddatei zu
 - Der Export kopiert jede Bibliothek und verkleinert die Kopie; alles, was
   übrig bleibt, hat Lightroom selbst geschrieben. Das Zusammenführen macht
   Lightrooms eigenes *Aus anderem Katalog importieren*.
-- Suche nach Stichwort, Kamera, Objektiv, Bibliothek, ISO, Brennweite,
-  Aufnahmedatum, Bewertung, GPS-Position und Original/Kopie, beliebig
-  kombiniert — Kamera-, Objektiv- und Bibliotheksfeld schlagen beim Tippen
-  echte Werte aus dem Index vor, und jedes vorhandene Stichwort erscheint mit
-  seiner Anzahl, bereit zum Ankreuzen und Übernehmen in die Suche.
+- Suche nach Stichwort, Kamera, Objektiv, Bibliothek, Laufwerk, Ordnername,
+  Teil eines Dateinamens, Dateiendung, Format, ISO, Brennweite, Blende,
+  Aufnahmedatum, Jahr, Monat, Bewertung, Farbmarkierung, GPS-Position und
+  Original/Kopie, beliebig kombiniert.
+- **Jedes Feld bietet an, was wirklich da ist.** Ein „…“-Knopf neben jedem
+  Kriterium listet die vorhandenen Werte auf, mit der Zahl der Fotos je Wert
+  und Kästchen zum Ankreuzen. Gezählt wird unter den bereits gesetzten
+  Kriterien — wer eine Kamera wählt, ändert damit, was die Jahresliste sagt.
+  Eine Zahl neben einem Wert ist die Zusage, dass er irgendwohin führt.
+  Dieselben Listen auf der Kommandozeile: `lrms values camera`,
+  `lrms find --is camera=X100VI`.
 - **Benannte Profile** bündeln einzulesende Ordner, Suchkriterien und
   Exportziel unter einem Namen — im Reiter Einstellungen laden, dem ersten
   Reiter, noch vor allem anderen.

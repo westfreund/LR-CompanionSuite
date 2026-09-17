@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import os
 from pathlib import Path
+from typing import Iterable
 
 from ..logging_setup import get_logger
 from . import default_index_path
@@ -31,6 +32,9 @@ from .curation import (
     unmark,
 )
 from .duplicates import catalog_copies, identical, near, summary
+from .facets import FIELDS as facet_fields
+from .facets import UnknownField, choose
+from .facets import values as facet_values
 from .query import Filter, by_ids, cameras, count, keywords, search
 from .scan import scan
 from .store import Index, IndexError_
@@ -103,6 +107,16 @@ def add_filter_flags(parser: argparse.ArgumentParser) -> None:
     group.add_argument(
         "--group", default="", help="every photograph in this saved group, in addition to the above"
     )
+    group.add_argument(
+        "--is",
+        dest="is_values",
+        action="append",
+        default=[],
+        metavar="FIELD=VALUE",
+        help="a value taken from what the index holds, e.g. --is camera='Nikon Z8'. "
+        "Repeatable: the same field twice means either of them, two different "
+        "fields mean both. 'lrms values FIELD' lists what there is to choose from",
+    )
 
 
 def add_id_flag(parser: argparse.ArgumentParser) -> None:
@@ -149,7 +163,42 @@ def resolved_filter(index: Index, args: argparse.Namespace) -> Filter:
     return filter_from(args)
 
 
+class BadValue(ValueError):
+    """A ``--is FIELD=VALUE`` that cannot be understood."""
+
+
+def chosen_values(criteria: Filter, pairs: Iterable[str]) -> Filter:
+    """Fold every ``--is FIELD=VALUE`` into *criteria*.
+
+    Repeats of one field collect into that field rather than replacing it,
+    which is what makes ``--is year=2024 --is year=2025`` mean "either".
+    """
+    collected: dict = {}
+    for pair in pairs or []:
+        field, separator, value = str(pair).partition("=")
+        field = field.strip()
+        if not separator or not field:
+            raise BadValue(
+                "--is wants FIELD=VALUE, not {p!r}; try --is camera='Nikon Z8'".format(p=pair)
+            )
+        if field not in facet_fields:
+            raise BadValue(
+                "no such field: {f!r}; there is {k}".format(f=field, k=", ".join(facet_fields))
+            )
+        collected.setdefault(field, []).append(value)
+    for field, values_for_field in collected.items():
+        criteria = choose(criteria, field, values_for_field)
+    return criteria
+
+
 def filter_from(args: argparse.Namespace) -> Filter:
+    return chosen_values(
+        _typed_filter(args),
+        getattr(args, "is_values", []) or [],
+    )
+
+
+def _typed_filter(args: argparse.Namespace) -> Filter:
     return Filter(
         keywords=tuple(args.keyword),
         any_keywords=tuple(args.any_keyword),
@@ -213,6 +262,16 @@ def add_subcommands(inner, add_global_flags) -> None:
     p_keywords.add_argument("--limit", type=int, default=60)
     p_keywords.add_argument("--cameras", action="store_true", help="list cameras instead")
     add_global_flags(p_keywords)
+
+    p_values = inner.add_parser(
+        "values", help="what a field holds, and how often, under the criteria given"
+    )
+    p_values.add_argument("field", nargs="?", default="", help="one of: " + ", ".join(facet_fields))
+    p_values.add_argument("--index", default="")
+    p_values.add_argument("--like", default="", help="only values containing this")
+    p_values.add_argument("--limit", type=int, default=40)
+    add_filter_flags(p_values)
+    add_global_flags(p_values)
 
     p_dupes = inner.add_parser("duplicates", help="the same photograph more than once")
     p_dupes.add_argument("--index", default="")
@@ -328,10 +387,10 @@ def cmd_index(args: argparse.Namespace) -> int:
         print(
             _(
                 language,
-                "Say what to do: scan, status, find, keywords, duplicates, export, "
+                "Say what to do: scan, status, find, keywords, values, duplicates, export, "
                 "mark, unmark, marks, set-save, set-list, set-delete, group-add, "
                 "group-remove, group-list, group-show, group-delete, gui, tui.",
-                "Bitte angeben, was zu tun ist: scan, status, find, keywords, duplicates, "
+                "Bitte angeben, was zu tun ist: scan, status, find, keywords, values, duplicates, "
                 "export, mark, unmark, marks, set-save, set-list, set-delete, group-add, "
                 "group-remove, group-list, group-show, group-delete, gui, tui.",
             )
@@ -343,6 +402,11 @@ def cmd_index(args: argparse.Namespace) -> int:
         return USAGE
     try:
         return handler(args, language)
+    except (BadValue, UnknownField) as exc:
+        # A mistyped field name is a usage mistake, not a failure: say what
+        # there is instead of a traceback, and exit as argparse would have.
+        print(str(exc).strip("'"))
+        return USAGE
     except IndexError_ as exc:
         print(str(exc))
         return ERROR
@@ -549,6 +613,31 @@ def _keywords(args, language: str) -> int:
             return OK
         for name, number in rows:
             print("  {n:<40} {c:>9}".format(n=name[:40], c=_n(number, language)))
+    return OK
+
+
+def _values(args, language: str) -> int:
+    """What one field holds, counted under whatever else was asked for.
+
+    The same answer the window puts behind its "…" buttons. Given no field it
+    names them, because a list of choices is more use than an error.
+    """
+    if not args.field:
+        print(
+            _(language, "Which field? There is:", "Welches Feld? Es gibt:")
+            + "\n  "
+            + ", ".join(facet_fields)
+        )
+        return USAGE
+    with _open(args) as index:
+        criteria = resolved_filter(index, args)
+        rows = facet_values(index, args.field, criteria, like=args.like, limit=args.limit)
+        if not rows:
+            print(_(language, "Nothing to choose from.", "Nichts zur Auswahl."))
+            return OK
+        for value in rows:
+            shown = value.label or _(language, "(none)", "(keine)")
+            print("  {v:<44} {c:>9}".format(v=shown[:44], c=_n(value.count, language)))
     return OK
 
 
@@ -975,6 +1064,7 @@ HANDLERS = {
     "status": _status,
     "find": _find,
     "keywords": _keywords,
+    "values": _values,
     "duplicates": _duplicates,
     "export": _export,
     "mark": _mark,

@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r27.0.0 · Build date 2026-09-17**
+**Revision r28.0.0 · Build date 2026-09-17**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -113,6 +113,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r25.1.1** | 17 Sep |  | Every window but LR-FolderCraft's showed the generic Python rocket in the macOS Dock: `setWindowIcon` had only ever been set on the window, and the Dock reads the application's icon instead. `lrcs`, `lrms gui` and `lrlink gui` now set it too. |
 | **r26.0.0** | 17 Sep | Facettenreich | Andreas's own report using the search tab: a long one-column form, a keyword field that took typing and hoping, and two fields (ISO, focal length) simply missing. Now two columns plus a keyword panel listing every tag the index actually has with its count, camera/lens/library fields that suggest real values as you type, ISO and focal length as ranges, and "originals / include copies / copies only" in place of a checkbox that could not say the third of those. |
 | **r27.0.0** | 17 Sep | Vorgemerkt | Two more things from using the window: the tabs read Search, Libraries, ... which is not the order the work happens in, and there was no way to save a way of working -- which folders, which criteria, which export -- under a name. Settings is now the first tab, loadable before anything else, holding named profiles that bundle remembered library folders, the full search criteria and the export target. The rest of the tabs now read Libraries, Search, Duplicates, Export -- read a library in before searching it. |
+| **r28.0.0** | 17 Sep | Abgehakt | Andreas handed the project to a new assistant and named what was still missing: the search fields wanted typing and hoping, where a list of what the libraries actually hold -- with how often each value occurs, and boxes to tick -- was the obvious thing. r26.0.0 had done that for keywords alone and counted over the whole index; every field now has one, counted under the criteria already set, so choosing a camera changes what the year list says. A field never counts against itself, or the one value chosen could not be compared with what it was chosen over. Checked against the real 40,104-photograph index before the interface existed: 55 ms for the slowest list. Flags, the edited-or-not state and the keyword hierarchy need a fresh read of the catalogs and are r29.0.0 -- bundled there so the index is rebuilt once rather than twice. |
 
 ---
 

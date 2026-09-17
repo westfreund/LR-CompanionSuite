@@ -1,0 +1,367 @@
+"""Which values a field actually holds, and how often.
+
+A search is easier to assemble from a list of what is there than from an empty
+field to type into. Nobody remembers whether the camera was recorded as
+``NIKON Z 8`` or ``Nikon Z8``, and a keyword mistyped by one letter finds
+nothing while explaining nothing -- the empty result looks exactly like the
+answer "you own no such photograph".
+
+Every list here is counted **under the criteria already set**, with one
+deliberate exception: the field's own selection is left out of its own count.
+Counting it in would answer "how many of the cameras you already chose are the
+cameras you already chose", and every other camera would read as zero. Leaving
+it out means each number says what would happen if that one value were the
+choice -- so a number beside a value is a promise that it leads somewhere.
+
+Everything here reads, and nothing here knows about a user interface.
+
+SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Iterable, List, NamedTuple, Optional, Sequence, Tuple
+
+from .query import Filter, conditions
+from .store import Index
+
+
+class Value(NamedTuple):
+    """One value a field holds, ready to be offered for choosing."""
+
+    #: What goes into the filter. Exactly what the index stores, never prettied
+    #: up: a value that has been made readable can no longer be searched with.
+    value: str
+    #: What a person reads. The same as ``value`` unless it needs saying
+    #: differently -- a band is stored as ``800-1600`` and read as ``800–1599``.
+    #: Empty when the value itself is empty (no colour label, no keyword), so
+    #: that whoever shows it can name that in their own language.
+    label: str
+    count: int
+
+
+class Band(NamedTuple):
+    """One step of a ranged field: at least *low*, below *high*."""
+
+    low: float
+    high: Optional[float]
+    label: str
+
+    @property
+    def value(self) -> str:
+        return "{lo:g}-{hi}".format(
+            lo=self.low, hi="" if self.high is None else "{h:g}".format(h=self.high)
+        )
+
+
+def _steps(edges: Sequence[float], names: Sequence[str]) -> Tuple[Band, ...]:
+    highs = list(edges[1:]) + [None]
+    return tuple(Band(low, high, name) for low, high, name in zip(edges, highs, names))
+
+
+#: ISO in the doubling steps a photographer thinks in. Half-open, so an
+#: intermediate setting -- ISO 320 is a real thing, ISO 250 too -- lands in the
+#: step below its nominal neighbour rather than nowhere at all.
+ISO_BANDS = _steps(
+    (0, 50, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600),
+    (
+        "1–49",
+        "50–99",
+        "100–199",
+        "200–399",
+        "400–799",
+        "800–1599",
+        "1600–3199",
+        "3200–6399",
+        "6400–12799",
+        "12800–25599",
+        "25600+",
+    ),
+)
+
+#: Focal length in the ranges that describe a way of seeing rather than a lens:
+#: ultra-wide, wide, standard, short and long tele.
+FOCAL_BANDS = _steps(
+    (0, 14, 24, 35, 50, 85, 135, 200, 300, 500),
+    (
+        "–13",
+        "14–23",
+        "24–34",
+        "35–49",
+        "50–84",
+        "85–134",
+        "135–199",
+        "200–299",
+        "300–499",
+        "500+",
+    ),
+)
+
+#: Aperture by whole stop, the edges set half-way between two of them. Lightroom
+#: keeps APEX values, so f/1.4 comes back as 1.41 and f/5.6 as 5.66 -- a table
+#: written in nominal f-numbers would let every one of them fall through.
+APERTURE_BANDS = _steps(
+    (0, 1.2, 1.7, 2.4, 3.4, 4.8, 6.7, 9.5, 13.5, 19.0),
+    (
+        "f/1.0 and faster",
+        "f/1.4",
+        "f/2",
+        "f/2.8",
+        "f/4",
+        "f/5.6",
+        "f/8",
+        "f/11",
+        "f/16",
+        "f/22 and smaller",
+    ),
+)
+
+BANDS = {
+    "iso_bands": ISO_BANDS,
+    "focal_bands": FOCAL_BANDS,
+    "aperture_bands": APERTURE_BANDS,
+}
+
+#: What counts as a part of a file name: a run of letters, two or more. The
+#: digits are what makes each name unique and are therefore the one thing
+#: nobody wants to pick from a list -- ``DSC_4711`` offers ``DSC``, and that is
+#: what "everything the camera numbered" is called.
+_WORDS = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
+
+
+class Facet(NamedTuple):
+    """One field that can be offered as a list of its own values."""
+
+    name: str
+    #: The field of :class:`~.query.Filter` a choice from this list fills in.
+    fills: str
+    #: What to group by. Empty when the values are not a column but are worked
+    #: out from one -- the parts of a path, the words in a file name.
+    expression: str = ""
+    #: A table to join beyond the three every query has. Keywords and marks
+    #: live one row per photograph *and* value, so they cannot be columns.
+    join: str = ""
+    #: The column the derived values are worked out from.
+    derive_from: str = ""
+    #: ``segments`` for a path, ``words`` for a file name.
+    derive: str = ""
+    #: Sort by the value rather than by how common it is. Right for a year, a
+    #: star count, a band -- wrong for a camera, where the common one belongs
+    #: at the top.
+    ordered: bool = False
+    #: Whether "no value at all" is one of the answers. It is for a colour
+    #: label and for a star rating, where "none" is a perfectly good thing to
+    #: search for; it is not for a camera, where it only means "not recorded".
+    keeps_empty: bool = False
+
+
+FACETS = {
+    facet.name: facet
+    for facet in (
+        Facet(
+            "keyword", "any_keywords", "k.keyword", join="join photo_keywords k on k.photo = p.id"
+        ),
+        Facet("mark", "marks", "m.label", join="join marks m on m.photo = p.id"),
+        Facet("camera", "cameras", "p.camera"),
+        Facet("lens", "lenses", "p.lens"),
+        Facet("catalog", "catalogs", "c.name"),
+        Facet("volume", "volumes", "v.label"),
+        Facet("extension", "extensions", "lower(p.extension)"),
+        Facet("format", "formats", "p.file_format"),
+        Facet("folder", "folders", "p.folder"),
+        Facet("folder_part", "folder_parts", derive_from="p.folder", derive="segments"),
+        Facet("name_part", "name_parts", derive_from="p.base_name", derive="words"),
+        Facet("year", "years", "substr(coalesce(p.capture_time, ''), 1, 4)", ordered=True),
+        Facet("month", "months", "substr(coalesce(p.capture_time, ''), 1, 7)", ordered=True),
+        Facet("rating", "ratings", "coalesce(p.rating, 0)", ordered=True, keeps_empty=True),
+        Facet("color", "colors", "coalesce(p.color_label, '')", ordered=True, keeps_empty=True),
+        Facet("iso", "iso_bands", derive_from="p.iso", ordered=True),
+        Facet("focal_length", "focal_bands", derive_from="p.focal_length", ordered=True),
+        Facet("aperture", "aperture_bands", derive_from="p.aperture", ordered=True),
+    )
+}
+
+#: The order they are offered in: the ones read off the photograph first, then
+#: where it is kept, then when it was taken, then what was decided about it.
+FIELDS = tuple(FACETS)
+
+
+class UnknownField(KeyError):
+    """No such field can be offered as a list."""
+
+
+def facet(field: str) -> Facet:
+    try:
+        return FACETS[field]
+    except KeyError:
+        raise UnknownField(
+            "no such field: {f!r}; try one of {k}".format(f=field, k=", ".join(FIELDS))
+        ) from None
+
+
+# -- reading the index ------------------------------------------------------
+
+_FROM = (
+    " from photos p join catalogs c on c.id = p.catalog join volumes  v on v.identity = c.volume"
+)
+
+
+def _tally(index: Index, expression: str, join: str, criteria: Filter) -> List[Tuple]:
+    """``expression`` and how many photographs it holds for, under *criteria*."""
+    clause, params = conditions(criteria)
+    sql = "select {e}, count(*)".format(e=expression) + _FROM
+    if join:
+        sql += " " + join
+    sql += clause + " group by 1"
+    return [(row[0], int(row[1])) for row in index.db.execute(sql, params)]
+
+
+def _segments(paths: Iterable[Tuple]) -> dict:
+    """Every name between two separators, counted once per photograph.
+
+    A path repeats its parent in every child, so ``2024`` is counted for all
+    the day folders below it -- which is the number wanted: how many
+    photographs are somewhere below a folder of that name.
+    """
+    totals: dict = {}
+    for path, number in paths:
+        seen = set()
+        for part in str(path or "").split("/"):
+            if part and part not in seen:
+                seen.add(part)
+                totals[part] = totals.get(part, 0) + number
+    return totals
+
+
+def _words(names: Iterable[Tuple]) -> dict:
+    """The runs of letters in a file name, counted once per photograph.
+
+    Grouped without regard to case, and shown in the spelling that is most
+    common: ``DSC`` and ``dsc`` are one way of naming files, not two.
+    """
+    totals: dict = {}
+    spellings: dict = {}
+    for name, number in names:
+        for word in {match.group(0) for match in _WORDS.finditer(str(name or ""))}:
+            key = word.lower()
+            totals[key] = totals.get(key, 0) + number
+            spellings.setdefault(key, {})
+            spellings[key][word] = spellings[key].get(word, 0) + number
+    return {
+        key: (max(spellings[key].items(), key=lambda pair: pair[1])[0], total)
+        for key, total in totals.items()
+    }
+
+
+def _bands(rows: Iterable[Tuple], bands: Sequence[Band]) -> List[Value]:
+    totals = {band.value: 0 for band in bands}
+    for raw, number in rows:
+        if raw is None:
+            continue
+        try:
+            measurement = float(raw)
+        except (TypeError, ValueError):  # pragma: no cover - a corrupt column
+            continue
+        for band in bands:
+            if measurement >= band.low and (band.high is None or measurement < band.high):
+                totals[band.value] += number
+                break
+    return [Value(band.value, band.label, totals[band.value]) for band in bands]
+
+
+# -- the answer -------------------------------------------------------------
+
+
+def selection(criteria: Filter, field: str) -> tuple:
+    """What is currently chosen in *field*, as strings."""
+    return tuple(str(value) for value in getattr(criteria, facet(field).fills))
+
+
+def choose(criteria: Filter, field: str, chosen: Iterable) -> Filter:
+    """*criteria* with *field* set to exactly *chosen*."""
+    fills = facet(field).fills
+    values: tuple
+    if fills == "ratings":
+        values = tuple(int(value) for value in chosen)
+    else:
+        values = tuple(str(value) for value in chosen)
+    return criteria._replace(**{fills: values})
+
+
+def values(
+    index: Index,
+    field: str,
+    criteria: Optional[Filter] = None,
+    like: str = "",
+    limit: int = 0,
+) -> List[Value]:
+    """Every value *field* holds under *criteria*, with how many photographs.
+
+    The field's own selection is ignored while counting -- see the module
+    docstring -- but whatever is selected is always in the answer, even where
+    the rest of the criteria have left it at nothing. A value that vanished
+    from the list the moment it was ticked could not be unticked.
+    """
+    wanted = facet(field)
+    criteria = criteria or Filter()
+    chosen = selection(criteria, field)
+    # Its own selection out, and no limit: a limit belongs to a result list,
+    # not to the counting behind it.
+    without = choose(criteria, field, ())._replace(limit=0)
+
+    if wanted.name in ("iso", "focal_length", "aperture"):
+        found = _bands(
+            _tally(index, wanted.derive_from, wanted.join, without),
+            BANDS[wanted.fills],
+        )
+    elif wanted.derive == "segments":
+        found = [
+            Value(part, part, number)
+            for part, number in _segments(_tally(index, wanted.derive_from, "", without)).items()
+        ]
+    elif wanted.derive == "words":
+        found = [
+            Value(spelling, spelling, number)
+            for spelling, number in _words(_tally(index, wanted.derive_from, "", without)).values()
+        ]
+    else:
+        found = [
+            Value(str(raw if raw is not None else ""), str(raw if raw is not None else ""), number)
+            for raw, number in _tally(index, wanted.expression, wanted.join, without)
+        ]
+
+    if not wanted.keeps_empty:
+        found = [value for value in found if value.value]
+    else:
+        found = [value._replace(label="" if not value.value else value.label) for value in found]
+    # A band table is fixed, so it answers for every step whether or not the
+    # library has one. Steps nothing falls into are dropped for the same reason
+    # every other list holds only what is there: a value offered for choosing
+    # has to lead somewhere.
+    found = [value for value in found if value.count]
+
+    present = {value.value for value in found}
+    found += [Value(value, value, 0) for value in chosen if value not in present]
+
+    if like:
+        needle = like.strip().lower()
+        found = [
+            value
+            for value in found
+            if needle in value.value.lower() or needle in value.label.lower()
+        ]
+
+    if wanted.ordered:
+        found.sort(key=_ordering(wanted))
+    else:
+        found.sort(key=lambda value: (-value.count, value.label.lower()))
+    return found[:limit] if limit else found
+
+
+def _ordering(wanted: Facet):
+    """Sort a ranged field by its bands, everything else by its value."""
+    if wanted.fills in BANDS:
+        order = {band.value: position for position, band in enumerate(BANDS[wanted.fills])}
+        return lambda value: order.get(value.value, len(order))
+    return lambda value: (value.value == "", value.value)

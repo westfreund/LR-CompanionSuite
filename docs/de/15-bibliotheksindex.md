@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r27.0.0 · Build-Datum 2026-09-17**
+**Revision r28.0.0 · Build-Datum 2026-09-17**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -130,6 +130,54 @@ der IDs mit `group-show` und erneutes Eintippen nötig.
 
 `lrms keywords` listet alle Stichwörter mit Anzahl, `--cameras` alle
 Kameras.
+
+## `lrms values` — auswählen statt tippen
+
+Jedes Kriterium oben lässt sich aus dem füllen, was die Bibliotheken
+tatsächlich enthalten, statt es zu tippen und zu hoffen. `lrms values FELD`
+gibt die Werte aus, mit der Zahl der Fotos je Wert:
+
+```bash
+lrms values camera                       # jede Kamera, häufigste zuerst
+lrms values folder_part --like 2024      # Ordnernamen, die „2024“ enthalten
+lrms values year --is camera=X100VI      # die Jahre, in denen *diese* Kamera lief
+```
+
+Die Felder sind: `keyword`, `mark`, `camera`, `lens`, `catalog`, `volume`,
+`extension`, `format`, `folder`, `folder_part`, `name_part`, `year`, `month`,
+`rating`, `color`, `iso`, `focal_length`, `aperture`. `lrms values` ohne Feld
+nennt sie alle.
+
+Zwei davon werden errechnet statt nachgeschlagen:
+
+- **`folder_part`** ist ein Name zwischen zwei Trennzeichen, in beliebiger
+  Tiefe. Ein Foto in `/Volumes/LR/2024/Hochzeiten/RAW/` zählt für `2024`, für
+  `Hochzeiten` und für `RAW` — wer `RAW` sucht, findet alles unterhalb eines
+  so benannten Ordners, und eben nicht `RAW-Archiv`, das ein anderer Name ist.
+- **`name_part`** ist eine Folge von Buchstaben im Dateinamen, mindestens zwei.
+  `DSC_4711` bietet `DSC` an; die Ziffern machen jeden Namen einzigartig und
+  sind genau das, was niemand aus einer Liste auswählen will.
+
+`iso`, `focal_length` und `aperture` kommen als Stufen statt als Einzelwerte —
+ISO in Verdopplungsschritten, Brennweite nach Sehweise, Blende in ganzen Stufen.
+
+**Nach Gewähltem suchen** geht mit `--is FELD=WERT`, wiederholbar:
+
+```bash
+lrms find --is camera=X100VI --is year=2026        # diese Kamera, jenes Jahr
+lrms find --is year=2025 --is year=2026            # eines der beiden Jahre
+lrms find --is folder_part=Hochzeiten --is rating=5
+```
+
+Dasselbe Feld zweimal heißt **oder**, zwei verschiedene Felder heißen **und**.
+Ein gewählter Wert wird exakt verglichen, wo `--camera` einen Ausschnitt
+vergleicht: Der Wert stammt aus dem Index, da bleibt nichts zu raten.
+
+**Gezählt unter dem, was schon gesetzt ist.** `lrms values year --is
+camera=X100VI` antwortet nur für diese Kamera. Ein Feld zählt nie gegen sich
+selbst — wer Kameras abfragt, während eine Kamera gewählt ist, bekommt weiter
+alle zu sehen, sonst ließe sich die gewählte nicht mit dem vergleichen, wogegen
+sie gewählt wurde.
 
 ## Kuratieren: Markierungen, gespeicherte Filter, freie Gruppen
 
@@ -337,6 +385,18 @@ und Kataloge, mit dem Hinweis, was gerade angeschlossen ist), **Dubletten** und
 erscheinen — und ein Fehler hinter einem Reiter ist ein Fehler, den niemand
 sieht. Dieselbe Lehre wie beim Ordnerfenster in r18.
 
+Neben jedem Kriterium steht ein **„…“-Knopf**: Er öffnet, was der Index für
+dieses Feld enthält — eine Zeile zum Einengen der Liste, jeden Wert mit der
+Zahl der Fotos, die ihn tragen, und ein Kästchen daneben. Gezählt wird unter
+den übrigen bereits gesetzten Kriterien; die Liste antwortet also für die
+Suche, die gerade entsteht, und nicht für den Index als Ganzes.
+
+Ein aus der Liste gewählter Wert wird exakt verglichen; von Hand getippter Text
+in Kamera, Objektiv oder Bibliothek bleibt ein „enthält“, denn niemand weiß,
+wie Lightroom eine Kamera geschrieben hat. Wer in ein Feld tippt, verwirft
+damit, was eine Liste hineingeschrieben hatte — eine Suche trägt also nie
+beide Bedeutungen zugleich.
+
 Lange Arbeiten laufen in eigenen Threads, das Fenster bleibt also bedienbar,
 während 47 Bibliotheken eingelesen werden.
 
@@ -352,6 +412,11 @@ Filter-Sets und Gruppen wirken auf die gerade angezeigte Suche — markieren,
 unter einem Namen speichern, einer Gruppe hinzufügen oder exportieren, ohne
 die Kriterien ein zweites Mal einzutippen. Einlesen und Export laufen in
 einem eigenen Thread, wie überall sonst in dieser Suite bei langen Arbeiten.
+
+Das Feld **Gewählte Werte** nimmt dieselben Angaben auf wie `--is` auf der
+Kommandozeile (`camera=X100VI, year=2026`), und der Knopf **Werte…** öffnet
+einen Bildschirm, der für jedes Feld die vorhandenen Werte mit ihrer Häufigkeit
+zum Ankreuzen zeigt.
 
 ## Grenzen
 

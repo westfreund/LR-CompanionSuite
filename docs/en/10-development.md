@@ -1,6 +1,6 @@
 # Development and continuation
 
-**Revision r27.0.0 · Build date 2026-09-17**
+**Revision r28.0.0 · Build date 2026-09-17**
 
 This document exists so that work can be picked up later — by you, by someone
 else, or by an AI assistant — without reconstructing context from the code.
@@ -18,10 +18,10 @@ Lightroom Classic catalog (schema 18.0.0, 9,452 files, 337 GiB, exFAT).
 | Safety | complete: 8 checks, backup, journal, rollback, undo, verification |
 | CLI | complete: 9 commands |
 | TUI | complete: load, plan, apply, live preview, EN/DE |
-| Index | complete: scanning, searching, duplicates, export — command line only |
+| Index | complete: scanning, searching with value lists, duplicates, export — command line, window and terminal |
 | Link repair | complete: plan, apply (verified backup, journal, undo), own window, own command `lrlink` (O-34) |
 | GUI | complete: Qt in five tabs, all settings, folder decisions, profiles, progress |
-| Tests | 752 tests, 81 % coverage |
+| Tests | 778 tests, 85 % coverage |
 | CI | GitLab, Python 3.9–3.13 |
 | Docs | complete, EN and DE |
 | Installers | macOS, Linux, Windows |

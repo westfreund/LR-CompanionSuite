@@ -20,6 +20,7 @@ from textual import on, work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, ScrollableContainer, Vertical
+from textual.screen import ModalScreen
 from textual.widgets import (
     Button,
     Checkbox,
@@ -30,6 +31,7 @@ from textual.widgets import (
     Label,
     RichLog,
     Select,
+    SelectionList,
     Static,
     TabbedContent,
     TabPane,
@@ -50,6 +52,9 @@ from ..curation import (
     save_filter_set,
     unmark,
 )
+from ..facets import FACETS, choose
+from ..facets import FIELDS as FACET_FIELDS
+from ..facets import values as facet_values
 from ..query import Filter, Hit, by_ids, search
 from ..scan import scan
 from ..store import Index, IndexError_
@@ -57,6 +62,26 @@ from ..subset import SubsetError, build
 
 TEXT = {
     "tab_search": ("1 · Search", "1 · Suche"),
+    "values_btn": ("Values…", "Werte…"),
+    "values_title": ("What the index holds", "Was der Index enthält"),
+    "values_field": ("Field", "Feld"),
+    "values_filter": ("Narrow the list…", "Liste einengen…"),
+    "values_take": ("Use these", "Übernehmen"),
+    "values_cancel": ("Back", "Zurück"),
+    "values_none": ("Nothing to choose from.", "Nichts zur Auswahl."),
+    "values_hint": (
+        "Counted under the other criteria — a number always leads somewhere.",
+        "Gezählt unter den übrigen Kriterien — eine Zahl führt also immer irgendwohin.",
+    ),
+    "picked_values": ("Picked values", "Gewählte Werte"),
+    "bad_values": (
+        "Cannot read “{v}” — it wants field=value. Press Values… to pick from a list.",
+        "„{v}“ ist nicht lesbar — erwartet wird feld=wert. Mit „Werte…“ aus einer Liste wählen.",
+    ),
+    "picked_hint": (
+        "field=value, comma separated — the same field twice means either of them",
+        "feld=wert, kommagetrennt — dasselbe Feld zweimal heißt „oder“",
+    ),
     "tab_libraries": ("2 · Libraries", "2 · Bibliotheken"),
     "tab_curating": ("3 · Curating", "3 · Kuratieren"),
     "tab_export": ("4 · Export", "4 · Export"),
@@ -139,6 +164,148 @@ def _split(text: str) -> tuple:
     return tuple(part.strip() for part in text.split(",") if part.strip())
 
 
+#: Which field of the filter each offered list fills in.
+FACET_FILLS = {name: FACETS[name].fills for name in FACET_FIELDS}
+
+
+class BadValues(ValueError):
+    """The picked-values line cannot be understood."""
+
+
+def _entries(text: str) -> list:
+    """``"camera=X100VI, year=2026"`` as the pairs it stands for.
+
+    A value holding a comma cannot be written here -- the window and the
+    command line can both express one, and this line is a convenience, not the
+    only way in.
+    """
+    pairs = []
+    for piece in str(text or "").split(","):
+        piece = piece.strip()
+        if not piece:
+            continue
+        field, separator, value = piece.partition("=")
+        field = field.strip()
+        if not separator or field not in FACET_FIELDS:
+            raise BadValues(piece)
+        pairs.append((field, value.strip()))
+    return pairs
+
+
+def _with_values(criteria: Filter, text: str) -> Filter:
+    """Fold the picked-values line into *criteria*."""
+    collected: dict = {}
+    for field, value in _entries(text):
+        collected.setdefault(field, []).append(value)
+    for field, values in collected.items():
+        criteria = choose(criteria, field, values)
+    return criteria
+
+
+def _as_text(pairs) -> str:
+    return ", ".join("{f}={v}".format(f=field, v=value) for field, value in pairs)
+
+
+def _values_as_text(criteria: Filter) -> str:
+    """The picked values of *criteria* as the line that would produce them."""
+    pairs = []
+    for field in FACET_FIELDS:
+        for value in getattr(criteria, FACET_FILLS[field]):
+            pairs.append((field, str(value)))
+    return _as_text(pairs)
+
+
+class ValuesScreen(ModalScreen):
+    """What one field holds, with how often, to tick off in the terminal.
+
+    The same answer the window puts behind its "…" buttons, and counted the
+    same way: under every other criterion currently set.
+    """
+
+    BINDINGS = [Binding("escape", "dismiss_none", "Back")]
+
+    def __init__(self, index_path: str, criteria: Filter, current: str, language: str):
+        super().__init__()
+        self.index_path = index_path
+        self.criteria = criteria
+        self.pairs = _entries(current)
+        self.language = language
+        self.field = FACET_FIELDS[0]
+        self.offered: list = []
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="values-box"):
+            yield Label(tr("values_title", self.language), classes="section")
+            yield Select(
+                [(name, name) for name in FACET_FIELDS],
+                value=self.field,
+                allow_blank=False,
+                id="values-field",
+            )
+            yield Input(placeholder=tr("values_filter", self.language), id="values-filter")
+            yield SelectionList(id="values-list")
+            yield Static(tr("values_hint", self.language), classes="hint")
+            with Horizontal():
+                yield Button(tr("values_take", self.language), id="btn-take", variant="primary")
+                yield Button(tr("values_cancel", self.language), id="btn-back")
+
+    def on_mount(self) -> None:
+        self._reload()
+
+    def _reload(self) -> None:
+        try:
+            with Index.open(self.index_path, create=False) as index:
+                self.offered = facet_values(index, self.field, self.criteria)
+        except IndexError_ as exc:
+            self.notify(str(exc), severity="error")
+            self.offered = []
+        self._show()
+
+    def _show(self) -> None:
+        needle = self.query_one("#values-filter", Input).value.strip().lower()
+        already = {value for field, value in self.pairs if field == self.field}
+        chosen = self.query_one("#values-list", SelectionList)
+        chosen.clear_options()
+        options = []
+        for value in self.offered:
+            shown = value.label or tr("values_none", self.language)
+            if needle and needle not in shown.lower():
+                continue
+            options.append(
+                ("{v}  ({n})".format(v=shown, n=value.count), value.value, value.value in already)
+            )
+        if options:
+            chosen.add_options(options)
+
+    @on(Select.Changed, "#values-field")
+    def _field_changed(self, event: Select.Changed) -> None:
+        self._remember()
+        self.field = str(event.value)
+        self._reload()
+
+    @on(Input.Changed, "#values-filter")
+    def _filter_changed(self) -> None:
+        self._show()
+
+    def _remember(self) -> None:
+        """Keep what is ticked for this field before moving to another one."""
+        ticked = list(self.query_one("#values-list", SelectionList).selected)
+        self.pairs = [(f, v) for f, v in self.pairs if f != self.field]
+        self.pairs += [(self.field, value) for value in ticked]
+
+    @on(Button.Pressed, "#btn-take")
+    def _take(self) -> None:
+        self._remember()
+        self.dismiss(_as_text(self.pairs))
+
+    @on(Button.Pressed, "#btn-back")
+    def _back(self) -> None:
+        self.dismiss(None)
+
+    def action_dismiss_none(self) -> None:
+        self.dismiss(None)
+
+
 class MetaSearchTuiApp(App[int]):
     """Interactive front end for LR-MetaSearch."""
 
@@ -207,6 +374,9 @@ class MetaSearchTuiApp(App[int]):
                 yield Checkbox(tr("include_copies", self.language), id="kw-copies")
                 yield Checkbox(tr("has_ai_masks", self.language), id="kw-ai")
                 yield Checkbox(tr("has_masks", self.language), id="kw-masks")
+                yield Label(tr("picked_values", self.language), classes="hint")
+                yield Input(placeholder=tr("picked_hint", self.language), id="kw-is")
+                yield Button(tr("values_btn", self.language), id="btn-values")
                 yield Label(tr("marks", self.language), classes="hint")
                 yield Input(id="kw-marks")
                 yield Label(tr("saved_set", self.language), classes="hint")
@@ -314,7 +484,7 @@ class MetaSearchTuiApp(App[int]):
 
     def _collect_filter(self) -> Filter:
         rating = int(str(self.query_one("#kw-rating", Select).value or "0"))
-        return Filter(
+        typed = Filter(
             keywords=_split(self.query_one("#kw-keywords", Input).value),
             any_keywords=_split(self.query_one("#kw-any", Input).value),
             text=self.query_one("#kw-text", Input).value.strip(),
@@ -331,6 +501,7 @@ class MetaSearchTuiApp(App[int]):
             has_masks=self.query_one("#kw-masks", Checkbox).value,
             marks=_split(self.query_one("#kw-marks", Input).value),
         )
+        return _with_values(typed, self.query_one("#kw-is", Input).value)
 
     def _apply_filter_to_widgets(self, criteria: Filter) -> None:
         self.query_one("#kw-keywords", Input).value = ", ".join(criteria.keywords)
@@ -348,10 +519,39 @@ class MetaSearchTuiApp(App[int]):
         self.query_one("#kw-ai", Checkbox).value = criteria.has_ai_masks
         self.query_one("#kw-masks", Checkbox).value = criteria.has_masks
         self.query_one("#kw-marks", Input).value = ", ".join(criteria.marks)
+        self.query_one("#kw-is", Input).value = _values_as_text(criteria)
+
+    @on(Button.Pressed, "#btn-values")
+    def _values_pressed(self) -> None:
+        """Open the value lists, and put back what was ticked."""
+        try:
+            criteria = self._collect_filter()
+        except BadValues as exc:
+            # The line cannot be parsed, so the lists cannot be counted under
+            # it. Offer them under everything else instead of refusing.
+            self.notify(tr("bad_values", self.language).format(v=exc), severity="warning")
+            criteria = Filter()
+        self.push_screen(
+            ValuesScreen(
+                self.index_path,
+                criteria,
+                self.query_one("#kw-is", Input).value,
+                self.language,
+            ),
+            self._values_chosen,
+        )
+
+    def _values_chosen(self, text: Optional[str]) -> None:
+        if text is not None:
+            self.query_one("#kw-is", Input).value = text
 
     @on(Button.Pressed, "#btn-search")
     def _search_pressed(self) -> None:
-        criteria = self._collect_filter()
+        try:
+            criteria = self._collect_filter()
+        except BadValues as exc:
+            self.notify(tr("bad_values", self.language).format(v=exc), severity="error")
+            return
         if criteria.is_empty:
             self.notify(tr("no_criteria", self.language), severity="warning")
             return

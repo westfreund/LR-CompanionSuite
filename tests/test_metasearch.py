@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from lrcompanion.metasearch import curation, duplicates, query, subset
+from lrcompanion.metasearch import curation, duplicates, facets, query, subset
 from lrcompanion.metasearch.scan import find_catalogs, scan
 from lrcompanion.metasearch.store import Index, IndexError_
 from lrcompanion.metasearch.volumes import BY_FINGERPRINT, BY_UUID, describe
@@ -291,6 +291,151 @@ def test_an_empty_filter_is_recognisable_as_empty(filled):
 
 def test_the_keyword_list_counts_photographs(filled):
     assert dict(query.keywords(filled)) == {"Urlaub": 2, "Portrait": 1}
+
+
+# -- value lists, counted under the criteria already set (O-37) ---------------
+
+
+def _values(index, field, criteria=None, **rest):
+    return {value.value: value.count for value in facets.values(index, field, criteria, **rest)}
+
+
+def test_a_value_list_counts_what_is_there(filled):
+    """The plain case: every camera, with how many photographs used it."""
+    assert _values(filled, "camera") == {"Canon EOS 70D": 2, "Nikon Z6": 1}
+
+
+def test_a_value_list_is_counted_under_the_other_criteria(filled):
+    """The whole point of the lists: they answer for the search being built.
+
+    Two of the three photographs carry "Urlaub", and both came from the Canon.
+    The Nikon is therefore not among the cameras still worth choosing, and
+    saying "Nikon Z6 (1)" there would be a promise of a result that is not
+    there.
+    """
+    under_holiday = query.Filter(any_keywords=("Urlaub",))
+    assert _values(filled, "camera", under_holiday) == {"Canon EOS 70D": 2}
+
+
+def test_a_field_does_not_count_itself(filled):
+    """A chosen camera must not reduce the camera list to that camera.
+
+    Otherwise every other value reads as nothing and the list can only ever be
+    narrowed, never changed -- and the one value left cannot be compared with
+    what it was chosen over.
+    """
+    with_canon = query.Filter(cameras=("Canon EOS 70D",))
+    assert _values(filled, "camera", with_canon) == {"Canon EOS 70D": 2, "Nikon Z6": 1}
+    # ... while it does count against every *other* list.
+    assert _values(filled, "keyword", with_canon) == {"Urlaub": 2, "Portrait": 1}
+
+
+def test_a_chosen_value_stays_in_the_list_even_at_nothing(filled):
+    """Ticking a value must never make it vanish, or it cannot be unticked."""
+    impossible = query.Filter(cameras=("Nikon Z6",), any_keywords=("Portrait",))
+    offered = _values(filled, "camera", impossible)
+    assert offered["Nikon Z6"] == 0
+    assert offered["Canon EOS 70D"] == 1
+
+
+def test_choosing_several_values_means_either_of_them(filled):
+    both = query.Filter(cameras=("Canon EOS 70D", "Nikon Z6"))
+    assert query.count(filled, both) == 3
+    assert query.count(filled, query.Filter(cameras=("Nikon Z6",))) == 1
+
+
+def test_a_value_list_can_be_narrowed_and_cut_short(filled):
+    assert _values(filled, "camera", like="nikon") == {"Nikon Z6": 1}
+    assert len(facets.values(filled, "camera", limit=1)) == 1
+
+
+def test_the_year_comes_from_the_capture_time(filled):
+    assert _values(filled, "year") == {"2019": 2, "2020": 1}
+    assert query.count(filled, query.Filter(years=("2020",))) == 1
+
+
+def test_stars_and_colours_include_having_none(filled):
+    """ "No stars" and "no colour label" are answers, not missing data.
+
+    Unlike a camera, where an empty value only means Lightroom did not record
+    one, and offering it for choosing would be offering a hole.
+    """
+    assert _values(filled, "rating") == {"0": 2, "4": 1}
+    assert query.count(filled, query.Filter(ratings=(0,))) == 2
+    assert "" in _values(filled, "color")
+    assert "" not in _values(filled, "camera")
+
+
+def test_a_folder_name_is_a_whole_segment_not_a_fragment(builder, tmp_path):
+    """Asking for "RAW" must not also answer with "RAW-Archiv".
+
+    And an underscore in a folder name is a character, not the "any character"
+    that SQLite's ``like`` would otherwise read it as.
+    """
+    builder.add_photo("A.CR2", folder="RAW/")
+    builder.add_photo("B.CR2", folder="RAW-Archiv/")
+    builder.add_photo("C.CR2", folder="LR_Master/")
+    builder.add_photo("D.CR2", folder="LRxMaster/")
+    with Index.open(tmp_path / "index.db") as index:
+        scan([builder.catalog_path], index)
+        offered = _values(index, "folder_part")
+        assert offered["RAW"] == 1
+        assert offered["RAW-Archiv"] == 1
+        assert query.count(index, query.Filter(folder_parts=("RAW",))) == 1
+        assert query.count(index, query.Filter(folder_parts=("LR_Master",))) == 1
+
+
+def test_a_file_name_offers_its_letters_not_its_numbers(builder, tmp_path):
+    """``DSC_4711`` is offered as ``DSC``: the digits are what make it unique."""
+    builder.add_photo("DSC_4711.CR2")
+    builder.add_photo("DSC_4712.CR2")
+    builder.add_photo("IMG_0001.CR2")
+    with Index.open(tmp_path / "index.db") as index:
+        scan([builder.catalog_path], index)
+        offered = _values(index, "name_part")
+        assert offered == {"DSC": 2, "IMG": 1}
+        assert query.count(index, query.Filter(name_parts=("DSC",))) == 2
+
+
+def test_a_ranged_field_is_offered_in_steps(filled):
+    """ISO, focal length and aperture are bands, and the bands are half-open.
+
+    f/2.0 is stored as 2.0 and belongs to the f/2 step, which runs from 1.7 to
+    below 2.4 -- a table written in nominal f-numbers would drop the f/1.41
+    that Lightroom records for an f/1.4 lens.
+    """
+    offered = {value.label: value.count for value in facets.values(filled, "iso")}
+    assert offered == {"800–1599": 1}
+    assert query.count(filled, query.Filter(iso_bands=("800-1600",))) == 1
+    assert query.count(filled, query.Filter(iso_bands=("1600-3200",))) == 0
+    stops = {value.label: value.count for value in facets.values(filled, "aperture")}
+    assert stops == {"f/2": 1}
+
+
+def test_an_unknown_field_says_what_there_is(filled):
+    with pytest.raises(facets.UnknownField) as raised:
+        facets.values(filled, "kamera")
+    assert "camera" in str(raised.value)
+
+
+def test_a_filter_survives_being_written_down_and_read_back():
+    """Every multi-value field has to come back a tuple, or an ``in`` fails.
+
+    The list of which fields those are used to be written out by hand in two
+    places, and a field added to only one of them came back as a list.
+    """
+    import json
+
+    criteria = query.Filter(
+        cameras=("Canon EOS 70D",),
+        folder_parts=("RAW",),
+        ratings=(0, 4),
+        iso_bands=("800-1600",),
+    )
+    back = query.restore(json.loads(json.dumps(criteria._asdict())))
+    assert back == criteria
+    for name in query.TUPLE_FIELDS:
+        assert isinstance(getattr(back, name), tuple)
 
 
 # -- AI-based masks (O-36) ----------------------------------------------------
@@ -941,3 +1086,69 @@ def test_finding_and_exporting_explicit_ids(filled, tmp_path, capsys):
     )
     assert code == 0
     assert any(target.iterdir())
+
+
+# -- the same lists from the command line ------------------------------------
+
+
+def test_the_command_line_lists_a_field(filled, capsys):
+    from lrcompanion.metasearch.main import main
+
+    assert main(["values", "camera", "--index", str(filled.path)]) == 0
+    printed = capsys.readouterr().out
+    assert "Canon EOS 70D" in printed and "Nikon Z6" in printed
+
+
+def test_the_command_line_counts_a_list_under_the_criteria_given(filled, capsys):
+    """``lrms values`` is the same answer the window's "…" button shows."""
+    from lrcompanion.metasearch.main import main
+
+    assert main(["values", "camera", "--index", str(filled.path), "--is", "year=2020"]) == 0
+    printed = capsys.readouterr().out
+    assert "Nikon Z6" in printed
+    assert "Canon EOS 70D" not in printed
+
+
+def test_a_picked_value_narrows_a_search(filled, capsys):
+    from lrcompanion.metasearch.main import main
+
+    assert main(["find", "--index", str(filled.path), "--is", "camera=Nikon Z6"]) == 0
+    printed = capsys.readouterr().out
+    assert "B0001.CR2" in printed
+    assert "A0001.CR2" not in printed
+
+
+def test_the_same_field_twice_means_either_of_them(filled, capsys):
+    from lrcompanion.metasearch.main import main
+
+    assert (
+        main(
+            [
+                "find",
+                "--index",
+                str(filled.path),
+                "--is",
+                "camera=Nikon Z6",
+                "--is",
+                "camera=Canon EOS 70D",
+            ]
+        )
+        == 0
+    )
+    printed = capsys.readouterr().out
+    assert "B0001.CR2" in printed and "A0001.CR2" in printed
+
+
+def test_a_mistyped_field_is_a_usage_mistake_not_a_traceback(filled, capsys):
+    from lrcompanion.metasearch.main import main
+
+    assert main(["find", "--index", str(filled.path), "--is", "kamera=x"]) == 2
+    assert "camera" in capsys.readouterr().out
+
+
+def test_asking_for_values_without_a_field_names_them(filled, capsys):
+    from lrcompanion.metasearch.main import main
+
+    assert main(["values", "--index", str(filled.path)]) == 2
+    printed = capsys.readouterr().out
+    assert "folder_part" in printed and "aperture" in printed

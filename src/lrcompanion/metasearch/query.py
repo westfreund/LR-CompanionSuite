@@ -38,6 +38,32 @@ class Filter(NamedTuple):
     marks: tuple[str, ...] = ()  # every one of these curation labels must be present
     has_ai_masks: bool = False  # Select Sky/Subject, Denoise and the like
     has_masks: bool = False  # any local adjustment mask, AI-based or not
+
+    # -- chosen from a list of what the index holds, rather than typed
+    #
+    # The fields above match loosely -- ``camera`` is a "contains", because
+    # somebody typing it cannot know how Lightroom spelled the model. These
+    # match exactly, because their values were *picked* from the index's own
+    # answer (see ``facets.py``) and an exact match is then the honest one.
+    # Within one field the values are alternatives; between fields they all
+    # have to hold.
+    cameras: tuple[str, ...] = ()
+    lenses: tuple[str, ...] = ()
+    catalogs: tuple[str, ...] = ()  # by name, where ``catalog`` is a contains
+    volumes: tuple[str, ...] = ()  # drive labels
+    extensions: tuple[str, ...] = ()
+    formats: tuple[str, ...] = ()
+    folders: tuple[str, ...] = ()  # whole folder paths
+    folder_parts: tuple[str, ...] = ()  # one segment of a path, at any depth
+    name_parts: tuple[str, ...] = ()  # a run of letters in the file name
+    years: tuple[str, ...] = ()  # capture year, "2024"
+    months: tuple[str, ...] = ()  # capture month, "2024-07"
+    colors: tuple[str, ...] = ()  # Lightroom's colour label, "" for none
+    ratings: tuple[int, ...] = ()  # exactly these star counts, 0 included
+    iso_bands: tuple[str, ...] = ()  # "800-1600": at least 800, below 1600
+    focal_bands: tuple[str, ...] = ()
+    aperture_bands: tuple[str, ...] = ()
+
     limit: int = 0
 
     @property
@@ -63,6 +89,22 @@ class Filter(NamedTuple):
                 self.marks,
                 self.has_ai_masks,
                 self.has_masks,
+                self.cameras,
+                self.lenses,
+                self.catalogs,
+                self.volumes,
+                self.extensions,
+                self.formats,
+                self.folders,
+                self.folder_parts,
+                self.name_parts,
+                self.years,
+                self.months,
+                self.colors,
+                self.ratings,
+                self.iso_bands,
+                self.focal_bands,
+                self.aperture_bands,
             ]
         )
 
@@ -81,7 +123,88 @@ class Hit(NamedTuple):
     keywords: str
 
 
-def _where(criteria: Filter) -> tuple[str, list]:
+#: Every field of :class:`Filter` that holds several values rather than one.
+#: Derived from the defaults rather than listed by hand, because the list was
+#: written out twice before -- in ``curation.py`` and in the window's profiles
+#: -- and a field added to only one of them comes back from JSON as a list,
+#: which then fails an ``in`` test in a way nobody traces to its cause.
+TUPLE_FIELDS = tuple(
+    name for name, default in Filter._field_defaults.items() if isinstance(default, tuple)
+)
+
+
+def restore(data: dict) -> Filter:
+    """A filter read back from JSON, with its lists turned into tuples again.
+
+    JSON has no tuples. Anything that stores a filter -- a saved set in the
+    index, a profile beside it -- has to put them back, and doing it here means
+    doing it once.
+    """
+    known = {name: value for name, value in data.items() if name in Filter._fields}
+    for name in TUPLE_FIELDS:
+        if name in known:
+            known[name] = tuple(known[name] or ())
+    return Filter(**known)
+
+
+def _marks(values) -> str:
+    return ", ".join("?" for _ in values)
+
+
+def _literally(text: str) -> str:
+    """*text* as it should appear inside a ``like`` pattern.
+
+    ``_`` and ``%`` are wildcards, and folder names are full of underscores --
+    ``LR_Master`` unescaped also matches ``LRxMaster``. Every caller of this
+    pairs it with ``escape '\\'``.
+    """
+    for character in ("\\", "%", "_"):
+        text = text.replace(character, "\\" + character)
+    return text
+
+
+def _band(value: str) -> tuple[float, Optional[float]]:
+    """``"800-1600"`` as the half-open range it stands for; ``"25600-"`` is open.
+
+    Half-open rather than inclusive so that neighbouring bands cannot both
+    miss a value between them: an aperture of f/1.41 is not 1.4, and a band
+    table written in nominal f-numbers would drop it.
+    """
+    low, _, high = value.partition("-")
+    return float(low or 0), (float(high) if high.strip() else None)
+
+
+def _banded(column: str, chosen, clauses: list, params: list) -> None:
+    alternatives = []
+    for band in chosen:
+        low, high = _band(str(band))
+        if high is None:
+            alternatives.append("{c} >= ?".format(c=column))
+            params.append(low)
+        else:
+            alternatives.append("({c} >= ? and {c} < ?)".format(c=column))
+            params += [low, high]
+    if alternatives:
+        clauses.append("(" + " or ".join(alternatives) + ")")
+
+
+def _any_like(column: str, chosen, pattern: str, clauses: list, params: list) -> None:
+    alternatives = []
+    for value in chosen:
+        alternatives.append("{c} like ? escape '\\'".format(c=column))
+        params.append(pattern.format(v=_literally(str(value))))
+    if alternatives:
+        clauses.append("(" + " or ".join(alternatives) + ")")
+
+
+def conditions(criteria: Filter) -> tuple[str, list]:
+    """The ``where`` clause *criteria* stands for, and its parameters.
+
+    Public because the facet counts in :mod:`.facets` have to be taken under
+    exactly the same conditions as the search itself -- a list of values that
+    counted differently from the search it feeds would be worse than no list.
+    The three tables it names (``p``, ``c``, ``v``) every caller must join.
+    """
     clauses: list[str] = []
     params: list = []
 
@@ -150,7 +273,51 @@ def _where(criteria: Filter) -> tuple[str, list]:
     if criteria.has_masks:
         clauses.append("p.has_masks = 1")
 
+    # Values picked from a list: exact, and alternatives to one another.
+    for column, chosen in (
+        ("p.camera", criteria.cameras),
+        ("p.lens", criteria.lenses),
+        ("c.name", criteria.catalogs),
+        ("v.label", criteria.volumes),
+        ("p.file_format", criteria.formats),
+        ("p.folder", criteria.folders),
+    ):
+        if chosen:
+            clauses.append("{c} in ({m})".format(c=column, m=_marks(chosen)))
+            params += [str(value) for value in chosen]
+    if criteria.extensions:
+        clauses.append("lower(p.extension) in ({m})".format(m=_marks(criteria.extensions)))
+        params += [str(value).lower().lstrip(".") for value in criteria.extensions]
+    if criteria.colors:
+        clauses.append("coalesce(p.color_label, '') in ({m})".format(m=_marks(criteria.colors)))
+        params += [str(value) for value in criteria.colors]
+    if criteria.ratings:
+        clauses.append("coalesce(p.rating, 0) in ({m})".format(m=_marks(criteria.ratings)))
+        params += [int(value) for value in criteria.ratings]
+    if criteria.years:
+        clauses.append(
+            "substr(coalesce(p.capture_time, ''), 1, 4) in ({m})".format(m=_marks(criteria.years))
+        )
+        params += [str(value) for value in criteria.years]
+    if criteria.months:
+        clauses.append(
+            "substr(coalesce(p.capture_time, ''), 1, 7) in ({m})".format(m=_marks(criteria.months))
+        )
+        params += [str(value) for value in criteria.months]
+    # A path segment is a whole name between two separators, not a substring:
+    # asking for "RAW" must not also answer with "RAW-Archiv". Every folder in
+    # the index starts and ends with a separator, so the pattern is symmetric.
+    _any_like("p.folder", criteria.folder_parts, "%/{v}/%", clauses, params)
+    _any_like("p.base_name", criteria.name_parts, "%{v}%", clauses, params)
+    _banded("p.iso", criteria.iso_bands, clauses, params)
+    _banded("p.focal_length", criteria.focal_bands, clauses, params)
+    _banded("p.aperture", criteria.aperture_bands, clauses, params)
+
     return (" where " + " and ".join(clauses) if clauses else ""), params
+
+
+#: The old spelling, kept because this module used it everywhere.
+_where = conditions
 
 
 SELECT = """
@@ -229,7 +396,10 @@ def by_ids(index: Index, photo_ids: list[int]) -> list[Hit]:
 
 def count(index: Index, criteria: Filter) -> int:
     clause, params = _where(criteria)
-    sql = "select count(*) from photos p join catalogs c on c.id = p.catalog" + clause
+    sql = (
+        "select count(*) from photos p join catalogs c on c.id = p.catalog"
+        " join volumes v on v.identity = c.volume" + clause
+    )
     return int(index.db.execute(sql, params).fetchone()[0])
 
 

@@ -160,3 +160,59 @@ def test_language_toggle(scanned_index):
 
     app = MetaSearchTuiApp(index_path=str(scanned_index))
     assert asyncio.run(_drive(app, steps))
+
+
+# -- picked values in the terminal (O-37) ------------------------------------
+
+
+def test_a_picked_value_narrows_a_search(scanned_index):
+    """The terminal reaches the same criteria the window does, by one line."""
+
+    async def steps(app, pilot):
+        app.query_one("#kw-is", Input).value = "camera=Nikon Z6"
+        await pilot.pause()
+        app._search_pressed()
+        for _ in range(80):
+            await pilot.pause(0.05)
+            if app.current_hits:
+                break
+        assert [hit.file_name for hit in app.current_hits] == ["A0002.CR2"]
+        return True
+
+    app = MetaSearchTuiApp(index_path=str(scanned_index))
+    assert asyncio.run(_drive(app, steps))
+
+
+def test_a_line_that_cannot_be_read_stops_the_search(scanned_index):
+    """Quietly ignoring a criterion would answer a question nobody asked."""
+
+    async def steps(app, pilot):
+        app.query_one("#kw-is", Input).value = "kamera=Nikon"
+        await pilot.pause()
+        app._search_pressed()
+        await pilot.pause()
+        assert not app.current_hits
+        return True
+
+    app = MetaSearchTuiApp(index_path=str(scanned_index))
+    assert asyncio.run(_drive(app, steps))
+
+
+def test_the_value_screen_offers_what_the_index_holds(scanned_index):
+    from lrcompanion.metasearch.query import Filter
+    from lrcompanion.metasearch.tui.app import ValuesScreen
+
+    async def steps(app, pilot):
+        screen = ValuesScreen(str(scanned_index), Filter(), "", "en")
+        app.push_screen(screen)
+        await pilot.pause()
+        assert {value.value for value in screen.offered} == {"Urlaub"}
+        # ... and the same screen answers for every other field in turn.
+        screen.field = "camera"
+        screen._reload()
+        await pilot.pause()
+        assert {value.value for value in screen.offered} == {"Canon EOS 70D", "Nikon Z6"}
+        return True
+
+    app = MetaSearchTuiApp(index_path=str(scanned_index))
+    assert asyncio.run(_drive(app, steps))

@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional
 
 from ...config import config_dir
 from ...logging_setup import get_logger
-from ..query import Filter
+from ..query import Filter, restore
 
 log = get_logger("metasearch.gui.profiles")
 
@@ -67,17 +67,13 @@ class SearchProfile:
     @classmethod
     def from_dict(cls, name: str, data: Dict[str, Any]) -> SearchProfile:
         raw_filter = dict(data.get("filter") or {})
-        known = set(Filter._fields)
-        unknown = set(raw_filter) - known
+        unknown = set(raw_filter) - set(Filter._fields)
         if unknown:
             log.warning("Ignoring unknown filter field(s) in profile: %s", ", ".join(unknown))
-        criteria = Filter(**{k: v for k, v in raw_filter.items() if k in known})
-        # Every tuple field comes back from JSON as a list; put it back.
-        criteria = criteria._replace(
-            keywords=tuple(criteria.keywords),
-            any_keywords=tuple(criteria.any_keywords),
-            marks=tuple(criteria.marks),
-        )
+        # ``restore`` drops what it does not know and turns every JSON array
+        # back into a tuple -- a profile written by an older revision loads,
+        # and one written by a newer one loads as far as it can be understood.
+        criteria = restore(raw_filter)
         return cls(
             name=name,
             scan_roots=[str(r) for r in (data.get("scan_roots") or [])],

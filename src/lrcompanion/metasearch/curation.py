@@ -18,11 +18,8 @@ import json
 from datetime import datetime
 from typing import Iterable, NamedTuple
 
-from .query import Filter
+from .query import Filter, restore
 from .store import Index
-
-#: Fields of ``Filter`` that are stored as JSON arrays rather than scalars.
-_TUPLE_FIELDS = ("keywords", "any_keywords", "marks")
 
 
 class CurationError(Exception):
@@ -105,10 +102,7 @@ def _decode(name: str, text: str) -> Filter:
         data = json.loads(text)
     except json.JSONDecodeError as exc:  # pragma: no cover - the index wrote this itself
         raise CurationError("filter set {n!r} is corrupt".format(n=name)) from exc
-    for field_name in _TUPLE_FIELDS:
-        if field_name in data:
-            data[field_name] = tuple(data[field_name])
-    return Filter(**data)
+    return restore(data)
 
 
 def save_filter_set(

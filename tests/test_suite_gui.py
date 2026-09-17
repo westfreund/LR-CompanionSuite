@@ -14,7 +14,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtCore import QCoreApplication, Qt  # noqa: E402
+from PySide6.QtCore import QCoreApplication  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from lrcompanion.metasearch.gui.app import MetaSearchWindow  # noqa: E402
@@ -176,37 +176,95 @@ def test_clearing_puts_every_criterion_back(qt_app, index_with_a_library):
     window.close()
 
 
-# -- the two-column layout: a keyword picker and live suggestions -----------
+# -- the value lists behind every "…" button (O-37) --------------------------
 
 
-def test_the_keyword_picker_lists_what_the_index_has(qt_app, index_with_a_library):
+def test_a_value_list_offers_what_the_index_holds(qt_app, index_with_a_library):
     window = MetaSearchWindow(index_path=index_with_a_library)
-    assert pump(lambda: window.keyword_list.count() >= 1)
-    words = [
-        window.keyword_list.item(i).data(Qt.UserRole) for i in range(window.keyword_list.count())
-    ]
-    assert "Urlaub" in words
+    offered = {value.value: value.count for value in window._offer("keyword")}
+    assert offered == {"Urlaub": 1}
+    assert {value.value for value in window._offer("camera")} == {"Canon EOS 70D", "Nikon Z6"}
     window.close()
 
 
-def test_checking_a_keyword_and_inserting_fills_any_of_them(qt_app, index_with_a_library):
+def test_a_value_list_is_counted_under_the_other_criteria(qt_app, index_with_a_library):
+    """What the window asks for is what the search will do, not the whole index."""
     window = MetaSearchWindow(index_path=index_with_a_library)
-    assert pump(lambda: window.keyword_list.count() >= 1)
-    window.keyword_list.item(0).setCheckState(Qt.Checked)
-    window._insert_checked_keywords()
-    assert "Urlaub" in window.any_keywords_edit.text()
-    # Checked boxes are consumed, not left ticked for a second, different search.
-    assert window.keyword_list.item(0).checkState() == Qt.Unchecked
+    assert {v.value for v in window._offer("camera")} == {"Canon EOS 70D", "Nikon Z6"}
+    window.picked["keyword"] = ("Urlaub",)
+    window.any_keywords_edit.setText("Urlaub")
+    assert {v.value for v in window._offer("camera")} == {"Canon EOS 70D"}
     window.close()
 
 
-def test_the_keyword_filter_hides_what_does_not_match(qt_app, index_with_a_library):
+def test_picked_values_match_exactly_and_typed_text_does_not(qt_app, index_with_a_library):
+    """One box, two honest meanings -- and only ever one of them at a time.
+
+    A value taken from the list came out of the index, so it is matched whole.
+    Text somebody typed is a fragment, because a person cannot know how
+    Lightroom spelled the camera. Typing into a box drops what the list put
+    there, or a stale exact match would silently survive the retyping.
+    """
     window = MetaSearchWindow(index_path=index_with_a_library)
-    assert pump(lambda: window.keyword_list.count() >= 1)
-    window.keyword_filter_edit.setText("nothing-like-this-exists")
-    assert window.keyword_list.item(0).isHidden()
-    window.keyword_filter_edit.setText("")
-    assert not window.keyword_list.item(0).isHidden()
+    window.picked["camera"] = ("Canon EOS 70D",)
+    window.camera_edit.setText("Canon EOS 70D")
+    criteria = window.current_filter()
+    assert criteria.cameras == ("Canon EOS 70D",)
+    assert criteria.camera == ""
+
+    window.camera_edit.setText("Canon")
+    window.camera_edit.textEdited.emit("Canon")
+    criteria = window.current_filter()
+    assert criteria.cameras == ()
+    assert criteria.camera == "Canon"
+    window.close()
+
+
+def test_a_field_without_a_contains_reads_its_box_as_exact_values(qt_app, index_with_a_library):
+    """There is nothing to guess about a year, so typing one means that year."""
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.year_edit.setText("2019, 2020")
+    assert window.current_filter().years == ("2019", "2020")
+    window.close()
+
+
+def test_the_ranged_fields_are_carried_as_bands(qt_app, index_with_a_library):
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.bands["iso"] = ("800-1600",)
+    window._retranslate_bands()
+    assert window.current_filter().iso_bands == ("800-1600",)
+    assert "(1)" in window.band_buttons["iso"].text()
+    window.close()
+
+
+def test_clearing_forgets_the_picked_values_too(qt_app, index_with_a_library):
+    """A box emptied while the choice behind it survived would search for it."""
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.picked["camera"] = ("Canon EOS 70D",)
+    window.camera_edit.setText("Canon EOS 70D")
+    window.bands["iso"] = ("800-1600",)
+    window.clear_criteria()
+    assert window.picked == {}
+    assert window.current_filter().is_empty
+    window.close()
+
+
+def test_the_value_dialog_ticks_what_is_already_chosen(qt_app, index_with_a_library):
+    from lrcompanion.metasearch.gui.facets import FacetDialog
+
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    dialog = FacetDialog(window, "Keywords", window._offer("keyword"), ("Urlaub",))
+    assert dialog.chosen() == ["Urlaub"]
+    dialog.filter_edit.setText("nothing-like-this-exists")
+    assert all(dialog.list.item(i).isHidden() for i in range(dialog.list.count()))
+    # Narrowing the view must not untick what was chosen before it was typed.
+    assert dialog.chosen() == ["Urlaub"]
+    dialog.filter_edit.setText("")
+    dialog._set_all(False)
+    assert dialog.chosen() == []
+    dialog._set_all(True)
+    assert dialog.chosen() == ["Urlaub"]
+    dialog.close()
     window.close()
 
 

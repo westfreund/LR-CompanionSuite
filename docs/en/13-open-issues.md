@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r27.0.0 · Build date 2026-09-17**
+**Revision r28.0.0 · Build date 2026-09-17**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -564,6 +564,72 @@ published schema -- and reconstructing what a mask actually covers would mean
 guessing at exactly that. Recognising *that* a photograph was edited this way,
 and *what the mask is called*, needed none of that risk; recovering the mask
 itself still would, and stays out of scope.
+
+### O-37 · Choosing from what is there, instead of typing ✔ r28.0.0
+Raised on 17 September 2026, when the project was handed to a new assistant.
+The original requirement follows.
+
+> For the search fields I would like lists showing what is actually in the
+> selected libraries -- in the file names and the path information too --
+> ideally with the number of occurrences, and selectable through checkboxes.
+> The same for EXIF information and keywords in the Lightroom library, part of
+> which already exists.
+
+Delivered as `metasearch/facets.py` and a "…" button beside every criterion.
+Eighteen fields are offered: keyword, mark, camera, lens, library, drive,
+extension, format, whole folder, folder name, part of a file name, year,
+month, stars, colour label, ISO, focal length and aperture. The same lists
+reach the command line as `lrms values FIELD` and `--is FIELD=VALUE`, and the
+terminal interface as a Values screen.
+
+Three decisions worth keeping:
+
+**Counted live, and never against itself.** Each list is counted under every
+*other* criterion set, so it answers for the search being built. A field's own
+selection is excluded from its own count, because including it would answer
+"how many of the cameras you chose are the cameras you chose" and read every
+other camera as nothing -- leaving the chosen value impossible to compare with
+what it was chosen over. A chosen value is always shown even at nothing, or
+ticking it could make it vanish and nobody could untick it.
+
+**One box, two honest meanings.** A value picked from a list matches exactly,
+because it came out of the index. Text somebody typed is still a "contains",
+because a person cannot know how Lightroom spelled a camera. Typing into a box
+drops what a list put there, so the two never overlap -- `textEdited` says a
+person did it, where `textChanged` also fires when the window fills the box
+itself.
+
+**Verified against the real index before the interface existed.** 40,104
+photographs, 9 libraries: the slowest list (the parts of a file name, which are
+worked out rather than grouped) takes 55 ms, every other one under 15. The
+list of ISO bands showed steps holding nothing, which is exactly the promise
+the numbers are supposed to make -- they are dropped now.
+
+### O-38 · What only a fresh read of the catalog can answer
+Raised with O-37 and deliberately held back to **one** rebuild of the index
+rather than two. All three were confirmed to exist in a real catalog
+(Masterkatalog, 51,496 photographs, read from a backup copy read-only) before
+being promised:
+
+- **Flags.** `Adobe_images.pick`: −1 rejected, 0 unflagged, 1 picked. In that
+  library 33,182 photographs are rejected — which makes "hide the rejects" the
+  single most effective way to shrink a search there.
+- **Edited or not.** Not `hasDevelopAdjustments`, which is `NULL` for all
+  51,496 rows and would have been the obvious wrong choice: it is
+  `Adobe_imageDevelopSettings.hasDevelopAdjustmentsEx`, 1 for edited (36,140)
+  and −1 for not (15,356). Cross-checked rather than assumed — every
+  photograph carrying a mask, retouching or a crop sits on the `1` side.
+- **The keyword hierarchy.** `AgLibraryKeyword.parent`/`genealogy`. Worth
+  knowing before building it: in that library the hierarchy is *flat* — 576 of
+  577 keywords hang directly under the single root, none deeper. A tree would
+  look exactly like today's list until keywords start being nested.
+
+Both new columns must be added to the index **without** forcing a rebuild:
+an index built while the drives were attached is the whole point of the tool,
+and discarding it over two columns would be the wrong trade. Each catalog
+should instead record which level of detail it was read at, so the interface
+can say "this library was read before flags were known" rather than quietly
+counting every photograph as unflagged.
 
 ## Ideas, not commitments
 

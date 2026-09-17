@@ -1,6 +1,6 @@
 # Versionierung
 
-**Revision r27.0.0 · Build-Datum 2026-09-17**
+**Revision r28.0.0 · Build-Datum 2026-09-17**
 
 ## Das Schema
 

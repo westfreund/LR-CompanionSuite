@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r27.0.0 · Build date 2026-09-17**
+**Revision r28.0.0 · Build date 2026-09-17**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -125,6 +125,53 @@ no need to print its ids with `group-show` and retype them.
 
 `lrms keywords` lists every keyword with its count, `--cameras` every
 camera.
+
+## `lrms values` — choosing instead of typing
+
+Every criterion above can be filled from what the libraries actually hold,
+rather than typed and hoped for. `lrms values FIELD` prints the values, with
+how many photographs carry each:
+
+```bash
+lrms values camera                       # every camera, commonest first
+lrms values folder_part --like 2024      # folder names containing "2024"
+lrms values year --is camera=X100VI      # the years *that* camera shot in
+```
+
+The fields are: `keyword`, `mark`, `camera`, `lens`, `catalog`, `volume`,
+`extension`, `format`, `folder`, `folder_part`, `name_part`, `year`, `month`,
+`rating`, `color`, `iso`, `focal_length`, `aperture`. `lrms values` with no
+field names them.
+
+Two of them are worked out rather than looked up:
+
+- **`folder_part`** is one name between two separators, at any depth. A
+  photograph in `/Volumes/LR/2024/Weddings/RAW/` is counted for `2024`, for
+  `Weddings` and for `RAW`, so asking for `RAW` finds everything below any
+  folder of that name — and not `RAW-Archiv`, which is a different name.
+- **`name_part`** is a run of letters in the file name, two or more. `DSC_4711`
+  offers `DSC`; the digits are what make each name unique and are the one thing
+  nobody wants to pick from a list.
+
+`iso`, `focal_length` and `aperture` come as steps rather than single values —
+ISO in doubling stops, focal length by way of seeing, aperture by whole stop.
+
+**Searching by what was picked** uses `--is FIELD=VALUE`, repeatable:
+
+```bash
+lrms find --is camera=X100VI --is year=2026        # this camera, that year
+lrms find --is year=2025 --is year=2026            # either year
+lrms find --is folder_part=Weddings --is rating=5
+```
+
+The same field twice means **either** of them; two different fields mean
+**both**. A picked value matches exactly, where `--camera` matches a fragment:
+the value came out of the index, so there is nothing left to guess.
+
+**Counted under what is already set.** `lrms values year --is camera=X100VI`
+answers for that camera alone. A field never counts against itself — asking for
+cameras while a camera is picked still lists them all, or the one picked could
+not be compared with what it was picked over.
 
 ## Curating: marks, saved filter sets, free groups
 
@@ -323,6 +370,17 @@ catalogs, saying which are attached), **Duplicates** and **Export**. The log
 sits below the tabs because that is where errors appear — and an error behind a
 tab is an error nobody sees. The same lesson the folder window learned in r18.
 
+Beside every criterion is a **"…" button**: it opens what the index holds for
+that field — a line to narrow the list, every value with how many photographs
+carry it, a box beside each one. The counts are taken under the other criteria
+already set, so the list answers for the search being built rather than for the
+index as a whole.
+
+A value picked from a list is matched exactly; text typed by hand into camera,
+lens or library is still a "contains", because nobody can know how Lightroom
+spelled a camera. Typing into a box drops what a list put there, so a search
+never carries both meanings at once.
+
 Long jobs run on worker threads, so the window stays usable while 47 libraries
 are read in.
 
@@ -338,6 +396,10 @@ search currently on screen -- mark it, save it under a name, add it to a
 group, or export it, without retyping the criteria a second time. Scanning
 and exporting run on a worker thread, as everywhere else long jobs happen in
 this suite.
+
+The **Picked values** field takes the same entries as `--is` on the command
+line (`camera=X100VI, year=2026`), and the **Values…** button opens a screen
+offering every field's values with their counts, to tick off.
 
 ## Limits
 

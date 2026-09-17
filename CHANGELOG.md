@@ -16,6 +16,72 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [28.0.0] — 2026-09-17 — "Abgehakt"
+
+Andreas, on taking the project over to a new assistant: the search fields
+still wanted typing and hoping. Where a field is filled from what the
+libraries hold, that list should be on offer — with how often each value
+occurs, and boxes to tick.
+
+r26.0.0 did that for keywords alone, counted over the whole index. This does
+it for every field, counted under the criteria already set: choose a camera
+and the year list says how many photographs that camera took in each year.
+A value with a number beside it is a promise that it leads somewhere.
+
+Nothing new is read out of Lightroom for this, so **no library has to be read
+in again.** Flags (picked / rejected), the edited-or-not state and the keyword
+hierarchy do need a fresh read and are r29.0.0.
+
+### Added
+
+- **A value list behind every field.** A "…" button next to each criterion
+  opens what the index holds for it: a line to narrow the list, every value
+  with its count, a box beside each one. Offered for keywords, marks, camera,
+  lens, library, drive, extension, format, whole folder, folder name, part of
+  a file name, year, month, stars, colour label, and — as the steps a
+  photographer thinks in — ISO, focal length and aperture.
+- **Counted live.** Each list is counted under every *other* criterion
+  currently set, so it answers for the search being built rather than for the
+  index as a whole. A field never counts against itself: choosing one camera
+  does not reduce the camera list to that camera, which would make it
+  impossible to see what was chosen over what.
+- **Folder names and file-name parts as criteria.** Every segment of a path is
+  offered on its own ("2024", "Hochzeiten", "RAW"), matched as a whole
+  segment, so asking for `RAW` does not also answer with `RAW-Archiv`. A file
+  name offers its letters, not its numbers: `DSC_4711` is offered as `DSC`.
+- **`lrms values FIELD`** prints the same list on the command line, under the
+  same criteria, and **`--is FIELD=VALUE`** (repeatable) searches by picked
+  values. The same field twice means either of them; two fields mean both.
+- **The terminal interface** gets the picked-values line and a "Values…"
+  screen that offers every field's values with their counts.
+
+### Changed
+
+- **Picked values match exactly, typed text still means "contains".** One box
+  carries both: a value that came out of the index is matched whole, text
+  somebody typed is a fragment — because a person cannot know how Lightroom
+  spelled a camera. Typing into a box drops what a list put there, so the two
+  meanings never overlap.
+- **The standing keyword panel is gone**, replaced by the "…" button beside
+  the keyword field. It counted over the whole index, where the button counts
+  under the current criteria, and two keyword lists disagreeing about the same
+  number would be worse than one.
+- **`--min-iso`, `--max-iso` and the typed ISO/focal ranges are unchanged** and
+  still combine with the picked bands, the same way every other criterion in
+  the form combines.
+
+### Fixed
+
+- **Which filter fields survive being stored** is now derived from the filter
+  itself rather than written out by hand in two places. A field added to only
+  one of them came back from JSON as a list and then failed an `in` test, in a
+  way nobody traces back to its cause.
+- **An underscore in a folder name is a character again.** SQLite's `like`
+  reads `_` as "any character", so a search for `LR_Master` would also have
+  matched `LRxMaster`.
+
+---
+
 ## [27.0.0] — 2026-09-17 — "Vorgemerkt"
 
 Two things Andreas asked for after using the new search tab: the tab order
