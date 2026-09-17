@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r25.1.0 · Build date 2026-09-17**
+**Revision r25.1.1 · Build date 2026-09-17**
 
 This document preserves the request that created LR-FolderCraft, a generic
 prompt for regenerating a comparable tool from scratch, and the context needed

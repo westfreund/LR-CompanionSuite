@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r25.1.0 · Build-Datum 2026-09-17**
+**Revision r25.1.1 · Build-Datum 2026-09-17**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -114,6 +114,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r24.0.1** | 16.09. |  | Die Überprüfung von r22.0.0 an einer echten, älteren Bibliothek statt an den synthetischen Katalogen der Testsuite fand genau das, wofür Prüfen gut ist: `hasAIMasks`/`hasMasks` gibt es nicht in jedem Katalog, und sie ungefragt anzusprechen hatte das ganze Lesen scheitern lassen. Der Scan prüft jetzt vorher nach. |
 | **r25.0.0** | 17.09. | Neuverknüpft | O-34: **LR-LinkRepair**, das dritte Werkzeug der Suite — vorgeschlagen an dem Tag, an dem die echte, 47 Kataloge umfassende Sammlung erstmals ein Laufwerk zeigte, das zugleich Backup-Ziel war. Ein Kandidat wird nur vorgeschlagen, wenn Fotos, die der Katalog nennt, nachweislich dort liegen — derselbe Beweis, den `metasearch.relink` bereits für exportierte Kopien nutzte —, und ein als Backup markiertes Laufwerk wird gar nicht erst angefasst. Das Anwenden biegt zum ersten Mal in der Suite einen *lebenden* Katalog um: gesicherte Kopie, dann Journal, dann eine einzelne Spaltenänderung, zuletzt committet — und der Lauf lässt sich rückgängig machen. Eigener Befehl (`lrlink`), eigene Kachel samt Markierung im Startbildschirm, eigenes Fenster. |
 | **r25.1.0** | 17.09. |  | Andreas öffnete das neue Fenster und konnte nicht erkennen, was es von ihm wollte: eine Zahl „Geprüfte Fotos", die weder Beweis noch Fehlschlag erkennen ließ, und keine Erklärung des Ablaufs, bevor ein Plan existierte. Das Fenster führt jetzt vorab durch die vier Schritte, und die Zahl liest sich als „N Foto(s) übereinstimmend" oder „keins in der Nähe gefunden" statt einer nackten Zahl, die bei Beweis etwas anderes bedeutete als ohne. |
+| **r25.1.1** | 17.09. |  | Jedes Fenster außer dem von LR-FolderCraft zeigte im macOS-Dock die generische Python-Rakete: `setWindowIcon` war nur auf dem Fenster gesetzt, das Dock liest aber das Icon der Anwendung. `lrcs`, `lrms gui` und `lrlink gui` setzen es jetzt ebenfalls. |
 
 ---
 

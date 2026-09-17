@@ -254,9 +254,7 @@ def _undo(args, language: str) -> int:
 
 def _gui(args, language: str) -> int:
     try:
-        from PySide6.QtWidgets import QApplication
-
-        from .gui.app import LinkRepairWindow
+        from .gui.app import run
     except ImportError as exc:
         print(
             _(
@@ -267,12 +265,7 @@ def _gui(args, language: str) -> int:
             ).format(e=exc)
         )
         return ERROR
-    application = QApplication.instance() or QApplication([])
-    window = LinkRepairWindow(language=language, index_path=args.index or "")
-    window.show()
-    if QApplication.instance() is application:
-        application.exec()
-    return OK
+    return run(language=language, index_path=args.index or "")
 
 
 HANDLERS = {

@@ -346,6 +346,9 @@ def run(argv=None, language: str = "en", index_path: str = "") -> int:
     arguments = list(argv if argv is not None else sys.argv)
     application = QApplication.instance() or QApplication(arguments)
     window = LinkRepairWindow(language=language, index_path=index_path)
+    # Set on the application, not only the window: that is what the macOS Dock
+    # and the Windows task bar read.
+    application.setWindowIcon(window.windowIcon())
     window.show()
     if QGuiApplication.instance() is application:
         return application.exec()

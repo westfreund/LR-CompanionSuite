@@ -430,3 +430,19 @@ def test_the_plan_table_spells_out_the_proof_instead_of_a_bare_number(builder, t
     finally:
         window.close()
     del application
+
+
+def test_running_the_window_sets_the_application_icon(monkeypatch):
+    """setWindowIcon on the window is not what the Dock or task bar reads."""
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6.QtWidgets")
+    from PySide6.QtWidgets import QApplication
+
+    from lrcompanion.linkrepair.gui import app as linkrepair_app
+
+    application = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(application, "exec", lambda: 0)
+    linkrepair_app.run([])
+    icon = application.windowIcon()
+    assert not icon.isNull()
+    assert {size.width() for size in icon.availableSizes()} >= {16, 256}

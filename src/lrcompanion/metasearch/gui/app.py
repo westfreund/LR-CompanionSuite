@@ -769,6 +769,9 @@ def run(argv: Optional[list] = None) -> int:
     application = QApplication.instance() or QApplication(list(argv or sys.argv))
     language = "de" if "--lang=de" in (argv or sys.argv) else "en"
     window = MetaSearchWindow(language=language)
+    # Set on the application, not only the window: that is what the macOS Dock
+    # and the Windows task bar read.
+    application.setWindowIcon(window.windowIcon())
     window.show()
     if QGuiApplication.instance() is application:
         return application.exec()

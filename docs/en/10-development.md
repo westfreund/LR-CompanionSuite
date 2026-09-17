@@ -1,6 +1,6 @@
 # Development and continuation
 
-**Revision r25.1.0 · Build date 2026-09-17**
+**Revision r25.1.1 · Build date 2026-09-17**
 
 This document exists so that work can be picked up later — by you, by someone
 else, or by an AI assistant — without reconstructing context from the code.

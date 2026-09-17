@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r25.1.0 · Build-Datum 2026-09-17**
+**Revision r25.1.1 · Build-Datum 2026-09-17**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie

@@ -64,6 +64,27 @@ def test_the_launcher_offers_every_tool(qt_app):
     window.close()
 
 
+def test_running_the_launcher_sets_the_application_icon(qt_app, monkeypatch):
+    """setWindowIcon on the window is not what the Dock or task bar reads."""
+    from lrcompanion.suite import launcher as launcher_module
+
+    monkeypatch.setattr(qt_app, "exec", lambda: 0)
+    launcher_module.run([])
+    icon = qt_app.windowIcon()
+    assert not icon.isNull()
+    assert {size.width() for size in icon.availableSizes()} >= {16, 256}
+
+
+def test_running_the_search_window_sets_the_application_icon(qt_app, monkeypatch):
+    from lrcompanion.metasearch.gui import app as search_app
+
+    monkeypatch.setattr(qt_app, "exec", lambda: 0)
+    search_app.run(["lrms"])
+    icon = qt_app.windowIcon()
+    assert not icon.isNull()
+    assert {size.width() for size in icon.availableSizes()} >= {16, 256}
+
+
 def test_a_tile_opens_its_own_tool(qt_app):
     """Each tile must open the tool it names.
 

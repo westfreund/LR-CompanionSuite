@@ -16,6 +16,19 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [25.1.1] — 2026-09-17
+
+### Fixed
+
+- **Every window showed the generic Python rocket in the macOS Dock**, not the
+  suite's own mark. `setWindowIcon` had only ever been called on the window
+  itself; on macOS the Dock (and the Windows task bar) read the
+  *application's* icon instead, which nobody had set except for `lrfc gui`.
+  `lrcs`, `lrms gui` and `lrlink gui` now set it too, and `lrlink gui` no
+  longer duplicates the window's own construction to do it.
+
+---
+
 ## [25.1.0] — 2026-09-17
 
 ### Changed
