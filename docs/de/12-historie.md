@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r26.0.0 · Build-Datum 2026-09-17**
+**Revision r27.0.0 · Build-Datum 2026-09-17**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -116,6 +116,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r25.1.0** | 17.09. |  | Andreas öffnete das neue Fenster und konnte nicht erkennen, was es von ihm wollte: eine Zahl „Geprüfte Fotos", die weder Beweis noch Fehlschlag erkennen ließ, und keine Erklärung des Ablaufs, bevor ein Plan existierte. Das Fenster führt jetzt vorab durch die vier Schritte, und die Zahl liest sich als „N Foto(s) übereinstimmend" oder „keins in der Nähe gefunden" statt einer nackten Zahl, die bei Beweis etwas anderes bedeutete als ohne. |
 | **r25.1.1** | 17.09. |  | Jedes Fenster außer dem von LR-FolderCraft zeigte im macOS-Dock die generische Python-Rakete: `setWindowIcon` war nur auf dem Fenster gesetzt, das Dock liest aber das Icon der Anwendung. `lrcs`, `lrms gui` und `lrlink gui` setzen es jetzt ebenfalls. |
 | **r26.0.0** | 17.09. | Facettenreich | Andreas' eigener Bericht beim Benutzen des Such-Reiters: ein langes einspaltiges Formular, ein Stichwortfeld, das Tippen und Hoffen verlangte, und zwei schlicht fehlende Felder (ISO, Brennweite). Jetzt zwei Spalten plus ein Stichwort-Bedienfeld, das jedes im Index vorhandene Stichwort mit Anzahl auflistet, Kamera-/Objektiv-/Bibliotheksfelder, die beim Tippen echte Werte vorschlagen, ISO und Brennweite als Bereiche, und „Nur Originale / Kopien einschließen / nur Kopien“ anstelle einer Checkbox, die die dritte Antwort nicht kannte. |
+| **r27.0.0** | 17.09. | Vorgemerkt | Zwei weitere Punkte aus der Benutzung des Fensters: Die Reiter hießen Suche, Bibliotheken, ... was nicht die Reihenfolge der eigentlichen Arbeit ist, und es gab keine Möglichkeit, eine Arbeitsweise — welche Ordner, welche Kriterien, welcher Export — unter einem Namen zu sichern. Einstellungen ist jetzt der erste Reiter, vor allem anderen ladbar, mit benannten Profilen, die gemerkte Bibliotheksordner, die vollständigen Suchkriterien und das Exportziel bündeln. Die übrigen Reiter heißen jetzt Bibliotheken, Suche, Dubletten, Export — erst einlesen, dann durchsuchen. |
 
 ---
 

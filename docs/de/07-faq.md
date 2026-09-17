@@ -1,6 +1,6 @@
 # FAQ
 
-**Revision r26.0.0 · Build-Datum 2026-09-17**
+**Revision r27.0.0 · Build-Datum 2026-09-17**
 
 ## Sicherheit und Daten
 

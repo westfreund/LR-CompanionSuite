@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r26.0.0 · Build date 2026-09-17**
+**Revision r27.0.0 · Build date 2026-09-17**
 
 ## Guiding rule
 
@@ -93,7 +93,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           744 tests, synthetic catalog fixture
+├── tests/                           752 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```
@@ -231,6 +231,14 @@ read-only and writes only into a file of its own -- and, on export, into a
 *copy* it made first. A test checks that `cli.py`, `planner.py`, `executor.py`
 and `folders.py` do not so much as import this package: a fault here cannot
 reach the part that moves photographs.
+
+`gui/profiles.py` is the window's own addition, not the index's: a named
+bundle of which folders to scan, the search criteria and the export settings,
+saved as one small JSON file per profile beside the index rather than as a
+row inside it -- the index is one file everybody's scans land in, a profile
+is personal to whoever saved it. The window's own tabs follow the order that
+bundle implies: settings (loadable before anything else), then libraries,
+then search, then duplicates, then export.
 
 See [15-index.md](15-index.md).
 

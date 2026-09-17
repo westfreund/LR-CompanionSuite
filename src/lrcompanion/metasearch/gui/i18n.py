@@ -17,10 +17,18 @@ TEXT = {
         "Über alle Lightroom-Classic-Bibliotheken suchen — auch über die, deren "
         "Laufwerk gerade im Schrank liegt.",
     ),
-    "tab_search": ("1 · Search", "1 · Suche"),
+    "tab_settings": ("1 · Settings", "1 · Einstellungen"),
     "tab_libraries": ("2 · Libraries", "2 · Bibliotheken"),
-    "tab_duplicates": ("3 · Duplicates", "3 · Dubletten"),
-    "tab_export": ("4 · Export", "4 · Export"),
+    "tab_search": ("3 · Search", "3 · Suche"),
+    "tab_duplicates": ("4 · Duplicates", "4 · Dubletten"),
+    "tab_export": ("5 · Export", "5 · Export"),
+    "tab_settings_hint": (
+        "Load a saved bundle of libraries, search criteria and export settings "
+        "before anything else — or save the current ones under a name.",
+        "Ein gespeichertes Bündel aus Bibliotheken, Suchkriterien und "
+        "Exporteinstellungen laden, bevor irgendetwas anderes geschieht — oder "
+        "die aktuellen unter einem Namen sichern.",
+    ),
     "tab_search_hint": (
         "What to look for, across every library in the index.",
         "Wonach gesucht wird, über alle Bibliotheken im Index.",
@@ -36,6 +44,37 @@ TEXT = {
     "tab_export_hint": (
         "Turn the current search into catalogs Lightroom can merge.",
         "Aus der aktuellen Suche Kataloge machen, die Lightroom zusammenführen kann.",
+    ),
+    # -- settings: profiles and remembered library roots
+    "settings_intro": (
+        "A profile bundles which folders to scan, what to search for, and "
+        "where an export goes — save the current ones under a name, or load "
+        "one here first, before anything else.",
+        "Ein Profil bündelt, welche Ordner eingelesen werden, wonach gesucht "
+        "wird und wohin ein Export geht — die aktuellen unter einem Namen "
+        "sichern, oder hier zuerst eines laden, bevor irgendetwas anderes "
+        "geschieht.",
+    ),
+    "profile_label": ("Profile", "Profil"),
+    "profile_load": ("Load", "Laden"),
+    "profile_save": ("Save as…", "Speichern unter…"),
+    "profile_delete": ("Delete", "Löschen"),
+    "profile_name_prompt": ("Name for this profile:", "Name für dieses Profil:"),
+    "profile_saved": ("Saved profile “{n}”.", "Profil „{n}“ gespeichert."),
+    "profile_loaded": ("Loaded profile “{n}”.", "Profil „{n}“ geladen."),
+    "profile_deleted": ("Deleted profile “{n}”.", "Profil „{n}“ gelöscht."),
+    "profile_delete_confirm": (
+        "Delete profile “{n}”? This cannot be undone.",
+        "Profil „{n}“ löschen? Das lässt sich nicht rückgängig machen.",
+    ),
+    "no_profile_selected": ("Choose a profile first.", "Bitte zuerst ein Profil wählen."),
+    "roots_group": ("Library folders in this profile", "Bibliotheksordner in diesem Profil"),
+    "add_root": ("Add folder…", "Ordner hinzufügen…"),
+    "remove_root": ("Remove selected", "Ausgewählte entfernen"),
+    "scan_all_roots": ("Scan all of these now", "Alle jetzt einlesen"),
+    "no_roots_yet": (
+        "No folders remembered yet — add one, or read a library in on the Libraries tab.",
+        "Noch keine Ordner gemerkt — einen hinzufügen oder im Reiter „Bibliotheken“ einlesen.",
     ),
     # -- criteria
     "criteria": ("What to look for", "Wonach gesucht wird"),

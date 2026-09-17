@@ -9,7 +9,7 @@
 
 **Three tools that sit beside Adobe Lightroom Classic rather than replacing it.**
 
-[![Revision](https://img.shields.io/badge/revision-r26.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r27.0.0-blue)](CHANGELOG.md)
 [![Build date](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20GPL--3.0--or--later-green)](LICENSE)
@@ -203,6 +203,9 @@ because Lightroom already harvested the EXIF at import.
   lens and library fields suggest real values from the index as you type, and
   every keyword the index has is listed with its count, ready to check and
   add to the search.
+- **Named profiles** bundle which folders to scan, the search criteria and
+  the export target under a name — load one on the Settings tab, the first
+  tab there is, before doing anything else.
 
 [**Full documentation →**](docs/en/15-index.md)
 

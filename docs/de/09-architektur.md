@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r26.0.0 · Build-Datum 2026-09-17**
+**Revision r27.0.0 · Build-Datum 2026-09-17**
 
 ## Leitregel
 
@@ -95,7 +95,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           744 Tests, synthetischer Katalog als Fixture
+├── tests/                           752 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```
@@ -240,6 +240,14 @@ lesend und schreibt ausschließlich in seine eigene Datei — und beim Export in
 eine *Kopie*, die er zuvor selbst angelegt hat. Ein Test prüft, dass `cli.py`,
 `planner.py`, `executor.py` und `folders.py` dieses Paket nicht einmal
 importieren: Ein Fehler hier kann den Teil, der Fotos bewegt, nicht erreichen.
+
+`gui/profiles.py` gehört dem Fenster, nicht dem Index: ein benanntes Bündel
+aus einzulesenden Ordnern, Suchkriterien und Exporteinstellungen, gespeichert
+als eine kleine JSON-Datei je Profil neben dem Index statt als Zeile darin —
+der Index ist eine gemeinsame Datei, in der die Scans aller landen, ein
+Profil gehört dem, der es gespeichert hat. Die Reiter des Fensters folgen der
+Reihenfolge, die dieses Bündel vorgibt: Einstellungen (vor allem anderen
+ladbar), dann Bibliotheken, dann Suche, dann Dubletten, dann Export.
 
 Siehe [15-bibliotheksindex.md](15-bibliotheksindex.md).
 

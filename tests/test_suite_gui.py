@@ -120,6 +120,15 @@ def test_every_tool_has_a_description_in_both_languages():
 # -- the search window -------------------------------------------------------
 
 
+def test_the_tabs_follow_the_workflow_not_the_alphabet(qt_app):
+    """Settings first (loadable before anything else), then libraries, then
+    search -- read the library before searching it, not the other way round."""
+    window = MetaSearchWindow()
+    keys = [key for key, _hint, _page in window.tab_pages]
+    assert keys == ["tab_settings", "tab_libraries", "tab_search", "tab_duplicates", "tab_export"]
+    window.close()
+
+
 def test_the_search_window_lists_what_the_index_holds(qt_app, index_with_a_library):
     window = MetaSearchWindow(index_path=index_with_a_library)
     assert pump(lambda: window.library_table.rowCount() == 1)
@@ -234,6 +243,81 @@ def test_iso_and_focal_length_fields_reach_the_filter(qt_app, index_with_a_libra
     assert criteria.max_focal_length == 85.0
     window.clear_criteria()
     assert window.current_filter().is_empty
+    window.close()
+
+
+# -- settings: profiles and remembered library roots -------------------------
+
+
+def test_adding_and_removing_scan_roots(qt_app, index_with_a_library):
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window._remember_root("/Volumes/A")
+    window._remember_root("/Volumes/B")
+    window._remember_root("/Volumes/A")  # a duplicate is not added twice
+    assert window.scan_roots == ["/Volumes/A", "/Volumes/B"]
+    assert window.roots_list.count() == 2
+
+    window.roots_list.item(0).setSelected(True)
+    window.remove_selected_roots()
+    assert window.scan_roots == ["/Volumes/B"]
+    assert window.roots_list.count() == 1
+    window.close()
+
+
+def test_saving_and_loading_a_profile_round_trips_through_the_window(
+    qt_app, index_with_a_library, monkeypatch
+):
+    from lrcompanion.metasearch.gui import app as gui_app
+
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window._remember_root("/Volumes/Photos")
+    window.camera_edit.setText("Nikon")
+    window.iso_min_edit.setText("400")
+    window.export_edit.setText("/Users/andy/Desktop/out")
+    window.with_data_check.setChecked(False)
+    window.copies_combo.setCurrentIndex(2)
+
+    monkeypatch.setattr(
+        gui_app.QInputDialog, "getText", staticmethod(lambda *a, **k: ("My profile", True))
+    )
+    window.save_profile()
+    assert "My profile" in [
+        window.profile_combo.itemText(i) for i in range(window.profile_combo.count())
+    ]
+
+    # Reset every field a profile touches, to prove loading restores them.
+    window.clear_criteria()
+    window.export_edit.clear()
+    window.scan_roots = []
+    window._refresh_roots_list()
+
+    window.profile_combo.setCurrentText("My profile")
+    window.load_profile()
+
+    assert window.scan_roots == ["/Volumes/Photos"]
+    assert window.camera_edit.text() == "Nikon"
+    assert window.current_filter().min_iso == 400
+    assert window.export_edit.text() == "/Users/andy/Desktop/out"
+    assert window.with_data_check.isChecked() is False
+    assert window.copies_combo.currentIndex() == 2
+    window.close()
+
+
+def test_deleting_a_profile_removes_it_from_the_list(qt_app, index_with_a_library, monkeypatch):
+    from lrcompanion.metasearch.gui import app as gui_app
+    from lrcompanion.metasearch.gui.profiles import SearchProfile, save_profile
+
+    save_profile(SearchProfile(name="Temp"))
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.profile_combo.setCurrentText("Temp")
+
+    monkeypatch.setattr(
+        gui_app.QMessageBox, "question", staticmethod(lambda *a, **k: gui_app.QMessageBox.Yes)
+    )
+    window.delete_profile()
+    assert "Temp" not in [
+        window.profile_combo.itemText(i) for i in range(window.profile_combo.count())
+    ]
     window.close()
 
 

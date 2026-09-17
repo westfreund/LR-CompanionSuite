@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r26.0.0 · Build date 2026-09-17**
+**Revision r27.0.0 · Build date 2026-09-17**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -112,6 +112,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r25.1.0** | 17 Sep |  | Andreas opened the new window and could not tell what it wanted from him: a "Photos checked" count that said nothing about proof or failure, and no explanation of the workflow before a plan existed. The window now walks through the four steps up front, and the count reads "N photo(s) matched" or "none found nearby" rather than a bare number that meant one thing when proven and something else entirely when not. |
 | **r25.1.1** | 17 Sep |  | Every window but LR-FolderCraft's showed the generic Python rocket in the macOS Dock: `setWindowIcon` had only ever been set on the window, and the Dock reads the application's icon instead. `lrcs`, `lrms gui` and `lrlink gui` now set it too. |
 | **r26.0.0** | 17 Sep | Facettenreich | Andreas's own report using the search tab: a long one-column form, a keyword field that took typing and hoping, and two fields (ISO, focal length) simply missing. Now two columns plus a keyword panel listing every tag the index actually has with its count, camera/lens/library fields that suggest real values as you type, ISO and focal length as ranges, and "originals / include copies / copies only" in place of a checkbox that could not say the third of those. |
+| **r27.0.0** | 17 Sep | Vorgemerkt | Two more things from using the window: the tabs read Search, Libraries, ... which is not the order the work happens in, and there was no way to save a way of working -- which folders, which criteria, which export -- under a name. Settings is now the first tab, loadable before anything else, holding named profiles that bundle remembered library folders, the full search criteria and the export target. The rest of the tabs now read Libraries, Search, Duplicates, Export -- read a library in before searching it. |
 
 ---
 

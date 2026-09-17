@@ -1,6 +1,6 @@
 # Versioning
 
-**Revision r26.0.0 · Build date 2026-09-17**
+**Revision r27.0.0 · Build date 2026-09-17**
 
 ## The scheme
 

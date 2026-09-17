@@ -16,6 +16,33 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [27.0.0] — 2026-09-17 — "Vorgemerkt"
+
+Two things Andreas asked for after using the new search tab: the tab order
+did not match the order the work actually happens in, and there was no way
+to save a way of working -- which folders, which criteria, which export --
+under a name and load it again.
+
+### Added
+
+- **Named profiles.** A profile bundles which folders to scan, the full
+  search criteria and the export target/options under a name, saved to its
+  own small file. The Settings tab -- now the very first tab, loadable
+  before anything else -- holds the picker: load, save as, delete.
+- **Remembered library folders.** Reading a library in on the Libraries tab
+  now also remembers the folder; the Settings tab lists every one remembered
+  so far, can add or remove folders without scanning them yet, and "Scan all
+  of these now" reads every one of them in one go.
+
+### Changed
+
+- **Tab order now follows the workflow**: Settings, Libraries, Search,
+  Duplicates, Export -- read a library in before searching it, not the
+  other way round. Settings comes first of all, since loading a profile is
+  meant to happen before anything else.
+
+---
+
 ## [26.0.0] — 2026-09-17 — "Facettenreich"
 
 Andreas's own report after using the search tab: the form was long, the

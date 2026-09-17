@@ -9,7 +9,7 @@
 
 **Zwei Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r26.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r27.0.0-blue)](CHANGELOG.md)
 [![Build-Datum](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
@@ -212,6 +212,9 @@ Stichwörter, eingelesen in 26 Sekunden** — ohne eine einzige Bilddatei zu
   kombiniert — Kamera-, Objektiv- und Bibliotheksfeld schlagen beim Tippen
   echte Werte aus dem Index vor, und jedes vorhandene Stichwort erscheint mit
   seiner Anzahl, bereit zum Ankreuzen und Übernehmen in die Suche.
+- **Benannte Profile** bündeln einzulesende Ordner, Suchkriterien und
+  Exportziel unter einem Namen — im Reiter Einstellungen laden, dem ersten
+  Reiter, noch vor allem anderen.
 
 [**Vollständige Dokumentation →**](docs/de/15-bibliotheksindex.md)
 

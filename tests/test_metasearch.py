@@ -224,6 +224,62 @@ def test_lenses_are_listed_with_counts(filled):
     assert dict(query.lenses(filled)) == {"EF 50mm": 3}
 
 
+# -- named profiles: libraries, criteria and export together, saveable -----
+
+
+def test_a_profile_survives_a_save_and_load_round_trip(tmp_path):
+    from lrcompanion.metasearch.gui.profiles import SearchProfile, load_profile, save_profile
+
+    profile = SearchProfile(
+        name="Wedding season",
+        scan_roots=["/Volumes/Photos/2019", "/Volumes/Photos/2020"],
+        filter=query.Filter(keywords=("Hochzeit",), any_keywords=("Portrait", "Feier")),
+        export_target="/Users/andy/Desktop/out",
+        export_with_data=False,
+        duplicates_across_only=True,
+        show_copies=True,
+    )
+    save_profile(profile, directory=tmp_path)
+    loaded = load_profile("Wedding season", directory=tmp_path)
+
+    assert loaded.scan_roots == profile.scan_roots
+    assert loaded.filter == profile.filter
+    assert loaded.export_target == profile.export_target
+    assert loaded.export_with_data is False
+    assert loaded.duplicates_across_only is True
+    assert loaded.show_copies is True
+
+
+def test_profiles_are_listed_and_can_be_deleted(tmp_path):
+    from lrcompanion.metasearch.gui.profiles import (
+        SearchProfile,
+        delete_profile,
+        list_profiles,
+        save_profile,
+    )
+
+    save_profile(SearchProfile(name="One"), directory=tmp_path)
+    save_profile(SearchProfile(name="Two"), directory=tmp_path)
+    assert list_profiles(directory=tmp_path) == ["One", "Two"]
+
+    delete_profile("One", directory=tmp_path)
+    assert list_profiles(directory=tmp_path) == ["Two"]
+
+
+def test_loading_an_unknown_profile_is_refused(tmp_path):
+    from lrcompanion.metasearch.gui.profiles import ProfileError, load_profile
+
+    with pytest.raises(ProfileError):
+        load_profile("does not exist", directory=tmp_path)
+
+
+def test_a_profile_without_a_name_is_refused(tmp_path):
+    from lrcompanion.metasearch.gui.profiles import ProfileError, SearchProfile, save_profile
+
+    with pytest.raises(ProfileError):
+        save_profile(SearchProfile(name=""), directory=tmp_path)
+
+
 def test_an_empty_filter_is_recognisable_as_empty(filled):
     assert query.Filter().is_empty
     assert not query.Filter(camera="x").is_empty

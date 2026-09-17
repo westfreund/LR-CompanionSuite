@@ -132,6 +132,9 @@ def shoot_metasearch(catalog: Path) -> None:
         window.show()
         for _ in range(60):
             app.processEvents()
+        # The window opens on the Settings tab -- loadable before anything else
+        # -- but the picture that has always illustrated the docs is the search.
+        window.tabs.setCurrentIndex(2)
         window.keywords_edit.setText("Urlaub")
         window.do_search()
         for _ in range(400):

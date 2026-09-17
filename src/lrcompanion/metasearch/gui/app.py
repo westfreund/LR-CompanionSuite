@@ -42,6 +42,7 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -68,6 +69,11 @@ from ..query import Filter, cameras, lenses
 from ..query import keywords as list_keywords
 from ..store import Index, IndexError_
 from .i18n import tr
+from .profiles import ProfileError, SearchProfile
+from .profiles import delete_profile as delete_search_profile
+from .profiles import list_profiles as list_search_profiles
+from .profiles import load_profile as load_search_profile
+from .profiles import save_profile as save_search_profile
 from .workers import DuplicateWorker, ExportWorker, ScanWorker, SearchWorker
 
 log = get_logger("metasearch.gui")
@@ -107,10 +113,15 @@ class MetaSearchWindow(QMainWindow):
         self.threads: list = []
         self.hits: list = []
         self.total = 0
+        #: Folders remembered for this session -- what a saved profile keeps,
+        #: and what "scan everything again" scans, as opposed to the one-off
+        #: folder the Libraries tab's own button asks for each time.
+        self.scan_roots: List[str] = []
         self._build()
         self._retranslate()
         self.resize(1080, 780)
         self.setWindowIcon(self._icon())
+        self._refresh_profiles()
         self._refresh_libraries()
 
     # -- construction ---------------------------------------------------
@@ -162,8 +173,9 @@ class MetaSearchWindow(QMainWindow):
 
         self.tabs = QTabWidget()
         self.tab_pages = [
-            ("tab_search", "tab_search_hint", self._search_page()),
+            ("tab_settings", "tab_settings_hint", self._settings_page()),
             ("tab_libraries", "tab_libraries_hint", self._libraries_page()),
+            ("tab_search", "tab_search_hint", self._search_page()),
             ("tab_duplicates", "tab_duplicates_hint", self._duplicates_page()),
             ("tab_export", "tab_export_hint", self._export_page()),
         ]
@@ -201,7 +213,59 @@ class MetaSearchWindow(QMainWindow):
         self.actions_menu.addAction(self.language_action)
         self.actions_menu.addAction(self.about_action)
 
-    # -- the four tabs --------------------------------------------------
+    # -- the five tabs ----------------------------------------------------
+
+    def _settings_page(self) -> QWidget:
+        """Load first, before anything else: a named bundle of the rest.
+
+        What a profile remembers: which folders to scan, the search criteria,
+        where an export goes and how duplicates are looked for. Nothing here
+        touches the index by itself -- it only fills in the other tabs.
+        """
+        page = QWidget()
+        column = QVBoxLayout(page)
+        column.setContentsMargins(0, 0, 0, 0)
+
+        self.settings_intro = QLabel()
+        self.settings_intro.setWordWrap(True)
+        column.addWidget(self.settings_intro)
+
+        picker_row = QHBoxLayout()
+        self.profile_label = QLabel()
+        picker_row.addWidget(self.profile_label)
+        self.profile_combo = QComboBox()
+        self.profile_combo.setMinimumWidth(220)
+        picker_row.addWidget(self.profile_combo, 1)
+        self.profile_load_button = QPushButton()
+        self.profile_load_button.clicked.connect(self.load_profile)
+        picker_row.addWidget(self.profile_load_button)
+        self.profile_save_button = QPushButton()
+        self.profile_save_button.clicked.connect(self.save_profile)
+        picker_row.addWidget(self.profile_save_button)
+        self.profile_delete_button = QPushButton()
+        self.profile_delete_button.clicked.connect(self.delete_profile)
+        picker_row.addWidget(self.profile_delete_button)
+        column.addLayout(picker_row)
+
+        self.roots_group = QGroupBox()
+        roots_column = QVBoxLayout(self.roots_group)
+        self.roots_list = QListWidget()
+        self.roots_list.setSelectionMode(QListWidget.ExtendedSelection)
+        roots_column.addWidget(self.roots_list, 1)
+        roots_actions = QHBoxLayout()
+        self.add_root_button = QPushButton()
+        self.add_root_button.clicked.connect(self.add_scan_root)
+        roots_actions.addWidget(self.add_root_button)
+        self.remove_root_button = QPushButton()
+        self.remove_root_button.clicked.connect(self.remove_selected_roots)
+        roots_actions.addWidget(self.remove_root_button)
+        roots_actions.addStretch(1)
+        self.scan_all_roots_button = QPushButton()
+        self.scan_all_roots_button.clicked.connect(self.scan_all_roots)
+        roots_actions.addWidget(self.scan_all_roots_button)
+        roots_column.addLayout(roots_actions)
+        column.addWidget(self.roots_group, 1)
+        return page
 
     def _search_page(self) -> QWidget:
         page = QWidget()
@@ -507,6 +571,15 @@ class MetaSearchWindow(QMainWindow):
         for index, (key, hint, _page) in enumerate(self.tab_pages):
             self.tabs.setTabText(index, tr(key, language).replace("&", "&&"))
             self.tabs.setTabToolTip(index, tr(hint, language))
+        self.settings_intro.setText(tr("settings_intro", language))
+        self.profile_label.setText(tr("profile_label", language))
+        self.profile_load_button.setText(tr("profile_load", language))
+        self.profile_save_button.setText(tr("profile_save", language))
+        self.profile_delete_button.setText(tr("profile_delete", language))
+        self.roots_group.setTitle(tr("roots_group", language))
+        self.add_root_button.setText(tr("add_root", language))
+        self.remove_root_button.setText(tr("remove_root", language))
+        self.scan_all_roots_button.setText(tr("scan_all_roots", language))
         self.criteria_group.setTitle(tr("criteria", language))
         for key, label in self.keyword_labels.items():
             label.setText(tr(key, language))
@@ -621,6 +694,7 @@ class MetaSearchWindow(QMainWindow):
             self.scan_button,
             self.duplicates_button,
             self.export_button,
+            self.scan_all_roots_button,
         ):
             button.setEnabled(not busy)
         self.progress.setRange(0, 0 if busy else 100)
@@ -728,6 +802,7 @@ class MetaSearchWindow(QMainWindow):
         )
         if not directory:
             return
+        self._remember_root(directory)
         self._busy(True, tr("working", self.language))
         worker = ScanWorker([directory], self.index_path)
         worker.progress.connect(self._scan_progress)
@@ -757,6 +832,137 @@ class MetaSearchWindow(QMainWindow):
             )
         )
         self._refresh_libraries()
+
+    # -- settings: profiles and remembered library roots -----------------
+
+    def _remember_root(self, directory: str) -> None:
+        if directory not in self.scan_roots:
+            self.scan_roots.append(directory)
+            self._refresh_roots_list()
+
+    def _refresh_roots_list(self) -> None:
+        self.roots_list.clear()
+        self.roots_list.addItems(self.scan_roots)
+
+    def add_scan_root(self) -> None:
+        directory = QFileDialog.getExistingDirectory(
+            self, tr("scan_where", self.language), str(Path.home())
+        )
+        if directory:
+            self._remember_root(directory)
+
+    def remove_selected_roots(self) -> None:
+        chosen = {item.text() for item in self.roots_list.selectedItems()}
+        if not chosen:
+            return
+        self.scan_roots = [root for root in self.scan_roots if root not in chosen]
+        self._refresh_roots_list()
+
+    def scan_all_roots(self) -> None:
+        if not self.scan_roots:
+            QMessageBox.information(self, METASEARCH_NAME, tr("no_roots_yet", self.language))
+            return
+        self._busy(True, tr("working", self.language))
+        worker = ScanWorker(list(self.scan_roots), self.index_path)
+        worker.progress.connect(self._scan_progress)
+        worker.finished.connect(self._scan_done)
+        worker.failed.connect(self._failed)
+        self._start(worker)
+
+    def _refresh_profiles(self) -> None:
+        current = self.profile_combo.currentText()
+        self.profile_combo.blockSignals(True)
+        self.profile_combo.clear()
+        self.profile_combo.addItems(list_search_profiles())
+        index = self.profile_combo.findText(current)
+        self.profile_combo.setCurrentIndex(max(index, 0))
+        self.profile_combo.blockSignals(False)
+
+    def _apply_filter(self, criteria: Filter) -> None:
+        self.keywords_edit.setText(", ".join(criteria.keywords))
+        self.any_keywords_edit.setText(", ".join(criteria.any_keywords))
+        self.text_edit.setText(criteria.text)
+        self.camera_edit.setText(criteria.camera)
+        self.lens_edit.setText(criteria.lens)
+        self.catalog_edit.setText(criteria.catalog)
+        self.extension_edit.setText(criteria.extension)
+        self.since_edit.setText(criteria.since)
+        self.until_edit.setText(criteria.until)
+        self.rating_combo.setCurrentIndex(criteria.min_rating)
+        self.iso_min_edit.setText(str(criteria.min_iso) if criteria.min_iso else "")
+        self.iso_max_edit.setText(str(criteria.max_iso) if criteria.max_iso else "")
+        self.focal_min_edit.setText(
+            str(criteria.min_focal_length) if criteria.min_focal_length else ""
+        )
+        self.focal_max_edit.setText(
+            str(criteria.max_focal_length) if criteria.max_focal_length else ""
+        )
+        self.gps_check.setChecked(criteria.with_gps)
+        copies_index = 2 if criteria.only_copies else int(criteria.include_copies)
+        self.copies_combo.setCurrentIndex(copies_index)
+
+    def load_profile(self) -> None:
+        name = self.profile_combo.currentText().strip()
+        if not name:
+            QMessageBox.information(self, METASEARCH_NAME, tr("no_profile_selected", self.language))
+            return
+        try:
+            profile = load_search_profile(name)
+        except ProfileError as exc:
+            self.say(str(exc))
+            return
+        self.scan_roots = list(profile.scan_roots)
+        self._refresh_roots_list()
+        self._apply_filter(profile.filter)
+        self.export_edit.setText(profile.export_target)
+        self.with_data_check.setChecked(profile.export_with_data)
+        self.across_check.setChecked(profile.duplicates_across_only)
+        self.near_check.setChecked(profile.duplicates_near)
+        self.copies_toggle.setChecked(profile.show_copies)
+        self.say(tr("profile_loaded", self.language).format(n=name))
+
+    def save_profile(self) -> None:
+        name, ok = QInputDialog.getText(
+            self,
+            METASEARCH_NAME,
+            tr("profile_name_prompt", self.language),
+            text=self.profile_combo.currentText(),
+        )
+        name = name.strip()
+        if not ok or not name:
+            return
+        profile = SearchProfile(
+            name=name,
+            scan_roots=list(self.scan_roots),
+            filter=self.current_filter(),
+            export_target=self.export_edit.text().strip(),
+            export_with_data=self.with_data_check.isChecked(),
+            duplicates_across_only=self.across_check.isChecked(),
+            duplicates_near=self.near_check.isChecked(),
+            show_copies=self.copies_toggle.isChecked(),
+        )
+        try:
+            save_search_profile(profile)
+        except ProfileError as exc:
+            self.say(str(exc))
+            return
+        self._refresh_profiles()
+        self.profile_combo.setCurrentText(name)
+        self.say(tr("profile_saved", self.language).format(n=name))
+
+    def delete_profile(self) -> None:
+        name = self.profile_combo.currentText().strip()
+        if not name:
+            QMessageBox.information(self, METASEARCH_NAME, tr("no_profile_selected", self.language))
+            return
+        answer = QMessageBox.question(
+            self, METASEARCH_NAME, tr("profile_delete_confirm", self.language).format(n=name)
+        )
+        if answer != QMessageBox.Yes:
+            return
+        delete_search_profile(name)
+        self._refresh_profiles()
+        self.say(tr("profile_deleted", self.language).format(n=name))
 
     def _refresh_libraries(self) -> None:
         try:
