@@ -1,0 +1,102 @@
+# Working on LR-CompanionSuite
+
+Context for an AI assistant (Claude or otherwise) picking up this project.
+Everything that matters about the *state* of the work is in this repository
+and its git history — nothing else is needed to continue seamlessly.
+
+## Read these first, in order
+
+1. [docs/en/10-development.md](docs/en/10-development.md) — current state, what is *not* done yet
+2. [docs/en/13-open-issues.md](docs/en/13-open-issues.md) — the prioritised backlog (items numbered O-1 onward; closed ones carry "✔ rX.Y.Z")
+3. [docs/en/12-history.md](docs/en/12-history.md) / [CHANGELOG.md](CHANGELOG.md) — what changed, revision by revision, and why
+4. [docs/en/09-architecture.md](docs/en/09-architecture.md) — module map and the guiding rule: no core module knows about a user interface
+5. [docs/en/14-prompts.md](docs/en/14-prompts.md) — the original prompt, a generic prompt for regenerating a comparable tool, and a resume guide
+
+## The short version to get running
+
+```bash
+git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
+cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
+python -m pip install -e '.[dev]' && pytest -q
+```
+
+Tests print no final "N passed" summary in this project; to count them use
+`pytest --collect-only -q` and sum the per-file counts.
+
+Lint: `ruff check src tests && ruff format --check src tests`.
+
+**Andy runs the suite from a separate, non-editable install**, not this
+checkout's own `.venv`: `~/.local/share/lr-companion-suite/venv`, with
+wrapper scripts at `~/.local/bin/{lrcs,lrfc,lrms,lrlink}`. After any change he
+should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
+(idempotent, reuses the existing venv) — otherwise he is testing a stale build.
+
+## Conventions
+
+- Python 3.9 baseline everywhere; `from __future__ import annotations` at the
+  top of every module.
+- Bilingual docs: `docs/en/*.md` + `docs/de/*.md`, numbered 01–15, always
+  updated together. Every file carries the header line
+  `**Revision rX.Y.Z · Build date/Build-Datum YYYY-MM-DD**`.
+- Versioning is a project rule, not plain semver: **every feature extension is
+  a MAJOR bump** (with a new German one-word codename); behaviour-preserving
+  work (refactors, docs, tests, UI clarity fixes) is MINOR; bug fixes only are
+  PATCH. See [docs/en/11-versioning.md](docs/en/11-versioning.md).
+- No core module (`planner.py`, `executor.py`, `folders.py`, `catalog/`) may
+  import `cli`, `tui`, `gui`, or `metasearch` — a test enforces this for
+  `metasearch` and `linkrepair` already; keep it true for anything new.
+- Never write to a Lightroom catalog without a verified backup and a journal
+  written *before* each action; every writer needs an undo path. Never run a
+  live migration/apply against the user's real library without explicit
+  consent — read-only verification first.
+- Commit, tag (`git tag -a vX.Y.Z`), and push at every completed revision.
+  Pushing is a shared action — confirm with Andy first unless he has already
+  said to go ahead for the current piece of work.
+
+## Hard-won lessons (do not re-derive)
+
+- **Revision header bumps**: never blindly `sed 's/rOLD/rNEW/g'` across
+  `docs/`. `12-history.md`/`12-historie.md` (the "every revision, in order"
+  table), `07-faq.md` and `13-open-issues.md`/`13-offene-punkte.md`
+  intentionally keep *old* revision numbers as historical facts. Use a small
+  Python script with an anchored regex that only touches the
+  `**Revision r... · Build date/Build-Datum ...**` header line, `count=1` per
+  file — then `grep -rn "rNEW" docs/` and check every hit by hand.
+- **Adding a new tool to the suite** touches, in order: `version.py` +
+  `pyproject.toml` (version bump, new script entry), a new
+  `src/lrcompanion/<tool>/` package (`plan`/`apply`/`cli`/`main`/`gui`/`i18n`,
+  modelled on `linkrepair/`), an icon SVG pair created first under
+  `docs/images/brand/<tool>[-small].svg` and copied byte-identical into
+  `src/lrcompanion/resources/` (then `python scripts/make_brand.py`),
+  `suite/__init__.py` + `suite/i18n.py` + `suite/launcher.py`, a full
+  bilingual doc sweep (README×2, CHANGELOG, docs/index.md, open-issues,
+  architecture, history, prompts' test count, development status table), and
+  the three install scripts (`install/install-macos.sh` is symlinked from
+  `install-linux.sh`; `install-windows.ps1` is separate and had a real latent
+  bug where every `.cmd` wrapper pointed at the same `.exe` — check any
+  script section you touch was already correct for more than two commands).
+- **SVG comments**: a double hyphen (`--`) inside an XML/SVG `<!-- -->`
+  comment silently renders a blank image. Validate with
+  `python -c "import xml.dom.minidom; xml.dom.minidom.parse(path)"` — it
+  reports the exact line/column; Qt's `QSvgRenderer` only says `valid: False`.
+- **Synthetic test catalogs** (`tests/conftest.py`) do not cover every real
+  Lightroom schema version. Guard new SQL columns in `scan.py` with
+  `pragma table_info(...)` checks before joining on them, add a regression
+  test that drops the column/table from the fixture, and — when possible —
+  verify against a real library.
+- **macOS Dock/task-bar icon**: `setWindowIcon()` on a `QMainWindow` is not
+  what the Dock or Windows task bar reads — call it on the `QApplication`
+  instance too (see `linkrepair/gui/app.py::run` or `suite/launcher.py::run`
+  for the pattern).
+- **Regenerating screenshots** (`scripts/make_screenshots.py`) re-renders
+  *every* tool's images even if you only changed one; expect cosmetic,
+  non-deterministic diffs (fonts/hinting) in the untouched ones and revert
+  those with `git checkout --` rather than committing noise.
+
+## Where things stand
+
+At the time this file was written: **r27.0.0 "Vorgemerkt"**, three tools
+(LR-FolderCraft, LR-MetaSearch, LR-LinkRepair) plus the `lrcs` launcher, 752
+tests, all green. Check `src/lrcompanion/version.py` and
+[CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
+kept in lock-step with every revision the way the numbered docs are.
