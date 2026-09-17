@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r30.0.0 · Build date 2026-09-17**
+**Revision r30.1.0 · Build date 2026-09-17**
 
 This document preserves the request that created LR-FolderCraft, a generic
 prompt for regenerating a comparable tool from scratch, and the context needed
@@ -154,6 +154,23 @@ must all survive.
   `AgLibraryFile.id_local` / `Adobe_images.id_local`. Virtual copies share their
   master's file row and therefore follow automatically. Previews are keyed by
   image UUID, not by path.
+* What Lightroom decided about a photograph, for anything that searches:
+  - `Adobe_images.pick` — a REAL: -1 rejected, 0 unflagged, 1 picked. Expect
+    rejects to dominate a working library; two photographs in three in the one
+    this was built against.
+  - `Adobe_images.rating` is NULL for "no stars", not 0, and `colorLabels` is
+    the label's *name* in the user's own language ('Grün'), empty for none.
+  - Whether a photograph was ever developed is
+    `Adobe_imageDevelopSettings.hasDevelopAdjustmentsEx` — 1 developed, -1 not.
+    **Not** `hasDevelopAdjustments`, which is the obvious choice by name and
+    was NULL for all 51,496 rows of a real catalog. Cross-check whichever you
+    pick against masks, retouching and crops before believing it.
+  - Keywords are a tree: `AgLibraryKeyword(name, parent, genealogy)`. Walk
+    `parent` rather than parsing `genealogy`, which holds ids you would have to
+    resolve anyway, and drop the single unnamed root every keyword hangs under
+    — it is a container, not a keyword. Lightroom's own XMP export writes a
+    path as `Nature|Animals|Bird`; use the same separator and the result is
+    recognisable.
 * Lightroom holds `<Catalog>.lrcat.lock` while a catalog is open. Refuse to run.
 * On filesystems without POSIX advisory locking — exFAT and FAT, i.e. most
   external photo drives — SQLite's `mode=ro` fails with "unable to open database
@@ -286,6 +303,23 @@ pre-flight checks, execute with a progress callback. Then:
   meaning, so provide move-up and move-down. Changing a rule must clear the
   manual decisions it might have made and replan, or the display stops matching
   what would run.
+* **Offer the values a field actually holds, with how many carry each.** A
+  text box is a guess: nobody remembers whether the camera was recorded as
+  `NIKON Z 8` or `Nikon Z8`, and one wrong letter finds nothing while
+  explaining nothing — the empty result looks exactly like "you own no such
+  photograph". Count each list under the criteria *already set*, so the number
+  beside a value is a promise that it leads somewhere, and leave a field's own
+  selection out of its own count: including it answers "how many of the
+  cameras you chose are the cameras you chose", reads every other camera as
+  zero, and leaves the chosen one impossible to compare with what it was
+  chosen over. Always show a value that is already ticked, even at zero, or
+  ticking it can make it vanish and nobody can untick it.
+* **One box can carry two meanings honestly, but only one at a time.** A value
+  taken from such a list matches exactly, because it came out of the data; text
+  a person typed stays a "contains", because they cannot know the spelling.
+  Distinguish them by *who* changed the box — in Qt, `textEdited` fires only
+  for a person, where `textChanged` also fires when the window fills the box
+  itself.
 * **A settings window outgrows one column.** Anything with more than a handful
   of options will not fit, and stacking it in a scrolling column hides most of
   it: the reader sees the first section and has no reason to suspect there is
@@ -338,6 +372,28 @@ pre-flight checks, execute with a progress callback. Then:
   by a random id, later additions scatter evenly through it and whether a grown
   copy still matches comes down to luck. It passed against real data and failed
   the moment a test used a library of three.
+* **Your own row ids are not a stable identity for anything you re-read.**
+  Marks and group memberships hung on the index's own photo ids; re-reading a
+  library replaced those rows and the foreign keys cascaded the curation away
+  with them, leaving a group as an empty shell with its name intact. It went
+  unnoticed for nine revisions, because re-reading is rare — and it would have
+  been shipped as a convenient "update" button. Key anything a person creates
+  to an id the *source* owns (`id_global` here), write it down before the rows
+  go, and re-attach afterwards. Keep what cannot be placed rather than
+  discarding it: a drive in a cupboard today may be plugged in tomorrow.
+* **Adding a column must not cost somebody their index.** A cache that can only
+  be rebuilt with every external drive plugged back in is not really a cache.
+  Migrate in place, let the old rows say "not known" — NULL, which no `IN`
+  clause matches, so nothing passes as a confident zero — and record on each
+  source record *what it was read for*, so every interface can say what it does
+  not know instead of counting unread photographs as unflagged.
+* **Create your indexes after the migration, never with the tables.** An index
+  names a column, and a column a later revision added does not exist yet in a
+  file an earlier one wrote — so one `CREATE TABLE … ; CREATE INDEX …` script
+  fails on exactly the files the migration exists to rescue.
+* **`_` is a wildcard in SQL `LIKE`.** Folder names are full of underscores:
+  `LR_Master` unescaped also matches `LRxMaster`. Escape `%`, `_` and the
+  escape character itself, and say `ESCAPE` in the statement.
 * **Find the tables that refer to a thing, do not list them.** Removing
   photographs from a catalog touches 46 tables in one Lightroom version and a
   different number in the next. Look for the column by name; a hard-coded list
@@ -528,6 +584,16 @@ pre-flight checks, execute with a progress callback. Then:
   trailing dots, reserved device names (CON, LPT1, ...), length limit, optional
   ASCII folding.
 * Reusable configuration profiles.
+* One preference, read by every front end, for the language everything speaks.
+  A switch per window that lasts until the window closes is not a setting but a
+  chore. Guess it once from the machine before anybody has chosen — and on
+  macOS that means reading
+  `~/Library/Preferences/.GlobalPreferences.plist`, because a terminal commonly
+  carries `LANG=C.UTF-8`, `locale.getdefaultlocale()` answered `en_US` on a
+  machine that was German throughout, and a graphical application gets no
+  `LANG` at all. Then pin the language in the test fixtures: output that
+  depends on whose machine the suite runs on is not something a test may
+  assert on.
 
 ## Non-functional requirements
 
@@ -576,27 +642,32 @@ already taken and the questions still open.
 
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
-cd LR-FolderCraft && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # expect 815 passing
+cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
+python -m pip install -e '.[dev]' && pytest        # expect 819 passing
 ```
 
 Then read, in this order:
 
-1. `docs/en/10-development.md` — where things stand
-2. `docs/en/13-open-issues.md` — what to do next (start at O-1)
-3. `docs/en/08-how-it-works.md` — the catalog internals
-4. `src/lrcompanion/planner.py` — the heart of the tool
-5. `src/lrcompanion/folders.py` — how existing folders are classified
-6. `src/lrcompanion/gui/app.py` — the Qt front end, if you touch the interface
+1. `CLAUDE.md` — the handoff, and the lessons not to re-derive
+2. `docs/en/10-development.md` — where things stand
+3. `docs/en/13-open-issues.md` — what to do next (start at O-1)
+4. `docs/en/08-how-it-works.md` — the catalog internals
+5. `src/lrcompanion/planner.py` — the heart of the folder tool
+6. `src/lrcompanion/metasearch/store.py` — the index, and what it holds
+7. `src/lrcompanion/gui/app.py` — the Qt front end, if you touch the interface
 
 ### Prompt for resuming with an AI assistant
 
 ```text
-Continue work on LR-FolderCraft, a Python tool that reorganises Adobe Lightroom
-Classic folder trees by rewriting the .lrcat SQLite catalog while moving the
-files. The repository is at https://gitlab.com/andy-freund/LR-CompanionSuite.
+Continue work on LR-CompanionSuite, a Python suite of three tools over Adobe
+Lightroom Classic catalogs: LR-FolderCraft reorganises folder trees by
+rewriting the .lrcat SQLite catalog while moving the files, LR-MetaSearch keeps
+a read-only index across every library and searches it, and LR-LinkRepair mends
+root folders that point nowhere. The repository is at
+https://gitlab.com/andy-freund/LR-CompanionSuite.
 
-Read these first: docs/en/10-development.md (current state and what is NOT done),
+Read these first: CLAUDE.md (the handoff, and the lessons not to re-derive),
+docs/en/10-development.md (current state and what is NOT done),
 docs/en/13-open-issues.md (the backlog, with items numbered O-1 onwards) and
 docs/en/08-how-it-works.md (the catalog internals and the execution order).
 

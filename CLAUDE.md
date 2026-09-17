@@ -92,11 +92,38 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
   *every* tool's images even if you only changed one; expect cosmetic,
   non-deterministic diffs (fonts/hinting) in the untouched ones and revert
   those with `git checkout --` rather than committing noise.
+- **The index may never be thrown away to gain a column.** It is built while
+  the drives are attached, which is the whole point of it. Add the column in
+  `store._migrate_columns`, let old rows mean *not known* (NULL, which no `IN`
+  matches, so nothing passes as a confident zero), raise `store.DETAIL`, and
+  let each interface say what it does not know. Create the SQL indexes *after*
+  the migration, never in the same script as the tables — an index names a
+  column that an older file does not have yet.
+- **Anything a person created is keyed to Lightroom's id, not to ours.** Marks
+  and group memberships hung on the index's own photo ids and cascaded away
+  every time a library was re-read — unnoticed from r21.0.0 to r30.0.0. They
+  now go through `curation_stash`, keyed by `photos.uuid`. Any new per-photo
+  thing the *user* creates has to do the same.
+- **Front ends take the language from `preferences.language()`**, never from a
+  literal `"en"` — except the widget constructors, which keep an explicit
+  default so tests do not depend on the developer's machine. The test fixture
+  pins it; if you assert on output text, assert on one language deliberately.
+- **`hasDevelopAdjustments` is a trap**: NULL for every row of a real catalog.
+  `hasDevelopAdjustmentsEx` carries the answer (1 developed, -1 not). Verify
+  any new catalog column against a real library before believing it — reading a
+  backup copy with `sqlite3` and `immutable=1` costs a minute.
 
 ## Where things stand
 
-At the time this file was written: **r27.0.0 "Vorgemerkt"**, three tools
-(LR-FolderCraft, LR-MetaSearch, LR-LinkRepair) plus the `lrcs` launcher, 752
-tests, all green. Check `src/lrcompanion/version.py` and
+At the time this file was last touched: **r30.0.0 "Aufgefrischt"**, three
+tools (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair) plus the `lrcs` launcher,
+819 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
+
+The last four revisions were all LR-MetaSearch, driven by Andreas using it:
+r27 named profiles, r28 a value list behind every search field, r29 the flag /
+edited state / keyword tree out of the catalog, r30 keeping the index current
+on a button and one language for the whole suite. O-37, O-38 and O-39 in
+[docs/en/13-open-issues.md](docs/en/13-open-issues.md) record what was decided
+and why.

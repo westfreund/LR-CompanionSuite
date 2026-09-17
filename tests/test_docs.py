@@ -181,3 +181,57 @@ def test_the_site_offers_every_document():
         for path in (DOCS / language).glob("*.md")
     }
     assert present - listed == set()
+
+
+def _generic_prompt(language: str) -> str:
+    """The fenced block in 14-prompts.md that is fed to another assistant."""
+    name = "14-prompts.md"
+    text = (DOCS / language / name).read_text(encoding="utf-8")
+    start = text.index("````text")
+    return text[start : text.index("````", start + 8)]
+
+
+def test_the_generic_prompt_is_the_same_in_both_trees():
+    """It is deliberately English in both, so it must not drift apart.
+
+    It carries the hard-won findings -- schema facts, the pitfalls that cost a
+    revision each -- and a reader of the German page getting an older set of
+    them would be worse than the page not existing.
+    """
+    assert _generic_prompt("en") == _generic_prompt("de")
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_generic_prompt_keeps_up_with_what_was_learned(language):
+    """A findings list nobody adds to is a findings list nobody trusts.
+
+    One phrase per revision that produced a transferable lesson. It fails when
+    the prompt is left behind, which is exactly when nobody would notice.
+    """
+    # Whitespace-normalised: the prompt is wrapped prose, and a phrase that
+    # happens to straddle a line break is still there.
+    prompt = " ".join(_generic_prompt(language).split())
+    for phrase in (
+        "hasDevelopAdjustmentsEx",  # r29: the obvious column is null
+        "not a stable identity",  # r30: curation keyed by the source's own id
+        "wildcard in SQL `LIKE`",  # r28: LR_Master also matched LRxMaster
+        "own selection out of its own count",  # r28: how a value list is counted
+        "GlobalPreferences.plist",  # r30: what the machine's language really is
+    ):
+        assert phrase in prompt, phrase
+
+
+def test_the_documented_clone_directory_is_the_one_git_makes():
+    """`git clone <repo>` makes a directory named after the repository.
+
+    Every page said `cd LR-FolderCraft` after cloning LR-CompanionSuite, which
+    fails at step two of the installation instructions -- since the rename in
+    r20.0.0, in ten places including both READMEs.
+    """
+    pages = [DOCS.parent / "README.md", DOCS.parent / "README.de.md"]
+    pages += sorted(DOCS.rglob("*.md"))
+    # The command itself, on its own line in a code block -- not the history
+    # entry that names the mistake in passing.
+    command = re.compile(r"^\s*cd LR-FolderCraft\s*$", re.M)
+    wrong = [p.name for p in pages if command.search(p.read_text(encoding="utf-8"))]
+    assert not wrong, wrong

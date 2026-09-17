@@ -1,6 +1,6 @@
 # Development and continuation
 
-**Revision r30.0.0 · Build date 2026-09-17**
+**Revision r30.1.0 · Build date 2026-09-17**
 
 This document exists so that work can be picked up later — by you, by someone
 else, or by an AI assistant — without reconstructing context from the code.
@@ -21,7 +21,7 @@ Lightroom Classic catalog (schema 18.0.0, 9,452 files, 337 GiB, exFAT).
 | Index | complete: scanning, searching with value lists, duplicates, export — command line, window and terminal |
 | Link repair | complete: plan, apply (verified backup, journal, undo), own window, own command `lrlink` (O-34) |
 | GUI | complete: Qt in five tabs, all settings, folder decisions, profiles, progress |
-| Tests | 815 tests, 84 % coverage |
+| Tests | 819 tests, 84 % coverage |
 | CI | GitLab, Python 3.9–3.13 |
 | Docs | complete, EN and DE |
 | Installers | macOS, Linux, Windows |
@@ -63,7 +63,7 @@ faults in the export passed every test and only broke in Lightroom.
 
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
-cd LR-FolderCraft
+cd LR-CompanionSuite
 python3 -m venv .venv
 source .venv/bin/activate           # Windows: .venv\Scripts\activate
 python -m pip install -e '.[dev]'

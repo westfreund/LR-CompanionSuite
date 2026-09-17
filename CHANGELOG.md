@@ -16,6 +16,37 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [30.1.0] — 2026-09-17
+
+Documentation caught up with the three revisions before it, and the checks
+that would have noticed it had not.
+
+### Fixed
+
+- **`cd LR-FolderCraft` after cloning `LR-CompanionSuite`** — in both READMEs,
+  both installation pages, both development pages and both prompt pages. Ten
+  places, wrong since the rename in r20.0.0, and at step two of the very first
+  thing a new reader does. A test now compares the documented directory with
+  the one `git clone` actually makes.
+
+### Changed
+
+- **The generic prompt carries what r28 to r30 cost to learn**: the catalog
+  columns for the flag, the edited state and the keyword hierarchy — including
+  that `hasDevelopAdjustments` is the obvious choice and is NULL for every row
+  of a real catalog; that your own row ids are not a stable identity for
+  anything you re-read; that adding a column must not cost somebody their
+  index; that SQL `LIKE` treats `_` as a wildcard; how a value list is counted
+  and why a field must not count against itself; and where a machine's real
+  language setting is on macOS. It is the same English text on both pages, and
+  a test now holds them identical and fails when the findings fall behind.
+- **The resume prompt describes the suite**, not the folder tool alone, and
+  points a new assistant at `CLAUDE.md` first.
+- **`CLAUDE.md`** gained the five lessons from r28–r30 that a later assistant
+  would otherwise re-derive, and now says where things stand.
+
+---
+
 ## [30.0.0] — 2026-09-17 — "Aufgefrischt"
 
 Two things Andreas asked for after r29.0.0 told him to read his libraries in

@@ -1,6 +1,6 @@
 # Installation
 
-**Revision r30.0.0 · Build-Datum 2026-09-17**
+**Revision r30.1.0 · Build-Datum 2026-09-17**
 
 LR-FolderCraft ist ein Python-Paket. Die Installationsskripte legen eine
 isolierte virtuelle Umgebung an, sodass am System-Python nichts verändert wird.
@@ -21,7 +21,7 @@ Python mit.
 
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
-cd LR-FolderCraft
+cd LR-CompanionSuite
 ./install/install-macos.sh
 ```
 
@@ -105,7 +105,7 @@ brew install python@3.12
 
 ```powershell
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
-cd LR-FolderCraft
+cd LR-CompanionSuite
 powershell -ExecutionPolicy Bypass -File .\install\install-windows.ps1
 ```
 

@@ -9,7 +9,7 @@
 
 **Zwei Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r30.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r30.1.0-blue)](CHANGELOG.md)
 [![Build-Datum](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
@@ -76,7 +76,7 @@ genau deshalb kann an den Bearbeitungen nichts verloren gehen.
 
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
-cd LR-FolderCraft
+cd LR-CompanionSuite
 ./install/install-macos.sh              # macOS und Linux
 # Windows: powershell -ExecutionPolicy Bypass -File .\install\install-windows.ps1
 ```
