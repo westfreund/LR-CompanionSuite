@@ -28,6 +28,8 @@ from PySide6.QtWidgets import (
 )
 
 from ..logging_setup import get_logger, setup_logging
+from ..preferences import language as preferred_language
+from ..preferences import set_language as remember_language
 from ..resources import logo_for
 from ..version import REVISION, SUITE_NAME, __build_date__
 from . import TOOLS
@@ -232,6 +234,7 @@ class Launcher(QMainWindow):
 
     def toggle_language(self) -> None:
         self.language = "de" if self.language == "en" else "en"
+        remember_language(self.language)
         self._retranslate()
 
     def show_about(self) -> None:
@@ -248,8 +251,8 @@ def run(argv: Optional[list] = None) -> int:
     setup_logging(tag="lrcs")
     arguments = list(argv if argv is not None else sys.argv)
     application = QApplication.instance() or QApplication(arguments)
-    language = "de" if any(a in ("--lang=de", "de") for a in arguments) else "en"
-    window = Launcher(language=language)
+    asked = "de" if any(a in ("--lang=de", "de") for a in arguments) else None
+    window = Launcher(language=preferred_language(asked))
     # Set on the application, not only the window: that is what the macOS Dock
     # and the Windows task bar read.
     application.setWindowIcon(window.windowIcon())

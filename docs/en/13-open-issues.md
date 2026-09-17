@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r29.0.0 · Build date 2026-09-17**
+**Revision r30.0.0 · Build date 2026-09-17**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -654,6 +654,53 @@ The hierarchy is built by walking each keyword's `parent` rather than reading
 `genealogy`, which holds ids that would have to be resolved anyway, and the
 unnamed root Lightroom hangs everything under is left out of the path -- it is
 a container, not a keyword.
+
+### O-39 · Keeping the index current, and a language that is remembered ✔ r30.0.0
+Raised on 17 September 2026, reading r29.0.0's own advice to scan again:
+
+> Can the index be updated at the press of a button, or optionally rebuilt? I
+> could not find that. And it would be good if we could set German as the main
+> language.
+
+Neither existed. The window could read a *folder* in, or the folders a profile
+remembered -- but a library sitting in the index whose folder was in no profile
+could not be refreshed at all, even though the index records exactly where it
+is. Nothing offered to start over.
+
+**What looking for it turned up.** Reading a library again deleted every mark
+and group membership in it. `marks` and `group_photos` hang on the index's own
+row ids, a re-read replaces the photograph rows, and the foreign keys cascaded
+the curation away with them -- leaving the group as an empty shell with its
+name intact. It had been that way since r21.0.0 and nobody had noticed, because
+re-reading a library is rare. Handing over an "update" button without fixing it
+first would have handed over a button that quietly destroys somebody's work.
+
+The fix is the photograph's `id_global`, which Lightroom keeps and a re-read
+does not change: curation is written down against it before the photographs go
+and re-attached once they come back. What cannot be placed stays in the stash
+rather than being discarded -- a drive in a cupboard today may be plugged in
+tomorrow, and throwing marks away in the meantime would be the one
+irreversible act in a read-only tool.
+
+**Four ways to keep it current**, deliberately distinct, none of them asking
+for a folder:
+
+| | What it does | What it costs |
+| --- | --- | --- |
+| Refresh everything | Re-reads every known library | nothing |
+| Catch up the old ones | Only those behind the current detail level | nothing |
+| Rebuild | Empties the index, reads every known library again | a library whose drive is absent drops out until it is scanned again |
+| Discard everything | Empties it completely | marks, groups and saved searches too; cannot be undone |
+
+**The language.** One preference file the whole suite reads -- three windows,
+two terminal interfaces, four command lines. Before this each of them began in
+English and offered a switch that lasted until it was closed, which is not a
+setting but a chore. Guessed once from the computer's own setting before
+anybody has chosen, and on macOS that means reading
+`~/Library/Preferences/.GlobalPreferences.plist`: the shell reported
+`LANG=C.UTF-8` and `locale.getdefaultlocale()` reported `en_US` on a machine
+whose System Settings, and every other application on it, are German. A
+graphical application gets no `LANG` at all.
 
 ## Ideas, not commitments
 

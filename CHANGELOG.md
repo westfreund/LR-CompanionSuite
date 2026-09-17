@@ -16,6 +16,57 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [30.0.0] — 2026-09-17 — "Aufgefrischt"
+
+Two things Andreas asked for after r29.0.0 told him to read his libraries in
+again: a button that does it, and German as the language the suite starts in.
+Looking for the first one turned up a defect that made it dangerous.
+
+### Fixed
+
+- **Reading a library again no longer deletes its marks and groups.** They
+  hung on the index's own row ids, which do not survive a re-read, so they
+  cascaded away with the photographs and left the group as an empty shell
+  with its name intact. Nobody notices until they look. Curation is now
+  written down by the photographs' Lightroom UUIDs — which do survive — and
+  re-attached afterwards. What cannot be placed waits in the stash rather
+  than being thrown away: a library that failed to read today may read
+  tomorrow.
+
+### Added
+
+- **Four ways to keep the index current**, on the Libraries tab, on the
+  command line and in the terminal. None of them needs a folder to be chosen,
+  because the index already records where every library was:
+  - **Refresh everything** — read every known library again.
+  - **Catch up the old ones** — only those read before the current revision
+    knew what it knows, which after r29.0.0 is how flags and edits get filled
+    in (`lrms refresh --stale-only`).
+  - **Rebuild…** — empty the index and read every known library in again,
+    keeping marks, groups and saved searches (`lrms rebuild`).
+  - **Discard everything…** — empty it completely, curation included
+    (`lrms rebuild --discard --yes`). The one thing here that cannot be
+    undone, and it asks first; on the command line it refuses without
+    `--yes`.
+- **A library whose drive is not attached is named, never dropped.** Removing
+  it from the index because it cannot be reached would destroy the one thing
+  the index exists for.
+- **A language the whole suite remembers.** One preference file read by every
+  window, every terminal and every command line. The language switch in any
+  window now sets it for all of them, `lrcs --set-language de` sets it
+  without opening anything, and `--lang` still wins for a single run.
+- **Guessed once, from the computer's own setting**, before anybody has
+  chosen. On macOS that means reading the system's own preferences: a
+  terminal commonly carries `LANG=C.UTF-8`, and Python reported `en_US` on a
+  machine whose System Settings and every other application are German.
+
+### Changed
+
+- **`lrms status` says how much curation is waiting** to be re-attached, if
+  any.
+
+---
+
 ## [29.0.0] — 2026-09-17 — "Entschieden"
 
 O-38: the three things r28.0.0 could not offer, because none of them is in

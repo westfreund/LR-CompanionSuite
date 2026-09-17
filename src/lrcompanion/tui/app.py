@@ -57,6 +57,7 @@ from ..folders import (
 )
 from ..logging_setup import LOGGER_NAME, get_logger, setup_logging
 from ..planner import Plan, PlanError, build_plan
+from ..preferences import set_language as remember_language
 from ..report import human_bytes, render_info, render_result
 from ..resume import find_interruptions, remove_created_directories, revert_files
 from ..rules import PRESET_DESCRIPTIONS, PRESETS, RuleError, describe_structure, parse_structure
@@ -788,6 +789,7 @@ class LRFolderCraftApp(App[int]):
 
     def action_toggle_language(self) -> None:
         self.language = "de" if self.language == "en" else "en"
+        remember_language(self.language)
         self.notify("Language: {l}".format(l=self.language.upper()))
         self._update_preview()
 

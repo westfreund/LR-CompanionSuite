@@ -148,6 +148,20 @@ create table if not exists groups (
     created text not null
 );
 
+-- Curation waiting to be re-attached. A photograph's row id is the index's
+-- own and changes whenever its catalog is read again; Lightroom's id_global
+-- does not. So before a catalog is forgotten, what was marked and grouped is
+-- written down by that stable id, and re-attached once the photographs come
+-- back. Until r30.0.0 re-reading a library silently deleted every mark and
+-- group membership in it -- the rows simply cascaded away with the photos.
+create table if not exists curation_stash (
+    uuid    text not null,
+    kind    text not null,      -- 'mark' or 'group'
+    value   text not null,      -- the label, or the group's id
+    created text not null,
+    primary key (uuid, kind, value)
+);
+
 create table if not exists group_photos (
     group_id integer not null references groups(id) on delete cascade,
     photo    integer not null references photos(id) on delete cascade,
@@ -312,6 +326,96 @@ class Index:
             ),
         )
 
+    # -- curation across a re-read ---------------------------------------
+
+    def stash_curation(self, where: str = "", params: tuple = ()) -> int:
+        """Write down what is marked and grouped, by the photographs' own UUIDs.
+
+        *where* narrows it to one catalog; without it, everything. Returns how
+        many pieces of curation were put aside. Called before photographs are
+        deleted -- on re-reading a library, or on emptying the index -- because
+        ``marks`` and ``group_photos`` hang on the index's own row ids, which
+        do not survive either.
+        """
+        clause = " where " + where if where else ""
+        kept = 0
+        for kind, sql in (
+            (
+                "mark",
+                "select p.uuid, m.label, m.created from marks m join photos p on p.id = m.photo",
+            ),
+            (
+                "group",
+                "select p.uuid, gp.group_id, '' from group_photos gp"
+                " join photos p on p.id = gp.photo",
+            ),
+        ):
+            for row in self.db.execute(sql + clause, params).fetchall():
+                if not row[0]:
+                    continue
+                self.db.execute(
+                    "insert or replace into curation_stash (uuid, kind, value, created)"
+                    " values (?, ?, ?, ?)",
+                    (str(row[0]), kind, str(row[1]), str(row[2] or now())),
+                )
+                kept += 1
+        return kept
+
+    def apply_stash(self) -> int:
+        """Re-attach every stashed mark and group membership it can place.
+
+        What cannot be placed stays where it is: a library that failed to read
+        today may read tomorrow, and throwing its owner's marks away in the
+        meantime would be the one irreversible thing in a read-only tool.
+        """
+        rows = self.db.execute(
+            "select s.uuid, s.kind, s.value, s.created, p.id from curation_stash s"
+            " join photos p on p.uuid = s.uuid"
+        ).fetchall()
+        restored = 0
+        for uuid, kind, value, created, photo in rows:
+            if kind == "mark":
+                self.db.execute(
+                    "insert or ignore into marks (photo, label, created) values (?, ?, ?)",
+                    (int(photo), value, created),
+                )
+            else:
+                self.db.execute(
+                    "insert or ignore into group_photos (group_id, photo) values (?, ?)",
+                    (int(value), int(photo)),
+                )
+            self.db.execute(
+                "delete from curation_stash where uuid = ? and kind = ? and value = ?",
+                (uuid, kind, value),
+            )
+            restored += 1
+        return restored
+
+    def stashed(self) -> int:
+        """How much curation is waiting for its photographs to come back."""
+        return int(self.db.execute("select count(*) from curation_stash").fetchone()[0])
+
+    def clear(self, keep_curation: bool = True) -> None:
+        """Empty the index of everything it read out of a catalog.
+
+        Groups and saved filter sets are kept either way -- they are names
+        somebody chose, not something read out of a library -- and *what is in*
+        a group survives only when *keep_curation* is set, by way of the stash.
+        """
+        if keep_curation:
+            self.stash_curation()
+        self.db.execute("delete from photo_keywords")
+        self.db.execute("delete from photos")
+        self.db.execute("delete from catalog_sample")
+        self.db.execute("delete from catalogs")
+        self.db.execute("delete from volumes")
+        if not keep_curation:
+            self.db.execute("delete from curation_stash")
+            self.db.execute("delete from group_photos")
+            self.db.execute("delete from groups")
+            self.db.execute("delete from filter_sets")
+        self.db.commit()
+
     def forget_catalog(self, volume: str, relative_path: str) -> None:
         """Drop what was previously known about this catalog, before re-reading."""
         row = self.db.execute(
@@ -320,6 +424,7 @@ class Index:
         ).fetchone()
         if row is None:
             return
+        self.stash_curation("p.catalog = ?", (row[0],))
         self.db.execute(
             "delete from photo_keywords where photo in (select id from photos where catalog = ?)",
             (row[0],),

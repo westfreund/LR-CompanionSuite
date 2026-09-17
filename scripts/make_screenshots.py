@@ -146,6 +146,15 @@ def shoot_metasearch(catalog: Path) -> None:
         target = IMAGES / "metasearch-{lang}.png".format(lang=language)
         window.grab().save(str(target))
         print("  wrote {p}".format(p=target.relative_to(ROOT)))
+        # And the Libraries tab, where the index is kept current (O-39): four
+        # buttons that are the answer to "how do I update this thing?", and
+        # invisible in a picture of the search.
+        window.tabs.setCurrentIndex(1)
+        for _ in range(60):
+            app.processEvents()
+        libraries = IMAGES / "metasearch-{lang}-libraries.png".format(lang=language)
+        window.grab().save(str(libraries))
+        print("  wrote {p}".format(p=libraries.relative_to(ROOT)))
         window.close()
         app.processEvents()
 

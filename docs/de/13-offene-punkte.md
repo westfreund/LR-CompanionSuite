@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r29.0.0 · Build-Datum 2026-09-17**
+**Revision r30.0.0 · Build-Datum 2026-09-17**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -699,6 +699,57 @@ Die Hierarchie entsteht durch Verfolgen des `parent` jedes Stichworts, nicht
 aus `genealogy`, das IDs enthält, die ohnehin erst aufgelöst werden müssten;
 die namenlose Wurzel, unter die Lightroom alles hängt, bleibt aus dem Pfad
 heraus — sie ist ein Behälter, kein Stichwort.
+
+### O-39 · Den Index aktuell halten, und eine Sprache, die sich merkt ✔ r30.0.0
+Aufgebracht am 17. September 2026, beim Lesen des Rats von r29.0.0, erneut
+einzulesen:
+
+> Kann man den Index auf Knopfdruck updaten oder gar optional neu erstellen
+> lassen? Diese Funktion habe ich nicht gefunden. Außerdem wäre es schön, wenn
+> wir Deutsch als Hauptsprache einstellen könnten.
+
+Beides gab es nicht. Das Fenster konnte einen *Ordner* einlesen oder die im
+Profil gemerkten Ordner — eine Bibliothek aber, die im Index steht und deren
+Ordner in keinem Profil vermerkt ist, ließ sich gar nicht auffrischen, obwohl
+der Index genau weiß, wo sie liegt. Ein Neuanfang wurde überhaupt nicht
+angeboten.
+
+**Was die Suche danach zutage förderte.** Erneutes Einlesen löschte jede
+Markierung und Gruppenzugehörigkeit der Bibliothek. `marks` und `group_photos`
+hängen an den Zeilennummern des Index, ein erneutes Lesen ersetzt die
+Fotozeilen, und die Fremdschlüssel rissen die Kuratierung mit — zurück blieb
+die Gruppe als leere Hülle mit unverändertem Namen. So war es seit r21.0.0, und
+es war niemandem aufgefallen, weil man selten neu einliest. Einen
+„Aktualisieren“-Knopf auszuliefern, ohne das zuerst zu reparieren, hieße einen
+Knopf auszuliefern, der stillschweigend fremde Arbeit vernichtet.
+
+Die Lösung ist `id_global` des Fotos: Lightroom führt es, und ein erneutes
+Einlesen ändert es nicht. Die Kuratierung wird dagegen notiert, bevor die Fotos
+verschwinden, und wieder angeheftet, sobald sie zurück sind. Was sich nicht
+zuordnen lässt, bleibt liegen, statt verworfen zu werden — ein Laufwerk, das
+heute im Schrank liegt, steckt morgen vielleicht wieder, und die Markierungen
+inzwischen wegzuwerfen wäre die einzige unumkehrbare Handlung in einem
+Werkzeug, das nur liest.
+
+**Vier Wege, ihn aktuell zu halten**, bewusst unterschieden, keiner davon nach
+einem Ordner fragend:
+
+| | Was es tut | Was es kostet |
+| --- | --- | --- |
+| Alles auffrischen | Liest jede bekannte Bibliothek erneut | nichts |
+| Nur Veraltete nachholen | Nur die hinter dem aktuellen Lesestand | nichts |
+| Neu aufbauen | Leert den Index, liest jede bekannte Bibliothek neu | Eine Bibliothek ohne angeschlossenes Laufwerk fällt heraus, bis sie erneut eingelesen wird |
+| Alles verwerfen | Leert ihn vollständig | Auch Markierungen, Gruppen und gespeicherte Suchen; nicht umkehrbar |
+
+**Die Sprache.** Eine Einstellungsdatei, die die ganze Suite liest — drei
+Fenster, zwei Terminaloberflächen, vier Kommandozeilen. Vorher begann jede von
+ihnen auf Englisch und bot einen Umschalter, der bis zum Schließen hielt; das
+ist keine Einstellung, sondern eine Pflichtübung. Einmal aus der
+Rechnereinstellung geraten, bevor jemand gewählt hat — und auf macOS heißt das,
+`~/Library/Preferences/.GlobalPreferences.plist` zu lesen: Die Shell meldete
+`LANG=C.UTF-8` und `locale.getdefaultlocale()` meldete `en_US` auf einem
+Rechner, dessen Systemeinstellungen und jede andere Anwendung darauf deutsch
+sind. Eine grafische Anwendung bekommt gar kein `LANG`.
 
 ## Ideen, keine Zusagen
 

@@ -185,6 +185,74 @@ TEXT = {
     ),
     # -- libraries
     "scan": ("Read libraries in…", "Bibliotheken einlesen…"),
+    # -- keeping the index up to date (r30.0.0)
+    "refresh_all": ("Refresh everything", "Alles auffrischen"),
+    "refresh_stale": ("Catch up the old ones", "Nur Veraltete nachholen"),
+    "rebuild": ("Rebuild…", "Neu aufbauen…"),
+    "discard": ("Discard everything…", "Alles verwerfen…"),
+    "refresh_all_hint": (
+        "Read every library the index knows, again, wherever it recorded them — no "
+        "folder to choose. Marks and groups survive.",
+        "Jede dem Index bekannte Bibliothek erneut einlesen, dort wo er sie vermerkt "
+        "hat — ohne Ordnerwahl. Markierungen und Gruppen bleiben erhalten.",
+    ),
+    "refresh_stale_hint": (
+        "Only the libraries read before this revision knew about flags, edits and the "
+        "keyword hierarchy.",
+        "Nur die Bibliotheken, die eingelesen wurden, bevor Flags, Bearbeitungsstand "
+        "und Stichworthierarchie bekannt waren.",
+    ),
+    "rebuild_hint": (
+        "Empty the index and read every known library in again. Marks, groups and "
+        "saved searches survive.",
+        "Den Index leeren und jede bekannte Bibliothek neu einlesen. Markierungen, "
+        "Gruppen und gespeicherte Suchen bleiben erhalten.",
+    ),
+    "discard_hint": (
+        "Empty the index completely, marks, groups and saved searches included.",
+        "Den Index vollständig leeren, samt Markierungen, Gruppen und gespeicherten Suchen.",
+    ),
+    "rebuild_confirm": (
+        "Empty the index and read all {n} known librar(ies) in again?\n\n"
+        "Marks, groups and saved searches are kept and re-attached afterwards. "
+        "A library whose drive is not attached cannot be read back in — its entry "
+        "will be gone until you scan it again.",
+        "Den Index leeren und alle {n} bekannten Bibliothek(en) neu einlesen?\n\n"
+        "Markierungen, Gruppen und gespeicherte Suchen bleiben erhalten und werden "
+        "danach wieder angeheftet. Eine Bibliothek, deren Laufwerk nicht "
+        "angeschlossen ist, kann nicht zurückgelesen werden — ihr Eintrag fehlt dann, "
+        "bis du sie erneut einliest.",
+    ),
+    "discard_confirm": (
+        "Discard the whole index — {p} photograph(s) from {c} librar(ies), and every "
+        "mark, group and saved search?\n\nThis cannot be undone. Everything has to be "
+        "read in again, which needs the drives attached.",
+        "Den gesamten Index verwerfen — {p} Foto(s) aus {c} Bibliothek(en), dazu jede "
+        "Markierung, Gruppe und gespeicherte Suche?\n\nDas lässt sich nicht rückgängig "
+        "machen. Alles muss neu eingelesen werden, wozu die Laufwerke angeschlossen "
+        "sein müssen.",
+    ),
+    "refresh_done": (
+        "Read {r} librar(ies) again; {s} could not be reached. The index holds {p} photographs.",
+        "{r} Bibliothek(en) erneut gelesen, {s} nicht erreichbar. Der Index enthält {p} Fotos.",
+    ),
+    "refresh_unreachable": (
+        "Not reachable, left untouched: {n}",
+        "Nicht erreichbar, unverändert gelassen: {n}",
+    ),
+    "refresh_nothing": (
+        "Nothing to read again — the index knows no library yet.",
+        "Nichts erneut einzulesen — der Index kennt noch keine Bibliothek.",
+    ),
+    "refresh_nothing_stale": (
+        "Every library is already up to date.",
+        "Alle Bibliotheken sind bereits auf dem neuesten Stand.",
+    ),
+    "curation_kept": (
+        "{n} mark(s) and group membership(s) re-attached.",
+        "{n} Markierung(en) und Gruppenzugehörigkeit(en) wieder angeheftet.",
+    ),
+    "discard_done": ("The index is empty.", "Der Index ist leer."),
     "scan_running": ("Reading {n}…", "Liest {n}…"),
     "scan_where": ("Choose a folder or a drive to look in", "Ordner oder Laufwerk zum Durchsuchen"),
     "scan_done": (

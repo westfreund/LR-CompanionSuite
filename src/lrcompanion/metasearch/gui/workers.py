@@ -17,7 +17,7 @@ from PySide6.QtCore import QObject, Signal
 from ...logging_setup import get_logger
 from ..duplicates import identical, near, summary
 from ..query import search
-from ..scan import scan
+from ..scan import known_catalogs, refresh, scan
 from ..store import Index
 from ..subset import build
 
@@ -44,6 +44,62 @@ class ScanWorker(QObject):
             self.finished.emit(outcomes, counts)
         except Exception as exc:  # noqa: BLE001 - reported in the window
             log.error("Scan failed: %s", traceback.format_exc())
+            self.failed.emit(str(exc))
+
+
+class RefreshWorker(QObject):
+    """Reads every library the index already knows, again.
+
+    Needs no folder to be chosen: the index records where each catalog was.
+    A drive in a cupboard is reported, never dropped.
+    """
+
+    progress = Signal(int, int, str)
+    finished = Signal(object, object, object)  # outcomes, counts, unreachable
+    failed = Signal(str)
+
+    def __init__(self, index_path: str, only_stale: bool = False, rebuild: bool = False):
+        super().__init__()
+        self.index_path = index_path
+        self.only_stale = only_stale
+        self.rebuild = rebuild
+
+    def run(self) -> None:
+        try:
+            with Index.open(self.index_path or None) as index:
+                if self.rebuild:
+                    # The paths are read *before* the index is emptied, or
+                    # there would be nothing left to say where to look.
+                    here, gone = known_catalogs(index)
+                    index.clear(keep_curation=True)
+                    outcomes = scan([c.full_path for c in here], index, self.progress.emit)
+                else:
+                    outcomes, gone = refresh(index, self.only_stale, self.progress.emit)
+                counts = index.counts()
+            self.finished.emit(outcomes, counts, gone)
+        except Exception as exc:  # noqa: BLE001 - reported in the window
+            log.error("Refresh failed: %s", traceback.format_exc())
+            self.failed.emit(str(exc))
+
+
+class DiscardWorker(QObject):
+    """Empties the index completely -- curation included."""
+
+    finished = Signal(object, object, object)
+    failed = Signal(str)
+
+    def __init__(self, index_path: str):
+        super().__init__()
+        self.index_path = index_path
+
+    def run(self) -> None:
+        try:
+            with Index.open(self.index_path or None) as index:
+                index.clear(keep_curation=False)
+                counts = index.counts()
+            self.finished.emit([], counts, [])
+        except Exception as exc:  # noqa: BLE001 - reported in the window
+            log.error("Discarding the index failed: %s", traceback.format_exc())
             self.failed.emit(str(exc))
 
 

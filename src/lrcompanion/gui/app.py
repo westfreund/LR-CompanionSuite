@@ -89,6 +89,8 @@ from ..folders import label as action_label
 from ..journal import JOURNAL_SUFFIX
 from ..logging_setup import get_logger, setup_logging
 from ..planner import Plan
+from ..preferences import language as preferred_language
+from ..preferences import set_language as remember_language
 from ..report import human_bytes, render_result
 from ..resources import logo_for
 from ..resume import find_interruptions, remove_created_directories, revert_files
@@ -312,8 +314,11 @@ class MainWindow(QMainWindow):
         # An explicit --lang wins for this session; otherwise use what was set
         # last time, and only then fall back to English.
         self.state = load_state()
+        # What this start asked for, else what this window last used, else
+        # what the suite is set to. The window's own memory comes first
+        # because it is the more specific answer.
         chosen = language or self.state.get("language")
-        self.language = chosen if chosen in ("en", "de") else "en"
+        self.language = chosen if chosen in ("en", "de") else preferred_language()
         self.plan: Optional[Plan] = None
         self.folder_decisions: Dict[int, str] = {}
         #: The ordered rule list, as (pattern, action) pairs. Order is meaning.
@@ -1246,6 +1251,7 @@ class MainWindow(QMainWindow):
 
     def toggle_language(self) -> None:
         self.language = "de" if self.language == "en" else "en"
+        remember_language(self.language)
         self._retranslate()
         if self.plan is not None:
             self._show_plan(self.plan, None)

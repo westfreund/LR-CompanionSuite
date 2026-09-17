@@ -35,6 +35,8 @@ from PySide6.QtWidgets import (
 
 from ...gui.workers import run_in_thread, wait_for_threads
 from ...logging_setup import get_logger, setup_logging
+from ...preferences import language as preferred_language
+from ...preferences import set_language as remember_language
 from ...resources import logo_for
 from ...version import LINKREPAIR_NAME, REVISION, SUITE_NAME, __build_date__
 from .. import default_journal_dir
@@ -199,6 +201,7 @@ class LinkRepairWindow(QMainWindow):
 
     def toggle_language(self) -> None:
         self.language = "de" if self.language == "en" else "en"
+        remember_language(self.language)
         self._retranslate()
 
     def show_about(self) -> None:
@@ -341,11 +344,11 @@ class LinkRepairWindow(QMainWindow):
         self._compute_plan()
 
 
-def run(argv=None, language: str = "en", index_path: str = "") -> int:
+def run(argv=None, language: str = "", index_path: str = "") -> int:
     setup_logging(tag="lrlink")
     arguments = list(argv if argv is not None else sys.argv)
     application = QApplication.instance() or QApplication(arguments)
-    window = LinkRepairWindow(language=language, index_path=index_path)
+    window = LinkRepairWindow(language=preferred_language(language), index_path=index_path)
     # Set on the application, not only the window: that is what the macOS Dock
     # and the Windows task bar read.
     application.setWindowIcon(window.windowIcon())

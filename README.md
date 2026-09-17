@@ -9,7 +9,7 @@
 
 **Three tools that sit beside Adobe Lightroom Classic rather than replacing it.**
 
-[![Revision](https://img.shields.io/badge/revision-r29.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r30.0.0-blue)](CHANGELOG.md)
 [![Build date](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20GPL--3.0--or--later-green)](LICENSE)
@@ -211,6 +211,11 @@ because Lightroom already harvested the EXIF at import.
   already set, so choosing a camera changes what the year list says — a number
   beside a value is a promise that it leads somewhere. The same lists on the
   command line: `lrms values camera`, `lrms find --is camera=X100VI`.
+- **Four ways to keep the index current** — refresh everything, catch up only
+  the libraries left behind, rebuild, or discard — none of which needs a folder
+  to be chosen, because the index records where every library was. Marks and
+  groups survive a re-read; a library whose drive is in a cupboard is named,
+  never dropped.
 - **Named profiles** bundle which folders to scan, the search criteria and
   the export target under a name — load one on the Settings tab, the first
   tab there is, before doing anything else.

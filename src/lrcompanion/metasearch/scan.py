@@ -392,6 +392,41 @@ def _without_schema_warnings():
         logger.setLevel(previous)
 
 
+def known_catalogs(index: Index, only_stale: bool = False) -> tuple:
+    """Every library the index already knows, split into reachable and not.
+
+    The index records where each catalog was when it was read, so refreshing
+    what is already known needs no folder to be chosen again -- which is the
+    difference between "read this drive in" and "bring the index up to date".
+    """
+    here: list = []
+    gone: list = []
+    for catalog in index.catalogs():
+        if only_stale and int(catalog.detail or 1) >= DETAIL:
+            continue
+        path = Path(catalog.full_path)
+        (here if path.is_file() else gone).append(catalog)
+    return here, gone
+
+
+def refresh(
+    index: Index,
+    only_stale: bool = False,
+    progress: Optional[Callable[[int, int, str], None]] = None,
+    include_locked: bool = False,
+) -> tuple:
+    """Read every library the index already knows, again.
+
+    Returns the outcomes and the catalogs that could not be reached -- a drive
+    in a cupboard is not a failure, and dropping a library from the index
+    because its drive is unplugged would destroy the one thing the index is
+    for.
+    """
+    here, gone = known_catalogs(index, only_stale=only_stale)
+    outcomes = scan([c.full_path for c in here], index, progress, include_locked) if here else []
+    return outcomes, gone
+
+
 def scan(
     roots: list[str | Path],
     index: Index,
@@ -497,5 +532,13 @@ def scan(
             continue
 
         outcomes.append(Outcome(path, "read", images))
+
+    # Marks and group memberships the re-read displaced, put back on the
+    # photographs they belong to. Anything whose library could not be read
+    # today stays in the stash rather than being thrown away.
+    restored = index.apply_stash()
+    if restored:
+        log.info("Re-attached %d piece(s) of curation after the scan", restored)
+    index.db.commit()
 
     return outcomes

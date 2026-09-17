@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Iterable
 
 from ..logging_setup import get_logger
+from ..preferences import language as preferred_language
 from . import default_index_path
 from .curation import (
     CurationError,
@@ -36,7 +37,7 @@ from .facets import FIELDS as facet_fields
 from .facets import UnknownField, choose
 from .facets import values as facet_values
 from .query import Filter, by_ids, cameras, count, keywords, search
-from .scan import scan
+from .scan import known_catalogs, refresh, scan
 from .store import Index, IndexError_
 from .subset import SubsetError, build
 
@@ -243,6 +244,32 @@ def add_subcommands(inner, add_global_flags) -> None:
     )
     add_global_flags(p_scan)
 
+    p_refresh = inner.add_parser(
+        "refresh", help="read every library the index already knows, again"
+    )
+    p_refresh.add_argument("--index", default="")
+    p_refresh.add_argument(
+        "--stale-only",
+        action="store_true",
+        help="only libraries read before the current revision knew what it knows",
+    )
+    p_refresh.add_argument(
+        "--include-locked", action="store_true", help="read catalogs Lightroom has open"
+    )
+    add_global_flags(p_refresh)
+
+    p_rebuild = inner.add_parser(
+        "rebuild", help="empty the index and read every known library in again"
+    )
+    p_rebuild.add_argument("--index", default="")
+    p_rebuild.add_argument(
+        "--discard",
+        action="store_true",
+        help="empty it completely instead, marks, groups and saved searches included",
+    )
+    p_rebuild.add_argument("--yes", action="store_true", help="required for --discard")
+    add_global_flags(p_rebuild)
+
     p_status = inner.add_parser("status", help="what the index holds")
     p_status.add_argument("--index", default="")
     p_status.add_argument("--all", action="store_true", help="list copies too")
@@ -382,15 +409,17 @@ def _open(args) -> Index:
 
 
 def cmd_index(args: argparse.Namespace) -> int:
-    language = args.lang or "en"
+    language = preferred_language(args.lang)
     if not getattr(args, "index_command", None):
         print(
             _(
                 language,
-                "Say what to do: scan, status, find, keywords, values, duplicates, export, "
+                "Say what to do: scan, refresh, rebuild, status, find, keywords, values, "
+                "duplicates, export, "
                 "mark, unmark, marks, set-save, set-list, set-delete, group-add, "
                 "group-remove, group-list, group-show, group-delete, gui, tui.",
-                "Bitte angeben, was zu tun ist: scan, status, find, keywords, values, duplicates, "
+                "Bitte angeben, was zu tun ist: scan, refresh, rebuild, status, find, "
+                "keywords, values, duplicates, "
                 "export, mark, unmark, marks, set-save, set-list, set-delete, group-add, "
                 "group-remove, group-list, group-show, group-delete, gui, tui.",
             )
@@ -482,6 +511,98 @@ def _default_roots() -> list[str]:
     if volumes.is_dir():
         roots += [str(p) for p in volumes.iterdir() if p.is_dir() and not p.is_symlink()]
     return [r for r in roots if Path(r).exists()]
+
+
+def _say_outcomes(outcomes, unreachable, counts, language: str) -> None:
+    read = sum(1 for outcome in outcomes if outcome.state in ("read", "copy"))
+    print(
+        _(
+            language,
+            "Read {r} librar(ies) again; {s} could not be reached. The index holds {p}.",
+            "{r} Bibliothek(en) erneut gelesen, {s} nicht erreichbar. Der Index enthält {p}.",
+        ).format(r=read, s=len(unreachable), p=_n(counts["photos"], language))
+    )
+    for catalog in unreachable:
+        # Named, not counted: which drive to plug in is the useful part.
+        print(
+            "  ! {n:<40} {p}".format(n=catalog.name[:40], p=catalog.full_path)
+            + _(language, "  (drive not attached)", "  (Laufwerk nicht angeschlossen)")
+        )
+    for outcome in outcomes:
+        if outcome.state in ("failed", "locked"):
+            print("  {s}: {n} - {d}".format(s=outcome.state, n=outcome.path.name, d=outcome.detail))
+
+
+def _refresh(args, language: str) -> int:
+    """Read the libraries the index already knows, without choosing folders.
+
+    The index records where each catalog was; asking for them again is the
+    difference between "read this drive in" and "bring the index up to date".
+    """
+    with Index.open(args.index or None) as index:
+        here, gone = known_catalogs(index, only_stale=args.stale_only)
+        if not here:
+            print(
+                _(
+                    language,
+                    "Every library is already up to date."
+                    if args.stale_only
+                    else "The index knows no library yet -- scan one in first.",
+                    "Alle Bibliotheken sind bereits auf dem neuesten Stand."
+                    if args.stale_only
+                    else "Der Index kennt noch keine Bibliothek — bitte zuerst einlesen.",
+                )
+            )
+            return OK
+        outcomes, gone = refresh(
+            index,
+            only_stale=args.stale_only,
+            progress=lambda n, total, name: print("  [{n}/{t}] {f}".format(n=n, t=total, f=name)),
+            include_locked=args.include_locked,
+        )
+        _say_outcomes(outcomes, gone, index.counts(), language)
+    return OK
+
+
+def _rebuild(args, language: str) -> int:
+    with Index.open(args.index or None) as index:
+        counts = index.counts()
+        if args.discard:
+            if not args.yes:
+                # Nothing here can be undone, so it is not done on a typo.
+                print(
+                    _(
+                        language,
+                        "This would discard {p} photograph(s) from {c} librar(ies), and every "
+                        "mark, group and saved search. Add --yes if that is what you want.",
+                        "Das würde {p} Foto(s) aus {c} Bibliothek(en) verwerfen, dazu jede "
+                        "Markierung, Gruppe und gespeicherte Suche. Mit --yes bestätigen.",
+                    ).format(p=_n(counts["photos"], language), c=counts["catalogs"])
+                )
+                return USAGE
+            index.clear(keep_curation=False)
+            print(_(language, "The index is empty.", "Der Index ist leer."))
+            return OK
+
+        here, _gone = known_catalogs(index)
+        if not here:
+            print(
+                _(
+                    language,
+                    "The index knows no library it could read again.",
+                    "Der Index kennt keine Bibliothek, die er erneut lesen könnte.",
+                )
+            )
+            return OK
+        paths = [catalog.full_path for catalog in here]
+        index.clear(keep_curation=True)
+        outcomes = scan(
+            paths,
+            index,
+            progress=lambda n, total, name: print("  [{n}/{t}] {f}".format(n=n, t=total, f=name)),
+        )
+        _say_outcomes(outcomes, [], index.counts(), language)
+    return OK
 
 
 def _status(args, language: str) -> int:
@@ -1092,6 +1213,8 @@ HANDLERS = {
     "status": _status,
     "find": _find,
     "keywords": _keywords,
+    "refresh": _refresh,
+    "rebuild": _rebuild,
     "values": _values,
     "duplicates": _duplicates,
     "export": _export,

@@ -61,11 +61,14 @@ from PySide6.QtWidgets import (
 )
 
 from ...logging_setup import get_logger, setup_logging
+from ...preferences import language as preferred_language
+from ...preferences import set_language as remember_language
 from ...resources import logo_for
 from ...version import METASEARCH_NAME, REVISION, SUITE_NAME, __build_date__
 from .. import default_index_path
 from ..facets import values as facet_values
 from ..query import Filter, cameras, lenses
+from ..scan import known_catalogs
 from ..store import DETAIL, Index, IndexError_
 from .facets import pick as pick_values
 from .i18n import tr
@@ -74,7 +77,14 @@ from .profiles import delete_profile as delete_search_profile
 from .profiles import list_profiles as list_search_profiles
 from .profiles import load_profile as load_search_profile
 from .profiles import save_profile as save_search_profile
-from .workers import DuplicateWorker, ExportWorker, ScanWorker, SearchWorker
+from .workers import (
+    DiscardWorker,
+    DuplicateWorker,
+    ExportWorker,
+    RefreshWorker,
+    ScanWorker,
+    SearchWorker,
+)
 
 log = get_logger("metasearch.gui")
 
@@ -671,6 +681,32 @@ class MetaSearchWindow(QMainWindow):
         row.addWidget(self.index_label)
         column.addLayout(row)
 
+        # Keeping the index current, which needs no folder to be chosen: the
+        # index already records where every library was. The two that throw
+        # something away sit apart from the two that do not, and both ask
+        # first.
+        upkeep = QHBoxLayout()
+        self.refresh_all_button = QPushButton()
+        self.refresh_all_button.clicked.connect(lambda: self.do_refresh(False))
+        self.refresh_stale_button = QPushButton()
+        self.refresh_stale_button.clicked.connect(lambda: self.do_refresh(True))
+        upkeep.addWidget(self.refresh_all_button)
+        upkeep.addWidget(self.refresh_stale_button)
+        upkeep.addSpacing(16)
+        divider = QFrame()
+        divider.setFrameShape(QFrame.VLine)
+        divider.setFrameShadow(QFrame.Sunken)
+        upkeep.addWidget(divider)
+        upkeep.addSpacing(16)
+        self.rebuild_button = QPushButton()
+        self.rebuild_button.clicked.connect(self.do_rebuild)
+        self.discard_button = QPushButton()
+        self.discard_button.clicked.connect(self.do_discard)
+        upkeep.addWidget(self.rebuild_button)
+        upkeep.addWidget(self.discard_button)
+        upkeep.addStretch(1)
+        column.addLayout(upkeep)
+
         self.drives_group = QGroupBox()
         drives = QVBoxLayout(self.drives_group)
         self.drive_table = QTableWidget(0, 4)
@@ -842,6 +878,14 @@ class MetaSearchWindow(QMainWindow):
 
         self.scan_button.setText(tr("scan", language))
         self.copies_toggle.setText(tr("show_copies", language))
+        for button, key in (
+            (self.refresh_all_button, "refresh_all"),
+            (self.refresh_stale_button, "refresh_stale"),
+            (self.rebuild_button, "rebuild"),
+            (self.discard_button, "discard"),
+        ):
+            button.setText(tr(key, language))
+            button.setToolTip(tr("{k}_hint".format(k=key), language))
         self.drives_group.setTitle(tr("drives", language))
         self.libraries_group.setTitle(tr("libraries", language))
         self.drive_table.setHorizontalHeaderLabels(
@@ -898,6 +942,9 @@ class MetaSearchWindow(QMainWindow):
 
     def toggle_language(self) -> None:
         self.language = "de" if self.language == "en" else "en"
+        # Remembered for the whole suite, not just this window: switching the
+        # language in every tool at every start is a chore, not a setting.
+        remember_language(self.language)
         self._retranslate()
         self._refresh_libraries()
 
@@ -926,6 +973,10 @@ class MetaSearchWindow(QMainWindow):
             self.duplicates_button,
             self.export_button,
             self.scan_all_roots_button,
+            self.refresh_all_button,
+            self.refresh_stale_button,
+            self.rebuild_button,
+            self.discard_button,
         ):
             button.setEnabled(not busy)
         self.progress.setRange(0, 0 if busy else 100)
@@ -1055,6 +1106,105 @@ class MetaSearchWindow(QMainWindow):
         worker.finished.connect(self._scan_done)
         worker.failed.connect(self._failed)
         self._start(worker)
+
+    def do_refresh(self, only_stale: bool) -> None:
+        """Read every known library again -- or only the ones left behind."""
+        try:
+            with Index.open(self.index_path or None, create=False) as index:
+                here, _gone = known_catalogs(index, only_stale=only_stale)
+        except Exception as exc:  # noqa: BLE001 - shown in the window
+            log.info("Nothing to refresh: %s", exc)
+            self.say(tr("index_empty", self.language))
+            return
+        if not here:
+            self.say(
+                tr("refresh_nothing_stale" if only_stale else "refresh_nothing", self.language)
+            )
+            return
+        self._busy(True, tr("working", self.language))
+        self._start_refresh(RefreshWorker(self.index_path, only_stale=only_stale))
+
+    def do_rebuild(self) -> None:
+        try:
+            with Index.open(self.index_path or None, create=False) as index:
+                here, _gone = known_catalogs(index)
+        except Exception as exc:  # noqa: BLE001 - shown in the window
+            log.info("Nothing to rebuild: %s", exc)
+            self.say(tr("index_empty", self.language))
+            return
+        if not here:
+            self.say(tr("refresh_nothing", self.language))
+            return
+        answer = QMessageBox.question(
+            self,
+            METASEARCH_NAME,
+            tr("rebuild_confirm", self.language).format(n=len(here)),
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        self._busy(True, tr("working", self.language))
+        self._start_refresh(RefreshWorker(self.index_path, rebuild=True))
+
+    def do_discard(self) -> None:
+        """Empty the index entirely. The one thing here that cannot be undone."""
+        try:
+            with Index.open(self.index_path or None, create=False) as index:
+                counts = index.counts()
+        except Exception as exc:  # noqa: BLE001 - shown in the window
+            log.info("Nothing to discard: %s", exc)
+            self.say(tr("index_empty", self.language))
+            return
+        answer = QMessageBox.question(
+            self,
+            METASEARCH_NAME,
+            tr("discard_confirm", self.language).format(
+                p=self._n(counts["photos"]), c=counts["catalogs"]
+            ),
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        self._busy(True, tr("working", self.language))
+        worker = DiscardWorker(self.index_path)
+        worker.finished.connect(self._refresh_done)
+        worker.failed.connect(self._failed)
+        self._start(worker)
+
+    def _start_refresh(self, worker) -> None:
+        worker.progress.connect(self._scan_progress)
+        worker.finished.connect(self._refresh_done)
+        worker.failed.connect(self._failed)
+        self._start(worker)
+
+    def _refresh_done(self, outcomes, counts, unreachable) -> None:
+        self._busy(False)
+        read = sum(1 for outcome in outcomes if outcome.state in ("read", "copy"))
+        if not outcomes and not unreachable:
+            self.say(tr("discard_done", self.language))
+        else:
+            self.say(
+                tr("refresh_done", self.language).format(
+                    r=read, s=len(unreachable), p=self._n(counts["photos"])
+                )
+            )
+        if unreachable:
+            # Named rather than counted: which drive to plug in is the useful
+            # part, and an index that quietly drops a library is worse than
+            # one that says it could not reach it.
+            self.say(
+                tr("refresh_unreachable", self.language).format(
+                    n=", ".join(catalog.name for catalog in unreachable)
+                )
+            )
+        for outcome in outcomes:
+            if outcome.state in ("failed", "locked"):
+                self.say(
+                    "{s}: {n} — {d}".format(s=outcome.state, n=outcome.path.name, d=outcome.detail)
+                )
+        self._refresh_libraries()
 
     def _scan_progress(self, number: int, total: int, name: str) -> None:
         self.status_label.setText(tr("scan_running", self.language).format(n=name))
@@ -1431,8 +1581,11 @@ def run(argv: Optional[list] = None) -> int:
     """Open the window on its own."""
     setup_logging(tag="lrms-gui")
     application = QApplication.instance() or QApplication(list(argv or sys.argv))
-    language = "de" if "--lang=de" in (argv or sys.argv) else "en"
-    window = MetaSearchWindow(language=language)
+    # The stored preference, unless this start said otherwise. The window's
+    # own default stays English so that a test constructing one is not at the
+    # mercy of the machine it runs on.
+    asked = "de" if "--lang=de" in (argv or sys.argv) else None
+    window = MetaSearchWindow(language=preferred_language(asked))
     # Set on the application, not only the window: that is what the macOS Dock
     # and the Windows task bar read.
     application.setWindowIcon(window.windowIcon())

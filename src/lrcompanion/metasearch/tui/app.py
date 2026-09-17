@@ -38,6 +38,7 @@ from textual.widgets import (
 )
 
 from ...logging_setup import setup_logging
+from ...preferences import set_language as remember_language
 from ...version import METASEARCH_NAME, REVISION, __build_date__
 from .. import default_index_path
 from ..curation import (
@@ -56,7 +57,7 @@ from ..facets import FACETS, choose
 from ..facets import FIELDS as FACET_FIELDS
 from ..facets import values as facet_values
 from ..query import Filter, Hit, by_ids, search
-from ..scan import scan
+from ..scan import known_catalogs, refresh, scan
 from ..store import DETAIL, Index, IndexError_
 from ..subset import SubsetError, build
 
@@ -74,6 +75,33 @@ TEXT = {
         "Gezählt unter den übrigen Kriterien — eine Zahl führt also immer irgendwohin.",
     ),
     "picked_values": ("Picked values", "Gewählte Werte"),
+    "refresh_all": ("Refresh everything", "Alles auffrischen"),
+    "refresh_stale": ("Catch up the old ones", "Nur Veraltete nachholen"),
+    "rebuild": ("Rebuild", "Neu aufbauen"),
+    "discard": ("Discard everything", "Alles verwerfen"),
+    "refresh_done": (
+        "Read {r} librar(ies) again; {s} could not be reached.",
+        "{r} Bibliothek(en) erneut gelesen, {s} nicht erreichbar.",
+    ),
+    "refresh_nothing": (
+        "Nothing to read again.",
+        "Nichts erneut einzulesen.",
+    ),
+    "rebuild_confirm": (
+        "Empty the index and read all {n} known librar(ies) in again? Marks, groups "
+        "and saved searches are kept.",
+        "Den Index leeren und alle {n} bekannten Bibliothek(en) neu einlesen? "
+        "Markierungen, Gruppen und gespeicherte Suchen bleiben erhalten.",
+    ),
+    "discard_confirm": (
+        "Discard the whole index, every mark, group and saved search included? "
+        "This cannot be undone.",
+        "Den gesamten Index verwerfen, samt jeder Markierung, Gruppe und "
+        "gespeicherten Suche? Das lässt sich nicht rückgängig machen.",
+    ),
+    "discard_done": ("The index is empty.", "Der Index ist leer."),
+    "yes": ("Yes", "Ja"),
+    "no": ("No", "Nein"),
     "flag_picked": ("picked", "markiert"),
     "flag_unflagged": ("unflagged", "unmarkiert"),
     "flag_rejected": ("rejected", "abgelehnt"),
@@ -337,6 +365,35 @@ class ValuesScreen(ModalScreen):
         self.dismiss(None)
 
 
+class ConfirmScreen(ModalScreen):
+    """One question with two answers, for the two things that throw away work."""
+
+    BINDINGS = [Binding("escape", "dismiss_no", "No")]
+
+    def __init__(self, question: str, language: str):
+        super().__init__()
+        self.question = question
+        self.language = language
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="confirm-box"):
+            yield Static(self.question, classes="hint")
+            with Horizontal():
+                yield Button(tr("yes", self.language), id="btn-yes", variant="error")
+                yield Button(tr("no", self.language), id="btn-no", variant="primary")
+
+    @on(Button.Pressed, "#btn-yes")
+    def _yes(self) -> None:
+        self.dismiss(True)
+
+    @on(Button.Pressed, "#btn-no")
+    def _no(self) -> None:
+        self.dismiss(False)
+
+    def action_dismiss_no(self) -> None:
+        self.dismiss(False)
+
+
 class MetaSearchTuiApp(App[int]):
     """Interactive front end for LR-MetaSearch."""
 
@@ -421,6 +478,13 @@ class MetaSearchTuiApp(App[int]):
         with Horizontal(id="scan-row"):
             yield Input(placeholder=tr("scan_where", self.language), id="scan-path")
             yield Button(tr("scan", self.language), id="btn-scan", variant="primary")
+        # Keeping the index current needs no path: it already records where
+        # every library was when it was read.
+        with Horizontal(id="upkeep-row"):
+            yield Button(tr("refresh_all", self.language), id="btn-refresh")
+            yield Button(tr("refresh_stale", self.language), id="btn-refresh-stale")
+            yield Button(tr("rebuild", self.language), id="btn-rebuild", variant="warning")
+            yield Button(tr("discard", self.language), id="btn-discard", variant="error")
         yield Static("", id="scan-summary")
         yield Label(tr("col_drive", self.language), classes="section")
         yield DataTable(id="drives", zebra_stripes=True)
@@ -509,6 +573,7 @@ class MetaSearchTuiApp(App[int]):
 
     def action_toggle_language(self) -> None:
         self.language = "de" if self.language == "en" else "en"
+        remember_language(self.language)
         self.notify("Language: {l}".format(l=self.language.upper()))
 
     # -- search ---------------------------------------------------------------
@@ -658,6 +723,65 @@ class MetaSearchTuiApp(App[int]):
         self.query_one("#scan-summary", Static).update(
             tr("scan_done", self.language).format(r=read)
         )
+        self._refresh_libraries()
+
+    # -- keeping the index up to date -------------------------------------------
+
+    @on(Button.Pressed, "#btn-refresh")
+    def _refresh_pressed(self) -> None:
+        self._refresh_worker(False, False)
+
+    @on(Button.Pressed, "#btn-refresh-stale")
+    def _refresh_stale_pressed(self) -> None:
+        self._refresh_worker(True, False)
+
+    @on(Button.Pressed, "#btn-rebuild")
+    def _rebuild_pressed(self) -> None:
+        with Index.open(self.index_path, create=True) as index:
+            here, _gone = known_catalogs(index)
+        if not here:
+            self.notify(tr("refresh_nothing", self.language), severity="warning")
+            return
+        self.push_screen(
+            ConfirmScreen(tr("rebuild_confirm", self.language).format(n=len(here)), self.language),
+            lambda yes: self._refresh_worker(False, True) if yes else None,
+        )
+
+    @on(Button.Pressed, "#btn-discard")
+    def _discard_pressed(self) -> None:
+        self.push_screen(
+            ConfirmScreen(tr("discard_confirm", self.language), self.language),
+            lambda yes: self._discard_worker() if yes else None,
+        )
+
+    @work(thread=True, exclusive=True, group="index")
+    def _refresh_worker(self, only_stale: bool, rebuild: bool) -> None:
+        with Index.open(self.index_path, create=True) as index:
+            if rebuild:
+                # Read where the libraries are *before* emptying the index, or
+                # there is nothing left to say where to look.
+                here, gone = known_catalogs(index)
+                index.clear(keep_curation=True)
+                outcomes = scan([c.full_path for c in here], index)
+            else:
+                outcomes, gone = refresh(index, only_stale=only_stale)
+        self.call_from_thread(self._refresh_finished, outcomes, gone)
+
+    def _refresh_finished(self, outcomes, gone) -> None:
+        read = sum(1 for o in outcomes if o.state in ("read", "copy"))
+        self.query_one("#scan-summary", Static).update(
+            tr("refresh_done", self.language).format(r=read, s=len(gone))
+        )
+        self._refresh_libraries()
+
+    @work(thread=True, exclusive=True, group="index")
+    def _discard_worker(self) -> None:
+        with Index.open(self.index_path, create=True) as index:
+            index.clear(keep_curation=False)
+        self.call_from_thread(self._discard_finished)
+
+    def _discard_finished(self) -> None:
+        self.query_one("#scan-summary", Static).update(tr("discard_done", self.language))
         self._refresh_libraries()
 
     # -- curating ---------------------------------------------------------------

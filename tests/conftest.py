@@ -19,6 +19,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from lrcompanion import preferences
 from lrcompanion.logging_setup import setup_logging  # noqa: E402
 
 SCHEMA = """
@@ -438,6 +439,12 @@ def _isolate_user_directories(tmp_path_factory, monkeypatch):
     log_dir = root / "logs"
     monkeypatch.setenv("LRFC_LOG_DIR", str(log_dir))
     setup_logging(log_dir=log_dir, quiet=True)
+    # And out of the machine's own language. Since r30.0.0 every front end
+    # falls back to what the computer is set to when nobody has chosen, which
+    # is right for a person and wrong for a test: asserting on English output
+    # would otherwise pass or fail depending on whose Mac it ran on. A test
+    # that wants the other language asks for it, as a person would.
+    preferences.set_language("en")
 
 
 @pytest.fixture

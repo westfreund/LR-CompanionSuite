@@ -9,6 +9,7 @@ import argparse
 import sys
 from typing import Optional, Sequence
 
+from ..preferences import preferences_path, set_language
 from ..version import REVISION, SUITE_NAME, __build_date__
 from . import TOOLS
 
@@ -25,11 +26,27 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         action="version",
         version="{n} {r} - build {d}".format(n=SUITE_NAME, r=REVISION, d=__build_date__),
     )
-    parser.add_argument("--lang", choices=["en", "de"], default=None)
+    parser.add_argument("--lang", choices=["en", "de"], default=None, help="for this run only")
+    parser.add_argument(
+        "--set-language",
+        choices=["en", "de"],
+        default=None,
+        help="remember this language for every tool in the suite, then stop",
+    )
     parser.add_argument(
         "--list", action="store_true", help="name the tools instead of opening the window"
     )
     args = parser.parse_args(argv)
+
+    if args.set_language:
+        set_language(args.set_language)
+        print(
+            "Die Suite spricht jetzt Deutsch."
+            if args.set_language == "de"
+            else "The suite now speaks English."
+        )
+        print("  {p}".format(p=preferences_path()))
+        return 0
 
     if args.list:
         for tool in TOOLS:
@@ -48,7 +65,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print("  {n:<20} {c}".format(n=tool.name, c=tool.command))
         return 1
 
-    return run(["lrcs"] + (["--lang=de"] if args.lang == "de" else []))
+    # The launcher reads the stored preference itself; only an explicit
+    # ``--lang`` has to be handed on.
+    return run(["lrcs"] + (["--lang={c}".format(c=args.lang)] if args.lang else []))
 
 
 if __name__ == "__main__":  # pragma: no cover - module entry point

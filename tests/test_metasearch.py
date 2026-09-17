@@ -1409,3 +1409,130 @@ def test_status_says_which_libraries_know_nothing_of_flags(decided, capsys):
     assert main(["status", "--index", str(decided.path)]) == 0
     printed = capsys.readouterr().out
     assert "read before flags" in printed
+
+
+# -- keeping the index up to date, without losing the curation (O-39) --------
+
+
+@pytest.fixture
+def curated(library, tmp_path):
+    """An index with a library in it, and an opinion about one photograph."""
+    index = Index.open(tmp_path / "index.db")
+    scan([library.catalog_path], index)
+    first = index.db.execute("select id from photos order by id").fetchone()[0]
+    curation.mark(index, [first], "pick")
+    curation.add_to_group(index, "Best of", [first])
+    index.db.commit()
+    yield index
+    index.close()
+
+
+def _curation(index):
+    return (
+        index.db.execute("select count(*) from marks").fetchone()[0],
+        index.db.execute("select count(*) from group_photos").fetchone()[0],
+    )
+
+
+def test_reading_a_library_again_keeps_its_marks_and_groups(curated, library):
+    """Until r30.0.0 this silently deleted both.
+
+    ``marks`` and ``group_photos`` hang on the index's own row ids, which do
+    not survive a re-read -- so they cascaded away with the photographs, and
+    the group was left as an empty shell with its name intact. Nobody notices
+    until they look, which is the worst kind of data loss.
+    """
+    assert _curation(curated) == (1, 1)
+    scan([library.catalog_path], curated)
+    assert _curation(curated) == (1, 1)
+    # ... and on the same photograph, not just on any photograph.
+    marked = curated.db.execute(
+        "select p.base_name from marks m join photos p on p.id = m.photo"
+    ).fetchone()[0]
+    assert marked == "A0001"
+
+
+def test_emptying_the_index_and_reading_it_again_keeps_the_curation(curated, library):
+    curated.clear(keep_curation=True)
+    assert curated.db.execute("select count(*) from photos").fetchone()[0] == 0
+    assert curated.stashed() == 2
+    scan([library.catalog_path], curated)
+    assert _curation(curated) == (1, 1)
+    assert curated.stashed() == 0
+
+
+def test_discarding_the_index_discards_the_curation_too(curated, library):
+    """The one operation here that cannot be undone, and says so."""
+    curated.clear(keep_curation=False)
+    assert curated.stashed() == 0
+    assert curated.db.execute("select count(*) from groups").fetchone()[0] == 0
+    assert curated.db.execute("select count(*) from filter_sets").fetchone()[0] == 0
+    scan([library.catalog_path], curated)
+    assert _curation(curated) == (0, 0)
+
+
+def test_curation_waits_for_a_library_that_could_not_be_read(curated, tmp_path):
+    """A drive in a cupboard must not cost somebody their marks.
+
+    The stash keeps what it cannot place, so the marks come back when the
+    library does -- rather than being thrown away because the drive was
+    unplugged on the day of the rebuild.
+    """
+    curated.clear(keep_curation=True)
+    assert curated.stashed() == 2
+    scan([tmp_path / "nothing-here"], curated)
+    assert curated.stashed() == 2
+
+
+def test_the_index_can_read_again_what_it_already_knows(curated, library):
+    """No folder to choose: the index recorded where each catalog was."""
+    from lrcompanion.metasearch.scan import known_catalogs, refresh
+
+    here, gone = known_catalogs(curated)
+    assert [c.name for c in here] == [Path(library.catalog_path).stem]
+    assert gone == []
+    outcomes, gone = refresh(curated)
+    assert [o.state for o in outcomes] == ["read"]
+    assert gone == []
+
+
+def test_a_library_whose_drive_is_gone_is_named_not_dropped(curated, library, tmp_path):
+    """Dropping it would destroy the one thing the index is for."""
+    from lrcompanion.metasearch.scan import known_catalogs, refresh
+
+    was_called = Path(library.catalog_path).stem
+    Path(library.catalog_path).rename(tmp_path / "somewhere-else.lrcat")
+    here, gone = known_catalogs(curated)
+    assert here == []
+    # Still named as the index knew it, so a person can tell which drive.
+    assert [c.name for c in gone] == [was_called]
+    outcomes, gone = refresh(curated)
+    assert outcomes == []
+    assert len(gone) == 1
+    # The entry is still there, with everything it knew.
+    assert curated.db.execute("select count(*) from photos").fetchone()[0] == 3
+
+
+def test_only_the_libraries_left_behind(curated):
+    from lrcompanion.metasearch.scan import known_catalogs
+
+    assert known_catalogs(curated, only_stale=True)[0] == []
+    curated.db.execute("update catalogs set detail = 1")
+    curated.db.commit()
+    assert len(known_catalogs(curated, only_stale=True)[0]) == 1
+
+
+def test_the_command_line_reads_everything_again(curated, capsys):
+    from lrcompanion.metasearch.main import main
+
+    assert main(["refresh", "--index", str(curated.path)]) == 0
+    assert "1" in capsys.readouterr().out
+
+
+def test_discarding_from_the_command_line_needs_saying_so_twice(curated, capsys):
+    from lrcompanion.metasearch.main import main
+
+    assert main(["rebuild", "--index", str(curated.path), "--discard"]) == 2
+    assert "--yes" in capsys.readouterr().out
+    # Nothing was touched by the refusal.
+    assert curated.db.execute("select count(*) from photos").fetchone()[0] == 3

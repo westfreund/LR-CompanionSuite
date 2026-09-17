@@ -476,3 +476,52 @@ def test_a_library_read_before_this_revision_says_so(qt_app, index_with_decision
     window._warn_if_partly_read("camera")
     assert window.log_view.toPlainText() == ""
     window.close()
+
+
+# -- keeping the index up to date, from the window (O-39) --------------------
+
+
+def test_the_window_offers_four_ways_to_keep_the_index_current(qt_app, index_with_a_library):
+    window = MetaSearchWindow(language="de", index_path=index_with_a_library)
+    assert [
+        button.text()
+        for button in (
+            window.refresh_all_button,
+            window.refresh_stale_button,
+            window.rebuild_button,
+            window.discard_button,
+        )
+    ] == ["Alles auffrischen", "Nur Veraltete nachholen", "Neu aufbauen…", "Alles verwerfen…"]
+    window.close()
+
+
+def test_refreshing_needs_no_folder_to_be_chosen(qt_app, index_with_a_library):
+    """The index already recorded where every library was."""
+    from lrcompanion.metasearch.scan import known_catalogs
+    from lrcompanion.metasearch.store import Index as OpenIndex
+
+    with OpenIndex.open(index_with_a_library, create=False) as index:
+        here, gone = known_catalogs(index)
+    assert len(here) == 1 and gone == []
+
+
+def test_nothing_is_discarded_without_being_asked(qt_app, index_with_a_library, monkeypatch):
+    """Both destructive buttons ask, and a "no" changes nothing."""
+    from PySide6.QtWidgets import QMessageBox
+
+    from lrcompanion.metasearch.store import Index as OpenIndex
+
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    asked = []
+
+    def refuse(*args, **kwargs):
+        asked.append(args[2] if len(args) > 2 else "")
+        return QMessageBox.No
+
+    monkeypatch.setattr(QMessageBox, "question", staticmethod(refuse))
+    window.do_discard()
+    window.do_rebuild()
+    assert len(asked) == 2
+    with OpenIndex.open(index_with_a_library, create=False) as index:
+        assert index.counts()["photos"] == 2
+    window.close()

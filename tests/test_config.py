@@ -95,3 +95,63 @@ def test_missing_profile_raises(tmp_path):
 def test_with_structure_uses_presets():
     settings = Settings(catalog="x").with_structure("year/month/day")
     assert settings.structure == ("{yyyy}", "{mm}", "{dd}")
+
+
+# -- the language the whole suite speaks (O-39) ------------------------------
+
+
+def test_a_chosen_language_outlives_the_window(monkeypatch, tmp_path):
+    """Switching the language in every tool at every start is a chore.
+
+    Before r30.0.0 each front end began in English and offered a switch that
+    lasted until it was closed, which is not a setting.
+    """
+    from lrcompanion import preferences
+
+    monkeypatch.setenv("LRFC_CONFIG_DIR", str(tmp_path / "cfg"))
+    assert not preferences.is_set()
+    preferences.set_language("de")
+    assert preferences.is_set()
+    assert preferences.language() == "de"
+    # An explicit --lang still has the last word: an instruction for this one
+    # run must not be overruled by a setting made weeks ago.
+    assert preferences.language("en") == "en"
+
+
+def test_an_unknown_language_is_refused(monkeypatch, tmp_path):
+    from lrcompanion import preferences
+
+    monkeypatch.setenv("LRFC_CONFIG_DIR", str(tmp_path / "cfg"))
+    with pytest.raises(ValueError):
+        preferences.set_language("fr")
+
+
+def test_the_language_is_guessed_before_anybody_has_chosen(monkeypatch, tmp_path):
+    from lrcompanion import preferences
+
+    monkeypatch.setenv("LRFC_CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("LC_ALL", "de_DE.UTF-8")
+    assert preferences.system_language() == "de"
+    assert preferences.language() == "de"
+    monkeypatch.setenv("LC_ALL", "en_GB.UTF-8")
+    assert preferences.language() == "en"
+    # Anything the suite is not written in falls back to what it is written in.
+    monkeypatch.setenv("LC_ALL", "fr_FR.UTF-8")
+    monkeypatch.setattr(preferences, "_macos_language", lambda: "")
+    monkeypatch.setattr(preferences.locale, "getdefaultlocale", lambda: ("fr_FR", "UTF-8"))
+    assert preferences.system_language() == "en"
+
+
+def test_an_unreadable_preferences_file_is_not_fatal(monkeypatch, tmp_path):
+    """A preference that cannot be read is a small inconvenience.
+
+    Refusing to start over one would be a large one.
+    """
+    from lrcompanion import preferences
+
+    monkeypatch.setenv("LRFC_CONFIG_DIR", str(tmp_path / "cfg"))
+    path = preferences.preferences_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{not json at all", encoding="utf-8")
+    assert preferences.language() in ("en", "de")
+    assert not preferences.is_set()

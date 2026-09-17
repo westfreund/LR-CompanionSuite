@@ -1,6 +1,6 @@
 # Installation
 
-**Revision r29.0.0 · Build-Datum 2026-09-17**
+**Revision r30.0.0 · Build-Datum 2026-09-17**
 
 LR-FolderCraft ist ein Python-Paket. Die Installationsskripte legen eine
 isolierte virtuelle Umgebung an, sodass am System-Python nichts verändert wird.
@@ -187,6 +187,24 @@ legen:
 ```bash
 export LRFC_BACKUP_DIR=/Volumes/Backup/lrfc
 ```
+
+## Die Sprache
+
+Jedes Werkzeug der Suite — die drei Fenster, die Terminaloberflächen und die
+Kommandozeilen — spricht dieselbe Sprache und merkt sie sich:
+
+```bash
+lrcs --set-language de       # ab jetzt ist alles deutsch
+lrcs --set-language en
+lrms --lang en find …        # nur für diesen einen Aufruf, egal was gesetzt ist
+```
+
+Der Umschalter im Menü **Aktionen** jedes Fensters setzt sie ebenfalls für
+alle. Solange niemand gewählt hat, entscheidet die Einstellung des Rechners —
+auf macOS also, was in den Systemeinstellungen steht, und nicht, was `LANG` im
+Terminal gerade behauptet.
+
+Abgelegt wird sie in `preferences.json` neben den Profilen.
 
 ## Deinstallation
 

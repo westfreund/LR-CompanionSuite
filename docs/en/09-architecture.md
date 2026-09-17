@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r29.0.0 · Build date 2026-09-17**
+**Revision r30.0.0 · Build date 2026-09-17**
 
 ## Guiding rule
 
@@ -64,6 +64,7 @@ LR-FolderCraft/
 │   ├── tui/
 │   │   ├── app.py                   the Textual application
 │   │   └── app.tcss                 its stylesheet
+│   ├── preferences.py               what the whole suite remembers: the language
 │   ├── metasearch/                  LR-MetaSearch, strictly separate
 │   │   ├── store.py                the index file and its schema
 │   │   ├── scan.py                 finding and reading catalogs
@@ -94,7 +95,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           799 tests, synthetic catalog fixture
+├── tests/                           815 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```

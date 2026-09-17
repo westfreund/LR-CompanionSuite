@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r29.0.0 · Build-Datum 2026-09-17**
+**Revision r30.0.0 · Build-Datum 2026-09-17**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -43,6 +43,41 @@ umgerechnet.
 Ein Katalog, den Lightroom gerade geöffnet hat, wird **gemeldet und
 übersprungen** statt hinter dessen Rücken gelesen. Mit `--include-locked` auch
 gelesen; die Angaben können dann veraltet sein.
+
+### Den Index aktuell halten
+
+![Der Reiter „Bibliotheken“](../images/metasearch-de-libraries.png)
+
+Der Index vermerkt, wo jede Bibliothek lag, als er sie gelesen hat — ihn auf
+den neuesten Stand zu bringen verlangt also keine erneute Ordnerwahl:
+
+```bash
+lrms refresh                     # jede bekannte Bibliothek erneut lesen
+lrms refresh --stale-only        # nur die hinter dem aktuellen Lesestand
+lrms rebuild                     # leeren und jede bekannte Bibliothek neu lesen
+lrms rebuild --discard --yes     # vollständig leeren, samt Kuratierung
+```
+
+Im Fenster stehen dieselben vier im Reiter „Bibliotheken“: **Alles
+auffrischen**, **Nur Veraltete nachholen**, **Neu aufbauen…** und **Alles
+verwerfen…**. Die letzten beiden fragen vorher nach, und `--discard`
+verweigert ohne `--yes`.
+
+| | Was es tut | Was es kostet |
+| --- | --- | --- |
+| Alles auffrischen | Liest jede bekannte Bibliothek erneut | nichts |
+| Nur Veraltete nachholen | Nur die, die vor dem aktuellen Lesestand eingelesen wurden | nichts |
+| Neu aufbauen | Leert den Index, liest jede bekannte Bibliothek neu | Eine Bibliothek ohne angeschlossenes Laufwerk fällt heraus, bis sie erneut eingelesen wird |
+| Alles verwerfen | Leert ihn vollständig | Auch Markierungen, Gruppen und gespeicherte Suchen — nicht umkehrbar |
+
+**Ein Laufwerk im Schrank ist kein Fehler.** Eine nicht erreichbare Bibliothek
+wird benannt und unverändert gelassen; sie zu entfernen würde genau das
+zerstören, wofür der Index da ist.
+
+**Markierungen und Gruppen bleiben erhalten.** Sie werden vor dem erneuten
+Einlesen gegen die Lightroom-eigenen Foto-UUIDs notiert und danach wieder
+angeheftet. Was sich nicht zuordnen lässt — weil jenes Laufwerk gerade nicht
+angeschlossen war — wartet, statt verworfen zu werden.
 
 ### Wo die Indexdatei liegt
 

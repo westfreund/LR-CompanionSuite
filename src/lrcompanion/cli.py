@@ -49,6 +49,7 @@ from .folders import (
 from .journal import JOURNAL_SUFFIX
 from .logging_setup import get_logger, setup_logging, step
 from .planner import PlanError, build_plan
+from .preferences import language as preferred_language
 from .report import (
     render_info,
     render_plan,
@@ -492,7 +493,7 @@ def settings_from_args(args: argparse.Namespace) -> Settings:
 
 
 def cmd_info(args: argparse.Namespace) -> int:
-    language = args.lang or "en"
+    language = preferred_language(args.lang)
     with open_catalog(
         args.catalog,
         allow_unsupported=args.allow_unsupported_catalog,
@@ -597,7 +598,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
 
 
 def cmd_undo(args: argparse.Namespace) -> int:
-    language = args.lang or "en"
+    language = preferred_language(args.lang)
     if not args.yes:
         answer = (
             input("Reverse the run recorded in {j}? [y/N] ".format(j=args.journal)).strip().lower()
@@ -612,7 +613,7 @@ def cmd_undo(args: argparse.Namespace) -> int:
 
 def cmd_resume(args: argparse.Namespace) -> int:
     """Finish what an interrupted run left half done."""
-    language = args.lang or "en"
+    language = preferred_language(args.lang)
     found = inspect(args.journal)
     print(found.describe(language))
     if not found.needs_work:
@@ -660,7 +661,7 @@ def cmd_resume(args: argparse.Namespace) -> int:
 
 def cmd_history(args: argparse.Namespace) -> int:
     """What has been done to this catalog, newest first."""
-    language = args.lang or "en"
+    language = preferred_language(args.lang)
     records = history(Path(args.catalog))
     if not records:
         print(
@@ -713,12 +714,12 @@ def cmd_profiles(args: argparse.Namespace) -> int:
 
 
 def cmd_tokens(args: argparse.Namespace) -> int:
-    print(render_tokens(args.lang or "en"))
+    print(render_tokens(preferred_language(args.lang)))
     return EXIT_OK
 
 
 def cmd_presets(args: argparse.Namespace) -> int:
-    print(render_presets(args.lang or "en"))
+    print(render_presets(preferred_language(args.lang)))
     return EXIT_OK
 
 
@@ -735,7 +736,7 @@ def cmd_tui(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return EXIT_ERROR
-    return run_tui(catalog=args.catalog, language=args.lang or "en", debug=args.debug)
+    return run_tui(catalog=args.catalog, language=preferred_language(args.lang), debug=args.debug)
 
 
 # ---------------------------------------------------------------------------

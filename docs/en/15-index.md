@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r29.0.0 · Build date 2026-09-17**
+**Revision r30.0.0 · Build date 2026-09-17**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -41,6 +41,40 @@ they are read.
 A catalog Lightroom currently has open is **reported and skipped** rather than
 read behind its back. With `--include-locked` it is read anyway; what comes out
 may then be out of date.
+
+### Keeping it current
+
+![The Libraries tab](../images/metasearch-en-libraries.png)
+
+The index records where every library was when it read it, so bringing it up
+to date needs no folder to be chosen again:
+
+```bash
+lrms refresh                     # read every known library again
+lrms refresh --stale-only        # only those behind what this revision reads
+lrms rebuild                     # empty it and read every known library again
+lrms rebuild --discard --yes     # empty it completely, curation included
+```
+
+In the window the same four sit on the Libraries tab: **Refresh everything**,
+**Catch up the old ones**, **Rebuild…** and **Discard everything…**. The last
+two ask first, and `--discard` refuses without `--yes`.
+
+| | What it does | What it costs |
+| --- | --- | --- |
+| Refresh everything | Re-reads every known library | nothing |
+| Catch up the old ones | Only those read before this revision knew what it knows | nothing |
+| Rebuild | Empties the index, reads every known library again | a library whose drive is absent drops out until scanned again |
+| Discard everything | Empties it completely | marks, groups and saved searches too — cannot be undone |
+
+**A drive in a cupboard is not a failure.** A library that cannot be reached is
+named and left exactly as it was; dropping it would destroy the one thing the
+index is for.
+
+**Marks and groups survive.** They are written down against the photographs'
+own Lightroom UUIDs before a library is re-read and re-attached afterwards.
+What cannot be placed — because that drive was not attached — waits until it
+can be, rather than being thrown away.
 
 ### Where the index file lives
 

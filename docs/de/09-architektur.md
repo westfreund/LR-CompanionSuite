@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r29.0.0 · Build-Datum 2026-09-17**
+**Revision r30.0.0 · Build-Datum 2026-09-17**
 
 ## Leitregel
 
@@ -66,6 +66,7 @@ LR-FolderCraft/
 │   ├── tui/
 │   │   ├── app.py                   die Textual-Anwendung
 │   │   └── app.tcss                 deren Stylesheet
+│   ├── preferences.py               was sich die ganze Suite merkt: die Sprache
 │   ├── metasearch/                  LR-MetaSearch, streng getrennt
 │   │   ├── store.py                die Indexdatei und ihr Schema
 │   │   ├── scan.py                 Kataloge finden und lesen
@@ -96,7 +97,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           799 Tests, synthetischer Katalog als Fixture
+├── tests/                           815 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```

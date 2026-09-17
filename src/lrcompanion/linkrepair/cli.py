@@ -15,6 +15,7 @@ import os
 from ..catalog.db import CatalogError
 from ..logging_setup import get_logger
 from ..metasearch.store import Index, IndexError_
+from ..preferences import language as preferred_language
 from . import LinkRepairError, default_journal_dir
 from .apply import apply_plan
 from .apply import undo as undo_run
@@ -70,7 +71,7 @@ def add_subcommands(inner, add_global_flags) -> None:
 
 
 def cmd_link(args: argparse.Namespace) -> int:
-    language = args.lang or "en"
+    language = preferred_language(args.lang)
     if not getattr(args, "link_command", None):
         print(
             _(
