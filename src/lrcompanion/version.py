@@ -11,7 +11,7 @@ every UI surface (TUI header, CLI banner, log header, reports).
 
 from __future__ import annotations
 
-__version__ = "30.1.0"
+__version__ = "30.2.0"
 __build_date__ = "2026-09-17"
 __codename__ = "Aufgefrischt"
 

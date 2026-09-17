@@ -94,7 +94,11 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
 - **Regenerating screenshots** (`scripts/make_screenshots.py`) re-renders
   *every* tool's images even if you only changed one; expect cosmetic,
   non-deterministic diffs (fonts/hinting) in the untouched ones and revert
-  those with `git checkout --` rather than committing noise.
+  those with `git checkout --` rather than committing noise. **Look at each
+  one before reverting it.** The launcher's picture was reverted as noise at
+  every regeneration from r20.0.0 to r30.2.0 and still showed two tiles where
+  the suite has three, and a revision ten releases old. Anything that changed
+  because the *interface* changed is not noise.
 - **The index may never be thrown away to gain a column.** It is built while
   the drives are attached, which is the whole point of it. Add the column in
   `store._migrate_columns`, let old rows mean *not known* (NULL, which no `IN`
@@ -120,7 +124,7 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
 
 At the time this file was last touched: **r30.0.0 "Aufgefrischt"**, three
 tools (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair) plus the `lrcs` launcher,
-819 tests, all green. Check `src/lrcompanion/version.py` and
+820 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 

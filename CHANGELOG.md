@@ -16,6 +16,26 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [30.2.0] — 2026-09-17
+
+### Changed
+
+- **Every window shows its revision beside the tool's name**, not only in the
+  status bar. It was there all along — small, grey, at the very bottom edge of
+  a large window, which is where nobody looks. The status bar keeps it, and
+  now names the suite in all four windows rather than three.
+
+### Fixed
+
+- **The documented launcher was two tools old.** Its screenshot had not been
+  regenerated since r20.0.0: it showed two tiles where there are three, and a
+  status bar reading r19.0.0. It survived because whoever regenerated the
+  images reverted it along with the genuinely cosmetic diffs — three times in
+  one day, by the assistant writing this. The launcher is now rendered from
+  the current code like every other picture.
+
+---
+
 ## [30.1.0] — 2026-09-17
 
 Documentation caught up with the three revisions before it, and the checks

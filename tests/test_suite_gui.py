@@ -525,3 +525,27 @@ def test_nothing_is_discarded_without_being_asked(qt_app, index_with_a_library, 
     with OpenIndex.open(index_with_a_library, create=False) as index:
         assert index.counts()["photos"] == 2
     window.close()
+
+
+# -- the revision, where the eye actually goes (O-40) ------------------------
+
+
+def test_every_window_shows_the_revision_in_its_masthead(qt_app):
+    """It was only ever in the status bar: small, grey, at the very bottom edge.
+
+    True for all four windows, and true enough that Andreas asked for the
+    revision to be shown at all. It is now beside the tool's name as well, and
+    the status bar keeps it.
+    """
+    from lrcompanion.gui.app import MainWindow
+    from lrcompanion.linkrepair.gui.app import LinkRepairWindow
+    from lrcompanion.version import REVISION
+
+    for make in (Launcher, MetaSearchWindow, LinkRepairWindow, MainWindow):
+        window = make()
+        assert window.revision_label.text() == REVISION
+        assert REVISION in window.statusBar().currentMessage()
+        # The suite is named in every one of them, so a screenshot says which
+        # program it came from.
+        assert "LR-CompanionSuite" in window.statusBar().currentMessage()
+        window.close()

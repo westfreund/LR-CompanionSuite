@@ -104,7 +104,7 @@ from ..rules import (
 )
 from ..runs import history, journal_of, runs_directory
 from ..safety import preconditions
-from ..version import APP_NAME, APP_URL, REVISION, __build_date__
+from ..version import APP_NAME, APP_URL, REVISION, SUITE_NAME, __build_date__
 from .i18n import tr
 from .state import load_state, save_state
 from .workers import (
@@ -397,7 +397,9 @@ class MainWindow(QMainWindow):
         outer.addWidget(self._actions_box())
         self.setCentralWidget(central)
         self.statusBar().showMessage(
-            "{n} {r} - build {d}".format(n=APP_NAME, r=REVISION, d=__build_date__)
+            "{s} · {n} {r} - build {d}".format(
+                s=SUITE_NAME, n=APP_NAME, r=REVISION, d=__build_date__
+            )
         )
         self._build_menu()
 
@@ -537,7 +539,18 @@ class MainWindow(QMainWindow):
         wordmark_font.setBold(True)
         wordmark_font.setPointSize(wordmark_font.pointSize() + 3)
         self.wordmark_label.setFont(wordmark_font)
-        column.addWidget(self.wordmark_label)
+        name_row = QHBoxLayout()
+        name_row.setContentsMargins(0, 0, 0, 0)
+        name_row.setSpacing(8)
+        name_row.addWidget(self.wordmark_label)
+        self.revision_label = QLabel(REVISION)
+        self.revision_label.setEnabled(False)
+        self.revision_label.setToolTip(
+            "{s} {r} - build {d}".format(s=SUITE_NAME, r=REVISION, d=__build_date__)
+        )
+        name_row.addWidget(self.revision_label)
+        name_row.addStretch(1)
+        column.addLayout(name_row)
 
         self.purpose_label = QLabel()
         self.purpose_label.setWordWrap(True)
