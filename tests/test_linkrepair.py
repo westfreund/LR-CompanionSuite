@@ -374,3 +374,59 @@ def test_the_suite_offers_the_third_tool():
     tool = next(t for t in TOOLS if t.key == "linkrepair")
     assert tool.command == "lrlink gui"
     assert tool.family in FAMILIES
+
+
+# -- the window explains itself, not just the machinery ---------------------
+
+
+def test_every_gui_string_exists_in_both_languages():
+    from lrcompanion.linkrepair.gui.i18n import TEXT
+
+    for key, (english, german) in TEXT.items():
+        assert english, key
+        assert german, key
+
+
+def test_the_window_explains_what_proof_means():
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6.QtWidgets")
+    from PySide6.QtWidgets import QApplication
+
+    from lrcompanion.linkrepair.gui.app import COLUMNS, LinkRepairWindow
+
+    application = QApplication.instance() or QApplication([])
+    window = LinkRepairWindow()
+    try:
+        assert "sample photograph" in window.explain_label.text()
+        proof_column = COLUMNS.index("col_proof")
+        header = window.table.horizontalHeaderItem(proof_column)
+        assert header.text() == "Proof"
+        assert "byte for byte" in header.toolTip()
+    finally:
+        window.close()
+    del application
+
+
+def test_the_plan_table_spells_out_the_proof_instead_of_a_bare_number(builder, tmp_path):
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6.QtWidgets")
+    from PySide6.QtWidgets import QApplication
+
+    from lrcompanion.linkrepair.gui.app import COLUMNS, LinkRepairWindow
+
+    application = QApplication.instance() or QApplication([])
+    builder.add_photo("A0001.CR2")
+    _rename_the_photographs(builder)
+    with Index.open(tmp_path / "index.db") as index:
+        _register(index, Path(builder.catalog_path))
+        plan = build_plan(index, DRIVE)
+
+    window = LinkRepairWindow()
+    try:
+        window._plan_ready(plan)
+        proof_column = COLUMNS.index("col_proof")
+        cell = window.table.item(0, proof_column).text()
+        assert "matched" in cell and cell[0].isdigit()
+    finally:
+        window.close()
+    del application

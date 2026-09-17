@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r25.0.0 · Build-Datum 2026-09-17**
+**Revision r25.1.0 · Build-Datum 2026-09-17**
 
 ## Leitregel
 
@@ -95,7 +95,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           728 Tests, synthetischer Katalog als Fixture
+├── tests/                           731 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```

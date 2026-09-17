@@ -154,6 +154,19 @@ def _render_plan(plan, language: str) -> None:
     if not plan.candidates:
         print(_(language, "Nothing to repoint.", "Nichts umzubiegen."))
         return
+    print(
+        _(
+            language,
+            "A library below is only proposed a new location once every one of "
+            "a handful of its own sample photographs was found there, file for "
+            "file -- that count is what '(N photo(s) proven)' means.",
+            "Eine Bibliothek unten bekommt nur dann einen neuen Ort "
+            "vorgeschlagen, wenn wirklich jedes einer Handvoll ihrer eigenen "
+            "Beispiel-Fotos dort gefunden wurde -- das ist die Zahl in "
+            "'(N Foto(s) bestätigt)'.",
+        )
+    )
+    print()
     for candidate in plan.candidates:
         if candidate.proven:
             print(

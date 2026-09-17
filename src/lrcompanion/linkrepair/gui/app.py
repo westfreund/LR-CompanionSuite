@@ -44,7 +44,7 @@ from .workers import ApplyWorker, DrivesWorker, PlanWorker
 
 log = get_logger("linkrepair.gui")
 
-COLUMNS = ("col_catalog", "col_was", "col_proposed", "col_checked", "col_status")
+COLUMNS = ("col_catalog", "col_was", "col_proposed", "col_proof", "col_status")
 
 
 class LinkRepairWindow(QMainWindow):
@@ -149,6 +149,12 @@ class LinkRepairWindow(QMainWindow):
         central = QWidget()
         outer = QVBoxLayout(central)
         outer.addWidget(self._masthead())
+
+        self.explain_label = QLabel()
+        self.explain_label.setWordWrap(True)
+        self.explain_label.setEnabled(False)  # muted, it is help text not a status
+        outer.addWidget(self.explain_label)
+
         outer.addWidget(self._drive_row())
 
         self.table = self._table()
@@ -178,12 +184,15 @@ class LinkRepairWindow(QMainWindow):
         language = self.language
         self.setWindowTitle(LINKREPAIR_NAME)
         self.purpose_label.setText(tr("purpose", language))
+        self.explain_label.setText(tr("explain", language))
         self.drive_label.setText(tr("drive_label", language))
         self.backup_check.setText(tr("backup_check", language))
         self.refresh_button.setText(tr("refresh", language))
         self.plan_button.setText(tr("plan_button", language))
         self.apply_button.setText(tr("apply_button", language))
         self.table.setHorizontalHeaderLabels([tr(key, language) for key in COLUMNS])
+        proof_column = COLUMNS.index("col_proof")
+        self.table.horizontalHeaderItem(proof_column).setToolTip(tr("col_proof_tip", language))
         self.actions_menu.setTitle(tr("menu_actions", language))
         self.language_action.setText(tr("language", language))
         self.about_action.setText(tr("about", language))
@@ -283,11 +292,16 @@ class LinkRepairWindow(QMainWindow):
             self._log(tr("nothing_to_plan", self.language))
         self.table.setRowCount(len(plan.candidates))
         for row, candidate in enumerate(plan.candidates):
+            proof = (
+                tr("proof_matched", self.language).format(n=candidate.checked)
+                if candidate.proven
+                else tr("proof_none", self.language)
+            )
             values = (
                 candidate.catalog_name,
                 candidate.was,
                 candidate.proposed or "",
-                str(candidate.checked),
+                proof,
                 tr("status_proven" if candidate.proven else "status_unproven", self.language),
             )
             for column, value in enumerate(values):

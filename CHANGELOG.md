@@ -16,6 +16,22 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [25.1.0] — 2026-09-17
+
+### Changed
+
+- **LR-LinkRepair's own window explained the machinery, not the point.** The
+  "Photos checked" column reported a raw count with nothing to say whether
+  that meant proof or failure, and the window offered no explanation of the
+  workflow at all before a plan existed. Now a permanent explanation walks
+  through the four steps (choose a drive, mark a backup, compute a plan,
+  apply it), the column is renamed "Proof" with a tooltip, and its cells read
+  "N photo(s) matched" or "none found nearby" instead of a bare number. The
+  command line's `plan`/`apply` output gained the same one-line explanation
+  of what "(N photo(s) proven)" means.
+
+---
+
 ## [25.0.0] — 2026-09-17 — "Neuverknüpft"
 
 O-34: a third tool in the suite, proposed the same day the real catalog
