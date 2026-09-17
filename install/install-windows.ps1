@@ -135,7 +135,7 @@ $ProjectDir = Split-Path -Parent $ScriptDir
 if ($Uninstall) {
     Write-Info "Removing $AppName"
     if (Test-Path $Prefix) { Remove-Item -Recurse -Force $Prefix }
-    foreach ($name in @('lrcs.cmd', 'lrfc.cmd', 'lrms.cmd', 'lr-companion-suite.cmd')) {
+    foreach ($name in @('lrcs.cmd', 'lrfc.cmd', 'lrms.cmd', 'lrlink.cmd', 'lr-companion-suite.cmd')) {
         $launcher = Join-Path $BinDir $name
         if (Test-Path $launcher) { Remove-Item -Force $launcher }
     }
@@ -199,7 +199,6 @@ if ($LASTEXITCODE -ne 0) {
 New-Item -ItemType Directory -Force -Path $Prefix | Out-Null
 $VenvDir = Join-Path $Prefix 'venv'
 $VenvPy  = Join-Path $VenvDir 'Scripts\python.exe'
-$VenvExe = Join-Path $VenvDir 'Scripts\lrfc.exe'
 $script:VenvPy = $VenvPy
 
 if ((Test-Path $VenvDir) -and $Recreate) {
@@ -274,9 +273,19 @@ if (-not $Check) {
 
 Write-Info "Installing the launcher in $BinDir"
 New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
-$launcherBody = "@echo off`r`n`"$VenvExe`" %*`r`n"
-foreach ($name in @('lrcs.cmd', 'lrfc.cmd', 'lrms.cmd', 'lr-companion-suite.cmd')) {
-    Set-Content -Path (Join-Path $BinDir $name) -Value $launcherBody -Encoding ASCII
+# Each name gets its own wrapper pointing at its own entry-point exe -- a
+# single shared body pointing at lrfc.exe would make every other command
+# silently run the folder tool instead.
+foreach ($pair in @(
+    @{ Cmd = 'lrcs.cmd';               Exe = 'lrcs.exe' },
+    @{ Cmd = 'lrfc.cmd';               Exe = 'lrfc.exe' },
+    @{ Cmd = 'lrms.cmd';               Exe = 'lrms.exe' },
+    @{ Cmd = 'lrlink.cmd';             Exe = 'lrlink.exe' },
+    @{ Cmd = 'lr-companion-suite.cmd'; Exe = 'lrcs.exe' }
+)) {
+    $exe = Join-Path $VenvDir "Scripts\$($pair.Exe)"
+    $body = "@echo off`r`n`"$exe`" %*`r`n"
+    Set-Content -Path (Join-Path $BinDir $pair.Cmd) -Value $body -Encoding ASCII
 }
 
 # -- 5. PATH -----------------------------------------------------------------------
@@ -298,8 +307,10 @@ if ($entries -contains $BinDir) {
 # -- 6. verify -----------------------------------------------------------------------
 
 Write-Info 'Verifying the installation'
-& $VenvExe --version
-if ($LASTEXITCODE -ne 0) { Write-Fail 'The installed command did not start.' }
+foreach ($exeName in @('lrcs.exe', 'lrfc.exe', 'lrms.exe', 'lrlink.exe')) {
+    & (Join-Path $VenvDir "Scripts\$exeName") --version | Out-Null
+    if ($LASTEXITCODE -ne 0) { Write-Fail "$exeName did not start." }
+}
 
 Write-Host ''
 Write-Info "$AppName is installed."
@@ -320,9 +331,12 @@ Write-Host ''
 Write-Host '    lrfc info D:\Photos\Catalog.lrcat          inspect a catalog, read only'
 Write-Host '    lrfc presets                               see the ready made structures'
 Write-Host '    lrfc plan D:\Photos\Catalog.lrcat -s day   see what would happen'
+Write-Host '    lrms scan                                  read your libraries into an index'
+Write-Host '    lrlink drives                              every drive the index knows'
 if (Test-Component 'tui') { Write-Host '    lrfc tui                                   interactive text interface' }
 if (Test-Component 'gui') {
     Write-Host '    lrfc gui                                   graphical interface'
+    Write-Host '    lrcs                                       a launcher offering all three'
 } else {
     Write-Host ''
     Write-Host 'The graphical interface is not installed. To add it:'
