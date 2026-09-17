@@ -50,8 +50,11 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
   live migration/apply against the user's real library without explicit
   consent — read-only verification first.
 - Commit, tag (`git tag -a vX.Y.Z`), and push at every completed revision.
-  Pushing is a shared action — confirm with Andy first unless he has already
-  said to go ahead for the current piece of work.
+  **Andy authorised pushing without asking on 2026-09-17**, so push branch and
+  tag once the revision is actually finished — tests green, lint clean, both
+  documentation trees updated, version bumped — and report it as done. That
+  covers routine revision pushes only: a force-push, a rewritten history or a
+  deletion is still his call.
 
 ## Hard-won lessons (do not re-derive)
 
