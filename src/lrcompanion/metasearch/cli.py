@@ -911,6 +911,36 @@ def _say_merged(merged, language: str) -> None:
                 "  Mitgenommene Maskendaten: {m:.0f} MB, aus {s}.",
             ).format(m=merged.data_bytes / 1e6, s=merged.sources[0].name)
         )
+    if merged.masks_left_behind:
+        lost = [photo for photo in merged.masks_left_behind if photo.ai]
+        print()
+        print(
+            _(
+                language,
+                "  Masking data that did not come along: {n} photograph(s) with an AI "
+                "mask, {o} with a brush, gradient or radial mask (those live in the "
+                "develop settings and did come across):",
+                "  Nicht mitgekommene Maskendaten: {n} Foto(s) mit KI-Maske, {o} mit "
+                "Pinsel-, Verlaufs- oder Radialmaske (die stecken in den "
+                "Entwicklungseinstellungen und sind mitgekommen):",
+            ).format(n=len(lost), o=len(merged.masks_left_behind) - len(lost))
+        )
+        for photo in merged.masks_left_behind[:20]:
+            print(
+                "    {m} {f:<34} {l}".format(
+                    m="!" if photo.ai else " ", f=photo.file_name[:34], l=photo.library
+                )
+            )
+        if len(merged.masks_left_behind) > 20:
+            print("    …")
+        if merged.masks_report is not None:
+            print(
+                _(
+                    language,
+                    "  The whole list is beside the catalog, in {p}.",
+                    "  Die vollständige Liste liegt neben dem Katalog, in {p}.",
+                ).format(p=merged.masks_report.name)
+            )
     print()
     print(
         _(

@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r37.0.0 · Build-Datum 2026-09-18**
+**Revision r38.0.0 · Build-Datum 2026-09-18**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -634,6 +634,28 @@ pre-flight checks, execute with a progress callback. Then:
   small. Chunk a copy that is worth chunking -- a few megabytes -- and leave
   the rest alone: a percentage on a file that is gone before it is read is
   noise, and a rename has no middle to report.
+* **Never transform the thing you are reading.** Merging shifted every id in
+  each incoming database and folded its duplicates -- both writes, both made
+  *into the source catalog* while the module's own docstring said the sources
+  were only read. It survived until the order of the sources changed: one of
+  them came back with its id counter folded away, and the next run built a
+  result that failed its own verification. Copy each input to a scratch file
+  first. It is cheap, and it makes a failed run repeatable instead of
+  poisonous.
+* **Rank by what the job needs, not by what is biggest.** Only one of several
+  blob stores could come along, so the largest was kept -- and the largest
+  belonged to a library whose *selected* photographs had no masks at all,
+  while the one library that needed its store lost it. Size was a proxy for
+  "how much would be lost" and a bad one. Count the things actually being
+  carried.
+* **An UPDATE that matches no row succeeds.** A value the code "sets" in a
+  table that does not have that row stays unset, and the mistake surfaces
+  wherever the value is next read -- in this case as a verification failure
+  after a whole merge had run. Where a row must exist, write it.
+* **A list somebody has to act on belongs in a file.** "Which photographs lost
+  their masks" is worked through afterwards, one photograph at a time, in
+  another program. Printed into a log pane it is gone when the window closes.
+  Write it beside the result, in a format that sorts.
 * **A tool's own output must not come back in as input.** An index built by
   scanning a drive found the export folder on that same drive and read the
   reduced copies in as libraries: every photograph turned up twice, and the
@@ -777,7 +799,7 @@ offenen Fragen.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # 937 Tests sollten grün sein
+python -m pip install -e '.[dev]' && pytest        # 942 Tests sollten grün sein
 ```
 
 Danach in dieser Reihenfolge lesen:

@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r37.0.0 · Build-Datum 2026-09-18**
+**Revision r38.0.0 · Build-Datum 2026-09-18**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -447,19 +447,30 @@ einzelnen Importieren.
 - **Mehr als eine Bibliothek mit Maskendaten.** `.lrcat-data` ist ein
   RocksDB-Speicher: `CURRENT` benennt ein `MANIFEST`, das die zur Datenbank
   gehörenden Dateien auflistet — die Dateien eines zweiten Speichers bringen
-  daneben also nichts. Ein Speicher kommt ganz mit, der größte, und wo dabei
-  die Masken einer anderen Bibliothek verloren gingen, hält das Zusammenführen
-  an und sagt, welche.
+  daneben also nichts. Ein Speicher kommt ganz mit: **der, den die
+  zusammenzuführenden Fotos wirklich brauchen**, bestimmt danach, wie viele von
+  ihnen eine KI-Maske tragen, und nicht danach, welche Bibliothek die meisten
+  Daten hält. Dieser Unterschied entscheidet, ob beim Zusammenführen überhaupt
+  etwas verloren geht: In der Sammlung, an der dies gebaut wurde, war der
+  größte Speicher 5,7 GB groß und gehörte zu einer Bibliothek, deren vierzehn
+  ausgewählte Fotos gar keine Masken haben.
 
-  Dies ist die einzige Verweigerung, die sich überstimmen lässt. Die Masken
-  der Bibliotheken zu verlieren, die man *in* eine andere hineinführt, kann
-  völlig in Ordnung sein — Fotos, Entwicklungseinstellungen, Stichwörter und
-  Sammlungen kommen so oder so mit. Das Fenster fragt nach: Es nennt, wessen
-  Masken bleiben, was verloren geht, wohin das Ergebnis kommt und wie viel
-  Maskendaten zu kopieren sind; ein Ja nimmt den letzten Schritt auf den
-  bereits geschriebenen Kopien noch einmal, ohne irgendetwas doppelt zu
-  exportieren. Auf der Kommandozeile heißt das `--accept-mask-loss`, bei
+  Angehalten wird nur, wenn ein Foto seine Masken tatsächlich verlöre — und
+  dann wird gesagt, welches. Dies ist die einzige Verweigerung, die sich
+  überstimmen lässt: Fotos, Entwicklungseinstellungen, Stichwörter und
+  Sammlungen kommen so oder so mit. Das Fenster fragt nach und nennt die
+  betroffenen Fotos, was verloren geht, wohin das Ergebnis kommt und wie viel
+  zu kopieren ist; auf der Kommandozeile heißt das `--accept-mask-loss`, bei
   `export` wie bei `merge`.
+
+  In jedem Fall werden die betroffenen Fotos in
+  **`<Katalog>-masks-left-behind.csv`** neben dem zusammengeführten Katalog
+  festgehalten — diese Liste arbeitet man später in Lightroom ab, und ein
+  Protokollfenster überlebt das Schließen nicht. Eine **KI-Maske** ist als
+  *lost* vermerkt: Ihre Bilddaten liegen neben der eigenen Bibliothek. Eine
+  **Pinsel-, Verlaufs- oder Radialmaske** steht als *kept* darin, denn sie
+  steckt in den Entwicklungseinstellungen und reist mit der Zeile mit —
+  aufgeführt trotzdem, denn ein Foto mit Maske ist eines zum Nachsehen.
 
 **Findet der Schritt nicht statt, sagt es das Fenster.** Ein angekreuztes und
 übersprungenes Zusammenführen — weil nur eine Bibliothek etwas beizutragen

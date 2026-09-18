@@ -91,11 +91,9 @@ def _open_read_only(catalog: Path) -> sqlite3.Connection:
     Safe here precisely because the alternative -- Lightroom writing while this
     reads -- is what the lock file beside the catalog is checked for.
     """
-    import urllib.request
+    from ..catalog.db import read_only
 
-    return sqlite3.connect(
-        "file:" + urllib.request.pathname2url(str(catalog)) + "?immutable=1", uri=True
-    )
+    return read_only(catalog)
 
 
 def is_in_use(catalog: Path) -> bool:

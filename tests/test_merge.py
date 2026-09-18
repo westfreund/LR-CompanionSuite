@@ -24,6 +24,7 @@ import pytest
 from lrcompanion.metasearch.merge import (
     REFERENCE_COLUMNS,
     MergeError,
+    mask_store_size,
     merge,
     shiftable,
 )
@@ -349,6 +350,57 @@ def test_catalogs_from_different_lightroom_versions_are_refused(library, tmp_pat
     assert not (tmp_path / "merged.lrcat").exists()
 
 
+def test_the_sources_are_not_written_to(library, tmp_path):
+    """They were. Shifting and folding wrote into the catalog being read.
+
+    A merge left its sources with shifted ids and one of them without its
+    ``Adobe_entityIDCounter`` -- folded away against the base's -- so running
+    it a second time produced a catalog that failed its own verification with
+    "the id counter (0) is not above the highest id". Found on Andreas's own
+    four copies.
+    """
+    source = Path(library.catalog_path)
+    one = tmp_path / "one.lrcat"
+    two = tmp_path / "two.lrcat"
+    reduce_catalog(source, one, _local_ids_for(source, ["A0001"]), repoint=False)
+    reduce_catalog(source, two, _local_ids_for(source, ["A0002"]), repoint=False)
+    before = (one.read_bytes(), two.read_bytes())
+
+    merge([one, two], tmp_path / "merged.lrcat")
+    assert (one.read_bytes(), two.read_bytes()) == before
+
+    # And merging the same copies again gives the same result, which is the
+    # thing that was actually broken.
+    second = merge([one, two], tmp_path / "again.lrcat")
+    assert second.photographs == 2
+    # No scratch copy is left lying about.
+    assert sorted(p.name for p in tmp_path.glob("*.incoming-*")) == []
+
+
+def test_a_catalog_without_an_id_counter_is_given_one(library, tmp_path):
+    """Three of Andreas's four copies had none -- the merge had taken them."""
+    source = Path(library.catalog_path)
+    one = tmp_path / "one.lrcat"
+    two = tmp_path / "two.lrcat"
+    reduce_catalog(source, one, _local_ids_for(source, ["A0001"]), repoint=False)
+    reduce_catalog(source, two, _local_ids_for(source, ["A0002"]), repoint=False)
+    db = sqlite3.connect(str(one))
+    db.execute("delete from Adobe_variablesTable where name = 'Adobe_entityIDCounter'")
+    db.commit()
+    db.close()
+
+    merged = merge([one, two], tmp_path / "merged.lrcat")
+    db = sqlite3.connect(str(merged.target))
+    kind, value = db.execute(
+        "select typeof(value), value from Adobe_variablesTable where name = 'Adobe_entityIDCounter'"
+    ).fetchone()
+    highest = db.execute("select max(id_local) from Adobe_images").fetchone()[0]
+    db.close()
+    # REAL, or Lightroom repairs the catalog over and over (r1.0.5).
+    assert kind == "real"
+    assert value > highest
+
+
 def test_the_version_is_read_from_the_catalog(library, tmp_path):
     from lrcompanion.metasearch.merge import schema_version
 
@@ -368,6 +420,26 @@ def _mask_store(catalog: Path, *names: str) -> None:
         (directory / name).write_bytes(b"mask data for " + name.encode())
 
 
+def _mark_as_ai_masked(catalog: Path, *file_names: str) -> None:
+    """Tell the catalog these photographs carry an AI mask, as Lightroom would."""
+    db = sqlite3.connect(str(catalog))
+    for name in file_names:
+        row = db.execute(
+            "select i.id_local from Adobe_images i join AgLibraryFile f"
+            " on f.id_local = i.rootFile where f.idx_filename = ?",
+            (name,),
+        ).fetchone()
+        assert row is not None, name
+        db.execute(
+            "insert into Adobe_imageDevelopSettings (id_local, image, hasAIMasks, hasMasks)"
+            " values ((select coalesce(max(id_local), 0) + 1 from"
+            " Adobe_imageDevelopSettings), ?, 1, 1)",
+            (row[0],),
+        )
+    db.commit()
+    db.close()
+
+
 def test_masking_data_from_two_libraries_is_refused_not_lost(library, tmp_path):
     """Raised by Andreas asking for a test with AI-edited photographs in it.
 
@@ -385,6 +457,10 @@ def test_masking_data_from_two_libraries_is_refused_not_lost(library, tmp_path):
     reduce_catalog(source, two, _local_ids_for(source, ["A0002"]), repoint=False)
     _mask_store(one, "000001.blob")
     _mask_store(two, "000001.blob")
+    # What is refused is *photographs losing their masks*, not the existence of
+    # a store -- so the photographs have to carry one.
+    _mark_as_ai_masked(one, "A0001.CR2")
+    _mark_as_ai_masked(two, "A0002.CR2")
 
     with pytest.raises(MergeError) as raised:
         merge([one, two], tmp_path / "merged.lrcat")
@@ -398,11 +474,106 @@ def test_masking_data_from_two_libraries_is_refused_not_lost(library, tmp_path):
     assert isinstance(raised.value, MaskLossRefused)
     assert set(raised.value.carrying) == {one, two}
     assert raised.value.keeping in (one, two)
+    # And it names the photographs, which is what somebody has to act on.
+    assert [p.file_name for p in raised.value.left_behind] in (
+        ["A0001.CR2"],
+        ["A0002.CR2"],
+    )
 
-    # Said deliberately, it goes ahead and keeps the larger store.
+    # Said deliberately, it goes ahead -- and writes down which photographs
+    # lost their masks, beside the catalog, because that list is worked
+    # through in Lightroom afterwards and a log pane does not survive.
     merged = merge([one, two], tmp_path / "anyway.lrcat", accept_mask_loss=True)
     assert merged.target.exists()
     assert merged.data_bytes > 0
+    assert merged.masks_from in ("one", "two")
+    assert len(merged.masks_left_behind) == 1
+    assert merged.masks_report is not None and merged.masks_report.is_file()
+    report = merged.masks_report.read_text(encoding="utf-8")
+    assert "AI mask (lost)" in report
+    assert merged.masks_left_behind[0].file_name in report
+
+
+def test_the_store_that_comes_along_is_the_one_its_photographs_need(library, tmp_path):
+    """Andreas's own export, and why "keep the largest" was the wrong rule.
+
+    His biggest store was 5.7 GB and belonged to a library whose fourteen
+    selected photographs had no masks at all -- it keeps that data for the
+    fourteen thousand staying behind. The one library whose selection *did*
+    carry masks had its store dropped. What matters is how many of the
+    photographs being merged need the store, not how much the library keeps.
+    """
+    source = Path(library.catalog_path)
+    big = tmp_path / "big.lrcat"
+    small = tmp_path / "small.lrcat"
+    reduce_catalog(source, big, _local_ids_for(source, ["A0001"]), repoint=False)
+    reduce_catalog(source, small, _local_ids_for(source, ["A0002"]), repoint=False)
+    # A large store whose photographs need none of it, and a small one whose
+    # single photograph does.
+    _mask_store(big, *["{n:06d}.blob".format(n=n) for n in range(1, 40)])
+    _mask_store(small, "000001.blob")
+    _mark_as_ai_masked(small, "A0002.CR2")
+    assert mask_store_size(big) > mask_store_size(small)
+
+    merged = merge([big, small], tmp_path / "merged.lrcat")
+    assert merged.masks_from == "small"
+    assert merged.masks_left_behind == ()
+    assert merged.masks_report is None
+
+
+def test_a_merge_that_loses_nothing_asks_nothing(library, tmp_path):
+    """Two stores used to be refused on sight. Only a real loss is refused."""
+    source = Path(library.catalog_path)
+    one = tmp_path / "one.lrcat"
+    two = tmp_path / "two.lrcat"
+    reduce_catalog(source, one, _local_ids_for(source, ["A0001"]), repoint=False)
+    reduce_catalog(source, two, _local_ids_for(source, ["A0002"]), repoint=False)
+    _mask_store(one, "000001.blob")
+    _mask_store(two, "000002.blob")
+
+    merged = merge([one, two], tmp_path / "merged.lrcat")
+    assert merged.photographs == 2
+    assert merged.masks_left_behind == ()
+
+
+def test_a_local_adjustment_is_listed_but_not_called_lost(library, tmp_path):
+    """A brush stroke lives in the develop settings and travels with the row.
+
+    Reported all the same: a photograph with a mask of any kind is one to look
+    at, and quietly leaving it out would be the tool deciding for somebody
+    what they need to check.
+    """
+    from lrcompanion.metasearch.merge import masked_photographs
+
+    source = Path(library.catalog_path)
+    one = tmp_path / "one.lrcat"
+    two = tmp_path / "two.lrcat"
+    reduce_catalog(source, one, _local_ids_for(source, ["A0001"]), repoint=False)
+    reduce_catalog(source, two, _local_ids_for(source, ["A0002", "A0003"]), repoint=False)
+    _mask_store(one, "000001.blob")
+    _mark_as_ai_masked(one, "A0001.CR2")
+
+    db = sqlite3.connect(str(two))
+    row = db.execute(
+        "select i.id_local from Adobe_images i join AgLibraryFile f"
+        " on f.id_local = i.rootFile where f.idx_filename = 'A0002.CR2'"
+    ).fetchone()
+    db.execute(
+        "insert into Adobe_imageDevelopSettings (id_local, image, hasAIMasks, hasMasks)"
+        " values (9001, ?, 0, 1)",
+        (row[0],),
+    )
+    db.commit()
+    db.close()
+
+    carried = masked_photographs(two)
+    assert [(p.file_name, p.ai, p.any_masks) for p in carried] == [("A0002.CR2", False, True)]
+
+    # No AI mask is lost, so nothing is refused -- but the photograph is named.
+    merged = merge([one, two], tmp_path / "merged.lrcat")
+    assert merged.masks_from == "one"
+    assert [p.file_name for p in merged.masks_left_behind] == ["A0002.CR2"]
+    assert "local adjustment (kept)" in merged.masks_report.read_text(encoding="utf-8")
 
 
 def test_the_library_that_has_the_masks_becomes_the_base(library, tmp_path):

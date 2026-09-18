@@ -16,6 +16,66 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [38.0.0] — 2026-09-18 — "Namentlich"
+
+Andreas asked which photographs lost their masking data. Answering it properly
+turned up three things behind it, and the answer for his own export turned out
+to be "none".
+
+### Changed
+
+- **The store that comes along is the one its photographs need.** It used to be
+  the largest, which sounds right and was not: in Andreas's export the largest
+  was 5.7 GB and belonged to a library whose fourteen selected photographs had
+  no masks at all — it keeps that data for the fourteen thousand staying
+  behind. The one library whose selection *did* carry masks had its store
+  dropped. Ranked now by how many of the photographs **being merged** carry
+  masks, AI masks first.
+- **A merge is refused only when a photograph really loses something.** It used
+  to refuse as soon as two libraries had a store at all. With the rule above,
+  Andreas's four libraries merge with nothing lost and nothing asked — 515 MB
+  from `shootings` instead of 5.7 GB from a library with nothing to lose.
+
+### Added
+
+- **A list of the photographs whose masking data did not come along**, by name,
+  library and folder, written to `<catalog>-masks-left-behind.csv` beside the
+  merged catalog — because that list is worked through in Lightroom afterwards
+  and a log pane does not survive the window. Shown in the window and on the
+  command line too, and the dialog now names the photographs rather than
+  counting libraries. An AI mask is marked *lost* (its raster data sits beside
+  its own library); a brush, gradient or radial mask is listed as *kept*,
+  because it lives in the develop settings and travels with the row.
+
+### Fixed
+
+- **The merge wrote to its own sources.** Shifting ids and folding duplicates
+  are writes, and they were being made into the catalog being read: a merge
+  left its sources with shifted ids and one of them without its
+  `Adobe_entityIDCounter`, so running it again built a catalog that failed its
+  own verification — "the id counter (0) is not above the highest id". Each
+  source is copied to a scratch file beside the target now. The catalog only,
+  never the blob store.
+- **A catalog without an id counter is given one.** An `UPDATE` matching no row
+  succeeds and changes nothing.
+- **`UNIQUE constraint failed: AgLibraryCollectionChangeCounter.collection`.**
+  Two collections that fold into one take their bookkeeping with them, and a
+  table with one row per collection then has two. The extra row is dropped —
+  and only where the index would have refused it anyway.
+- **`sqlite3` "unable to open database file", for real this time.** `merge.py`
+  opened catalogs with a hand-written `mode=ro`, which needs POSIX locking that
+  exFAT does not have. `catalog/db.py` has known that since r1.0.4; there is
+  now one `read_only()` that everything uses, LR-CheckVersion included.
+
+### Verified
+
+Andreas's export, end to end, again: 83 photographs, four libraries, one
+`Lila.lrcat` with 83 develop settings, 8 masked photographs and the 2 AI masks
+among them **with their data**, `integrity_check` ok, id counter REAL. Nothing
+left behind, so no list to write.
+
+---
+
 ## [37.0.0] — 2026-09-18 — "Ausgenommen"
 
 Andreas: the export failed with "unable to open database file", a search for

@@ -42,6 +42,7 @@ import sqlite3
 from pathlib import Path
 from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
+from ..catalog.db import read_only
 from ..logging_setup import get_logger
 from .subset import DATA_DIRECTORY_SUFFIX, data_directory, remove_tree
 
@@ -62,12 +63,20 @@ class MaskLossRefused(MergeError):
     line saying the export had finished.
     """
 
-    def __init__(self, message: str, carrying: Sequence[Path], keeping: Path):
+    def __init__(
+        self,
+        message: str,
+        carrying: Sequence[Path],
+        keeping: Path,
+        left_behind: Sequence[MaskedPhoto] = (),
+    ):
         super().__init__(message)
-        #: Every source with a store of its own, largest first.
+        #: The sources, the one whose store would survive first.
         self.carrying = tuple(carrying)
         #: The one whose masks would survive.
         self.keeping = keeping
+        #: Every photograph that would lose its masking data, by name.
+        self.left_behind = tuple(left_behind)
 
 
 class Merged(NamedTuple):
@@ -83,6 +92,33 @@ class Merged(NamedTuple):
     #: merged catalog shows the same folder twice, or loses the links to it.
     folded: int
     data_bytes: int = 0
+    #: Which library's masking store came along, by name. Empty where none did.
+    masks_from: str = ""
+    #: Every photograph whose masking data did **not** come across, because it
+    #: lives in a library whose store had to stay behind. Named rather than
+    #: counted: these are the photographs to look at in Lightroom afterwards.
+    masks_left_behind: Tuple[MaskedPhoto, ...] = ()
+    #: Where that list was written, so it outlives the window it was shown in.
+    masks_report: Optional[Path] = None
+
+
+class MaskedPhoto(NamedTuple):
+    """One photograph that carries masking data, and where it came from."""
+
+    library: str
+    file_name: str
+    folder: str
+    #: Lightroom's own two flags. ``ai`` is the one that needs the blob store:
+    #: a subject or sky selection has raster data beside the catalog. ``any``
+    #: covers brush, gradient and radial masks too, which live in the
+    #: develop settings and travel with the row.
+    ai: bool
+    any_masks: bool
+    capture_time: str = ""
+
+    @property
+    def needs_the_store(self) -> bool:
+        return self.ai
 
 
 #: The columns that hold an ``id_local`` of another row.
@@ -411,11 +447,7 @@ def _apply_mapping(db: sqlite3.Connection, prefix: str, mapping: Dict[int, int])
         for column in _columns(db, table, prefix):
             if column == "id_local" or column not in REFERENCE_COLUMNS:
                 continue
-            db.execute(
-                'update "{p}"."{t}" set "{c}" ='
-                ' coalesce((select new from temp._fold where old = "{c}"), "{c}")'
-                ' where "{c}" in (select old from temp._fold)'.format(p=prefix, t=table, c=column)
-            )
+            _rewrite(db, prefix, table, column)
         if "id_local" in _columns(db, table, prefix):
             db.execute(
                 'delete from "{p}"."{t}" where id_local in (select old from temp._fold)'.format(
@@ -423,6 +455,42 @@ def _apply_mapping(db: sqlite3.Connection, prefix: str, mapping: Dict[int, int])
                 )
             )
     db.execute("drop table temp._fold")
+
+
+def _rewrite(db: sqlite3.Connection, prefix: str, table: str, column: str) -> None:
+    """Point one reference column at the folded row, duplicates and all.
+
+    Two collections that become one take their bookkeeping with them -- one
+    change counter per collection, one sort order per album -- and a table
+    with a UNIQUE index on that column then has two rows where one is allowed.
+    ``UNIQUE constraint failed: AgLibraryCollectionChangeCounter.collection``,
+    which is where Andreas's four libraries stopped.
+
+    The extra row is dropped, and only ever where the index would have refused
+    it anyway: the column has to be a unique key of its own, and one row per
+    value survives. Anything else is re-raised -- a constraint this does not
+    understand is not one to paper over.
+    """
+    update = (
+        'update "{p}"."{t}" set "{c}" ='
+        ' coalesce((select new from temp._fold where old = "{c}"), "{c}")'
+        ' where "{c}" in (select old from temp._fold)'.format(p=prefix, t=table, c=column)
+    )
+    try:
+        db.execute(update)
+        return
+    except sqlite3.IntegrityError as error:
+        if [column] not in _unique_keys(db, table, prefix):
+            raise
+        log.info("Folding %s.%s: %s", table, column, error)
+    db.execute(
+        'delete from "{p}"."{t}" where rowid not in ('
+        ' select min(rowid) from "{p}"."{t}"'
+        ' group by coalesce((select new from temp._fold where old = "{c}"), "{c}"))'.format(
+            p=prefix, t=table, c=column
+        )
+    )
+    db.execute(update)
 
 
 def _copy_rows(db: sqlite3.Connection, prefix: str, progress=None) -> None:
@@ -457,7 +525,27 @@ def _set_counter(db: sqlite3.Connection, value: int) -> None:
     Stored as a REAL. Writing it as TEXT is what made Lightroom repair a
     migrated catalog over and over in r1.0.5, so the type is forced here and
     checked afterwards.
+
+    Written rather than only updated. An UPDATE that matches no row succeeds
+    and changes nothing, and a catalog without the row then came out with a
+    counter of zero -- caught by :func:`verify`, but only after the whole
+    merge had run.
     """
+    import uuid as _uuid
+
+    there = db.execute(
+        "select count(*) from main.Adobe_variablesTable where name = 'Adobe_entityIDCounter'"
+    ).fetchone()[0]
+    if not there:
+        log.warning("The merged catalog had no id counter; writing one")
+        db.execute(
+            "insert into main.Adobe_variablesTable (id_local, id_global, name, value)"
+            " values (?, ?, 'Adobe_entityIDCounter', cast(0 as real))",
+            (int(value), str(_uuid.uuid4()).upper()),
+        )
+        # The row it just wrote is itself an id, so what "above everything in
+        # it" means has changed. Ask again rather than add one and hope.
+        value = highest_id(db) + 1
     db.execute(
         "update main.Adobe_variablesTable set value = cast(? as real)"
         " where name = 'Adobe_entityIDCounter'",
@@ -536,7 +624,7 @@ def schema_version(catalog: Path) -> str:
     compared as the string it is rather than parsed into numbers that would
     have to mean the same thing.
     """
-    db = sqlite3.connect("file:{p}?mode=ro".format(p=catalog), uri=True)
+    db = read_only(catalog)
     try:
         row = db.execute(
             "select value from Adobe_variablesTable where name = 'Adobe_DBVersion'"
@@ -586,8 +674,11 @@ def merge(
 ) -> Merged:
     """Put every catalog in *sources* into one new catalog at *target*.
 
-    The sources are the export's own reduced copies and are only read. Nothing
-    is handed over that does not pass :func:`verify`.
+    The sources are the export's own reduced copies and are **only read**:
+    each one is copied to a scratch file beside the target before its ids are
+    shifted, because shifting and folding are writes and they used to be made
+    into the source itself. Nothing is handed over that does not pass
+    :func:`verify`.
     """
     paths = [Path(p) for p in sources]
     if not paths:
@@ -599,22 +690,32 @@ def merge(
     # The library whose masking data survives goes first, because only one
     # store can come along (see ``_copy_mask_store``). Largest first, so the
     # opt-out below loses as little as it can.
+    left_behind: List[MaskedPhoto] = []
     if with_data:
-        paths.sort(key=mask_store_size, reverse=True)
-        carrying = with_masks(paths)
-        if len(carrying) > 1 and not accept_mask_loss:
+        paths, masked = _store_to_keep(paths)
+        # What is actually lost: the masked photographs of every library whose
+        # store stays behind. Not "libraries that have a store" -- a library
+        # can keep five gigabytes for photographs that are not in this export
+        # at all, and lose nothing by staying behind.
+        for source in paths[1:]:
+            left_behind.extend(masked[str(source)])
+        losing_ai = [photo for photo in left_behind if photo.ai]
+        if losing_ai and not accept_mask_loss:
+            libraries = sorted({photo.library for photo in losing_ai})
             raise MaskLossRefused(
-                "{n} of these libraries keep masking data beside them, and only one "
-                "store can come along: {c}. Merging anyway would hand over a catalog "
-                "that opens and has quietly lost every AI mask but {k}'s. Say so "
-                "deliberately to accept that, or export and merge them in groups that "
-                "have masks in only one library each.".format(
-                    n=len(carrying),
-                    c=", ".join(source.name for source in carrying),
-                    k=carrying[0].name,
+                "{n} photograph(s) in {c} carry AI masking data that cannot come "
+                "along: only one library's store can, and that is {k}'s. Merging "
+                "anyway hands over a catalog that opens and whose masks for those "
+                "photographs are gone. Say so deliberately to accept it -- the list "
+                "of photographs is written beside the result -- or export and merge "
+                "in groups with masks in only one library each.".format(
+                    n=len(losing_ai),
+                    c=", ".join(libraries),
+                    k=paths[0].stem,
                 ),
-                carrying,
-                carrying[0],
+                paths,
+                paths[0],
+                tuple(left_behind),
             )
     target = Path(target)
     if target.exists():
@@ -651,7 +752,16 @@ def merge(
             if progress:
                 progress("adding {n}".format(n=source.name))
             prefix = "incoming"
-            db.execute("attach database ? as {p}".format(p=prefix), (str(source),))
+            # A scratch copy, not the source itself. Shifting and folding are
+            # writes, and they were being made *into the catalog being read*:
+            # a merge left its sources with shifted ids and one of them
+            # without its id counter, so running it a second time built a
+            # catalog that failed its own verification. The copies are small
+            # -- the catalog only, never the blob store beside it.
+            scratch = target.with_name("{t}.incoming-{n}.lrcat".format(t=target.stem, n=number))
+            scratch.unlink(missing_ok=True)
+            shutil.copy2(str(source), str(scratch))
+            db.execute("attach database ? as {p}".format(p=prefix), (str(scratch),))
             try:
                 shift(db, RANGE_BASE + number * RANGE_SIZE, prefix)
                 folded += _fold_duplicates(db, prefix)
@@ -660,6 +770,8 @@ def merge(
                 contributed.append((source.name, added))
             finally:
                 db.execute("detach database {p}".format(p=prefix))
+                for leftover in ("", "-wal", "-shm"):
+                    scratch.with_name(scratch.name + leftover).unlink(missing_ok=True)
 
         _set_counter(db, highest_id(db) + 1)
         db.commit()
@@ -693,8 +805,64 @@ def merge(
         raise
 
     data_bytes = _copy_mask_store(paths[0], target) if with_data else 0
+    report = write_mask_report(target, left_behind, paths[0].stem) if left_behind else None
     log.info("Merged %d catalogs into %s: %d photographs", len(paths), target, total)
-    return Merged(target, tuple(paths), total, tuple(contributed), folded, data_bytes)
+    return Merged(
+        target,
+        tuple(paths),
+        total,
+        tuple(contributed),
+        folded,
+        data_bytes,
+        paths[0].stem if data_bytes else "",
+        tuple(left_behind),
+        report,
+    )
+
+
+#: What the list of photographs whose masks stayed behind is called. Beside
+#: the merged catalog, because that is where somebody will be looking.
+MASK_REPORT_SUFFIX = "-masks-left-behind.csv"
+
+
+def write_mask_report(
+    target: Path, left_behind: Sequence[MaskedPhoto], keeping: str = ""
+) -> Optional[Path]:
+    """Write down which photographs lost their masking data, and where they are.
+
+    A list in a log pane is gone the moment the window closes, and this is a
+    list somebody works through in Lightroom afterwards -- so it goes in a file
+    beside the catalog it belongs to. CSV, because the next thing anybody does
+    with it is sort it.
+
+    ``kind`` tells the two apart: an AI mask keeps its raster data beside the
+    catalog and is genuinely gone, while a brush, gradient or radial mask lives
+    in the develop settings and came across with the row. Both are listed,
+    because a photograph with both is worth looking at either way, and a
+    photograph is not the place to be economical with the truth.
+    """
+    target = Path(target)
+    if not left_behind:
+        return None
+    path = target.with_name(target.stem + MASK_REPORT_SUFFIX)
+    lines = ["library,file,folder,kind,capture_time"]
+    for photo in sorted(left_behind, key=lambda p: (p.library, p.folder, p.file_name)):
+        kind = "AI mask (lost)" if photo.ai else "local adjustment (kept)"
+        row = (photo.library, photo.file_name, photo.folder, kind, photo.capture_time)
+        lines.append(",".join('"{v}"'.format(v=str(value).replace('"', '""')) for value in row))
+    lines.append("")
+    lines.append(
+        '"# The masking store of {k} came along; these photographs are from the others."'.format(
+            k=keeping or "one library"
+        )
+    )
+    try:
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    except OSError as exc:  # pragma: no cover - a full or read-only disk
+        log.warning("Could not write %s: %s", path, exc)
+        return None
+    log.info("Wrote %s: %d photograph(s) whose masks stayed behind", path, len(left_behind))
+    return path
 
 
 def _photographs(db: sqlite3.Connection, prefix: str = "main") -> int:
@@ -756,6 +924,77 @@ def with_masks(sources: Sequence[Path]) -> List[Path]:
     return [source for source in sources if mask_store_size(source) > 0]
 
 
+def masked_photographs(catalog: Path) -> List[MaskedPhoto]:
+    """Every photograph in *catalog* that carries masking data.
+
+    Asked of the catalog rather than of the store, because the store cannot
+    say which photograph a blob belongs to and the catalog can. The two flags
+    are Lightroom's own: ``hasAIMasks`` for a subject or sky selection, whose
+    raster data sits beside the catalog, and ``hasMasks`` for any local
+    adjustment at all -- a brush stroke lives in the develop settings and
+    travels with the row, so it is reported but not lost.
+
+    An older schema that has neither column answers "none", which is honest:
+    a library Lightroom never wrote AI masks into has none to lose.
+    """
+    catalog = Path(catalog)
+    if not catalog.is_file():
+        return []
+    db = None
+    try:
+        db = read_only(catalog)
+        columns = {row[1] for row in db.execute("pragma table_info(Adobe_imageDevelopSettings)")}
+        if "hasAIMasks" not in columns and "hasMasks" not in columns:
+            return []
+        ai = "coalesce(d.hasAIMasks, 0)" if "hasAIMasks" in columns else "0"
+        any_masks = "coalesce(d.hasMasks, 0)" if "hasMasks" in columns else "0"
+        rows = db.execute(
+            "select f.idx_filename, rf.absolutePath || fo.pathFromRoot, {a}, {m}, i.captureTime"
+            " from Adobe_imageDevelopSettings d"
+            " join Adobe_images i on i.id_local = d.image"
+            " join AgLibraryFile f on f.id_local = i.rootFile"
+            " join AgLibraryFolder fo on fo.id_local = f.folder"
+            " join AgLibraryRootFolder rf on rf.id_local = fo.rootFolder"
+            " where {a} = 1 or {m} = 1"
+            " order by 2, 1".format(a=ai, m=any_masks)
+        ).fetchall()
+    except sqlite3.Error as error:
+        log.warning("Could not ask %s about its masks: %s", catalog.name, error)
+        return []
+    finally:
+        if db is not None:
+            db.close()
+    stem = catalog.stem
+    return [
+        MaskedPhoto(stem, str(r[0] or ""), str(r[1] or ""), bool(r[2]), bool(r[3]), str(r[4] or ""))
+        for r in rows
+    ]
+
+
+def _store_to_keep(sources: Sequence[Path]) -> Tuple[List[Path], Dict[str, List[MaskedPhoto]]]:
+    """Order the sources so the most masking data survives, and say what will not.
+
+    The first cut kept the **largest** store, which sounds right and was not:
+    in Andreas's own export the largest belonged to a library whose fourteen
+    selected photographs had no masks at all, while the one library with
+    masked photographs in the selection had its store dropped. What matters is
+    how many of the photographs *being merged* carry masks, not how much data
+    the library keeps for the thousands that are staying behind.
+    """
+    masked = {str(source): masked_photographs(source) for source in sources}
+
+    def rank(source: Path) -> tuple:
+        # A store that is not there cannot be carried, whatever it holds.
+        return (
+            1 if mask_store_size(source) else 0,
+            sum(1 for photo in masked[str(source)] if photo.ai),
+            len(masked[str(source)]),
+            mask_store_size(source),
+        )
+
+    return sorted(sources, key=rank, reverse=True), masked
+
+
 def _copy_mask_store(base: Path, target: Path) -> int:
     """Carry **one** catalog's masking data across, whole.
 
@@ -787,8 +1026,11 @@ __all__ = [
     "Merged",
     "REFERENCE_COLUMNS",
     "mask_store_size",
+    "MaskedPhoto",
+    "masked_photographs",
     "merge",
     "merged_file_name",
+    "write_mask_report",
     "schema_version",
     "shift",
     "shiftable",

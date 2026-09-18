@@ -122,10 +122,10 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
 
 ## Where things stand
 
-At the time this file was last touched: **r37.0.0 "Ausgenommen"**, four tools
+At the time this file was last touched: **r38.0.0 "Namentlich"**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-937 tests, all green. Check `src/lrcompanion/version.py` and
+942 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 
@@ -144,6 +144,18 @@ When something is done, close its entry in the same revision — and give it an
 entry at all: the merge shipped in r31 with its O-40 number living only in a
 code comment, so the entry that would have described its one real limitation
 did not exist until r35.
+
+**Open a catalog for reading with `catalog.db.read_only()`, never a
+hand-written `mode=ro`.** A photo drive is exFAT, exFAT has no advisory
+locking, and SQLite then says "unable to open database file". `catalog/db.py`
+has handled it since r1.0.4; `merge.py` and `checkversion` each grew their own
+open and one of them was wrong until r38.0.0.
+
+**The merge copies each source to a scratch file before touching it** — id
+shifting and duplicate folding are writes, and until r38.0.0 they were made
+into the source catalog itself, which left one of Andreas's copies without its
+`Adobe_entityIDCounter` and made the next run fail verification. Keep the
+promise in `merge()`'s docstring literally true.
 
 **The export's own output must never come back in as input.** An export
 folder carries `.lr-companion-export` (see `subset.mark_as_export`); scans and

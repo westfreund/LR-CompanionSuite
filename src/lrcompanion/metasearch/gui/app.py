@@ -2155,8 +2155,12 @@ class MetaSearchWindow(QMainWindow):
             said = tr("merge_only_one", language)
         elif unmerged.reason == "masks":
             said = tr("merge_masks_refused", language).format(
-                n=len(unmerged.sources), k=unmerged.keeping
+                n=len(unmerged.losing), k=unmerged.keeping
             )
+            for photo in unmerged.losing[:20]:
+                self.export_view.appendPlainText(
+                    "    {f:<32} {l}".format(f=photo.file_name[:32], l=photo.library)
+                )
         else:
             said = unmerged.message
         self.export_view.appendPlainText(said)
@@ -2168,7 +2172,7 @@ class MetaSearchWindow(QMainWindow):
             self,
             METASEARCH_NAME,
             tr("merge_masks_question", language).format(
-                n=len(unmerged.sources),
+                n=len(unmerged.losing),
                 k=unmerged.keeping,
                 t=unmerged.target.name,
                 m=unmerged.keeping_bytes / 1e6,
@@ -2212,6 +2216,26 @@ class MetaSearchWindow(QMainWindow):
                     m=merged.data_bytes / 1e6, s=merged.sources[0].name
                 )
             )
+        if merged.masks_left_behind:
+            lost = [photo for photo in merged.masks_left_behind if photo.ai]
+            self.export_view.appendPlainText("")
+            self.export_view.appendPlainText(
+                tr("masks_left_behind", self.language).format(
+                    n=len(lost), o=len(merged.masks_left_behind) - len(lost)
+                )
+            )
+            for photo in merged.masks_left_behind[:20]:
+                self.export_view.appendPlainText(
+                    "    {m} {f:<30} {l}".format(
+                        m="!" if photo.ai else " ", f=photo.file_name[:30], l=photo.library
+                    )
+                )
+            if len(merged.masks_left_behind) > 20:
+                self.export_view.appendPlainText("    …")
+            if merged.masks_report is not None:
+                self.export_view.appendPlainText(
+                    tr("masks_report", self.language).format(p=merged.masks_report.name)
+                )
         self.export_view.appendPlainText(tr("merge_open_it", self.language))
         self.say(
             tr("merge_done", self.language).format(

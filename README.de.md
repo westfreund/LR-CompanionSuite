@@ -9,7 +9,7 @@
 
 **Zwei Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r37.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r38.0.0-blue)](CHANGELOG.md)
 [![Build-Datum](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
@@ -209,7 +209,10 @@ Stichwörter, eingelesen in 26 Sekunden** — ohne eine einzige Bilddatei zu
   sie nicht mit ihrer Bibliothek verwechselt wird. Ein letzter, freiwilliger
   Schritt legt die Kopien in **einen** Katalog zusammen, damit Lightroom einen
   zum Öffnen hat statt mehrerer zum Importieren; er entsteht nur aus den Kopien
-  und wird nur herausgegeben, wenn er seine Prüfungen besteht.
+  und wird nur herausgegeben, wenn er seine Prüfungen besteht. Nur der
+  Maskenspeicher einer Bibliothek kann mitkommen — es ist der, den die
+  zusammengeführten Fotos wirklich brauchen —, und jedes Foto, das seine
+  Masken verlöre, wird benannt: im Fenster und in einer CSV neben dem Ergebnis.
 - Suche nach Stichwort, Kamera, Objektiv, Bibliothek, Laufwerk, Ordnername,
   Teil eines Dateinamens, Dateiendung, Format, ISO, Brennweite, Blende,
   Aufnahmedatum, Jahr, Monat, Bewertung, Farbmarkierung, GPS-Position und

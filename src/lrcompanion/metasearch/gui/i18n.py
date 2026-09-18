@@ -407,6 +407,22 @@ TEXT = {
         "    Masking data carried across: {m:.0f} MB, from {s}.",
         "    Mitgenommene Maskendaten: {m:.0f} MB, aus {s}.",
     ),
+    "masks_left_behind": (
+        "Masking data that did not come along: {n} photograph(s) with an AI mask, "
+        "whose raster data sits beside its own library and cannot be carried into "
+        "a second catalog. {o} more carry a brush, gradient or radial mask, which "
+        "lives in the develop settings and did come across — listed so you can "
+        "look at them too.",
+        "Nicht mitgekommene Maskendaten: {n} Foto(s) mit KI-Maske, deren Bilddaten "
+        "neben der eigenen Bibliothek liegen und sich nicht in einen zweiten "
+        "Katalog übernehmen lassen. Weitere {o} tragen eine Pinsel-, Verlaufs- oder "
+        "Radialmaske; die steckt in den Entwicklungseinstellungen und ist "
+        "mitgekommen — hier aufgeführt, damit auch sie geprüft werden können.",
+    ),
+    "masks_report": (
+        "    The whole list is beside the catalog, in {p}.",
+        "    Die vollständige Liste liegt neben dem Katalog, in {p}.",
+    ),
     "merge_open_it": (
         "Open it in Lightroom. Your libraries were only read.",
         "In Lightroom öffnen. Deine Bibliotheken wurden nur gelesen.",
@@ -424,21 +440,22 @@ TEXT = {
         "zusammenzuführen. Die verkleinerte Kopie kann geöffnet werden.",
     ),
     "merge_masks_refused": (
-        "{n} of the copies keep masking data beside them, and only one such store "
-        "can come along. Merging would keep {k}'s and quietly lose the rest.",
-        "{n} der Kopien führen Maskendaten mit sich, und nur einer dieser Speicher "
-        "kann mitkommen. Beim Zusammenführen bliebe der von {k}, die übrigen gingen "
-        "stillschweigend verloren.",
+        "{n} photograph(s) carry an AI mask whose data cannot come along: only one "
+        "library's store can, and that is {k}'s. These are the photographs:",
+        "{n} Foto(s) tragen eine KI-Maske, deren Daten nicht mitkommen können: Nur "
+        "der Speicher einer Bibliothek kann mit, und das ist der von {k}. Diese "
+        "Fotos sind betroffen:",
     ),
     "merge_masks_question": (
-        "{n} of the copies keep masking data, and only one store can come along.\n\n"
+        "{n} photograph(s) would lose their AI masks: only one library's store can "
+        "come along.\n\n"
         "Merge anyway? The masks from {k} survive; every other library's are lost — "
         "the photographs, develop settings, keywords and collections all come "
         "across either way. Your libraries are not touched, and the reduced copies "
         "stay where they are.\n\nThe result would be {t}, and {m:.0f} MB of masking "
         "data has to be copied into it.",
-        "{n} der Kopien führen Maskendaten mit sich, und nur ein Speicher kann "
-        "mitkommen.\n\nTrotzdem zusammenführen? Die Masken aus {k} bleiben, die "
+        "{n} Foto(s) verlören ihre KI-Masken: Nur der Speicher einer Bibliothek "
+        "kann mitkommen.\n\nTrotzdem zusammenführen? Die Masken aus {k} bleiben, die "
         "aller anderen Bibliotheken gehen verloren — Fotos, Entwicklungseinstellungen, "
         "Stichwörter und Sammlungen kommen so oder so mit. Deine Bibliotheken werden "
         "nicht angefasst, und die verkleinerten Kopien bleiben liegen.\n\n"

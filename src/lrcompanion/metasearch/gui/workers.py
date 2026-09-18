@@ -186,6 +186,9 @@ class Unmerged(NamedTuple):
     #: they say yes, not after.
     keeping_bytes: int = 0
     target: Optional[Path] = None
+    #: For ``"masks"``: the photographs that would lose their masking data,
+    #: by name. What somebody actually wants to know before saying yes.
+    losing: Tuple = ()
 
 
 class ExportWorker(QObject):
@@ -257,6 +260,7 @@ class ExportWorker(QObject):
                         exc.keeping.name,
                         mask_store_size(exc.keeping),
                         target,
+                        tuple(photo for photo in exc.left_behind if photo.ai),
                     )
                 except MergeError as exc:
                     self.progress.emit(str(exc))

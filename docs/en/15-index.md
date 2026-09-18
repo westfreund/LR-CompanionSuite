@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r37.0.0 · Build date 2026-09-18**
+**Revision r38.0.0 · Build date 2026-09-18**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -429,17 +429,27 @@ itself and leaves the copies to be imported the old way.
 - **More than one library with masking data.** `.lrcat-data` is a RocksDB
   store: `CURRENT` names a `MANIFEST` listing the files that belong to the
   database, so a second store's files add nothing beside the first's. One
-  store comes along whole — the largest — and where that would lose another
-  library's masks, the merge stops and says which.
+  store comes along whole — **the one the photographs being merged actually
+  need**, ranked by how many of them carry an AI mask, not by which library
+  keeps the most data. That distinction is the whole difference between a
+  merge that loses something and one that does not: in the collection this was
+  built against the largest store was 5.7 GB belonging to a library whose
+  fourteen selected photographs had no masks at all.
 
-  This is the one refusal you can overturn. Losing the masks of libraries you
-  are merging *into* another one may be perfectly acceptable — the
-  photographs, develop settings, keywords and collections come across either
-  way. The window asks: it names whose masks survive, what is lost, where the
-  result goes and how much masking data has to be copied, and a yes takes the
-  last step again on the copies that are already written, without exporting
-  anything twice. On the command line it is `--accept-mask-loss`, on `export`
-  and on `merge` alike.
+  The merge stops only when a photograph would really lose its masks, and then
+  it says which. This is the one refusal you can overturn: the photographs,
+  develop settings, keywords and collections come across either way. The window
+  asks, naming the photographs, what is lost, where the result goes and how
+  much data has to be copied; on the command line it is `--accept-mask-loss`,
+  on `export` and on `merge` alike.
+
+  Either way the affected photographs are written to
+  **`<catalog>-masks-left-behind.csv`** beside the merged catalog — that list
+  is worked through in Lightroom afterwards, and a log pane does not survive
+  the window. An **AI mask** is marked *lost*: its raster data sits beside its
+  own library. A **brush, gradient or radial** mask is listed as *kept*, since
+  it lives in the develop settings and travels with the row — listed anyway,
+  because a photograph with a mask is one to look at.
 
 **When the step does not happen, the window says so.** A merge that was ticked
 and skipped — because only one library had anything to contribute, because of

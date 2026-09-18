@@ -315,6 +315,20 @@ def open_catalog(
         log.debug("Catalog connection closed: %s", path)
 
 
+def read_only(path: Path | str) -> sqlite3.Connection:
+    """A plain read-only connection to a catalog, opened the way that works.
+
+    The one place in the project that knows how to open a Lightroom catalog
+    for reading, and the only one anybody should use. Two modules wrote their
+    own ``mode=ro`` open instead and both failed on Andreas's drive with
+    "unable to open database file", because a photo drive is exFAT and exFAT
+    has no advisory locking -- see :func:`_connect_readonly`, which has known
+    that since r1.0.4.
+    """
+    connection, _immutable = _connect_readonly(Path(path))
+    return connection
+
+
 def _connect_readonly(path: Path) -> tuple[sqlite3.Connection, bool]:
     """Open *path* read-only, working around filesystems without POSIX locks.
 

@@ -9,7 +9,7 @@
 
 **Three tools that sit beside Adobe Lightroom Classic rather than replacing it.**
 
-[![Revision](https://img.shields.io/badge/revision-r37.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r38.0.0-blue)](CHANGELOG.md)
 [![Build date](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20GPL--3.0--or--later-green)](LICENSE)
@@ -200,7 +200,9 @@ because Lightroom already harvested the EXIF at import.
   the library it came from. A last, optional step puts the copies into **one**
   catalog, so Lightroom has one to open instead of several to import; it is
   built only from the copies and is never handed over unless it passes its
-  checks.
+  checks. Only one library's masking store can come along, so it is the one
+  the merged photographs actually need — and any photograph that would lose
+  its masks is named, in the window and in a CSV beside the result.
 - Search by keyword, camera, lens, library, drive, folder name, part of a file
   name, extension, format, ISO, focal length, aperture, capture date, year,
   month, rating, colour label, GPS presence and originals/copies, in any

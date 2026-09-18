@@ -899,11 +899,13 @@ def index_with_two_libraries(builder, tmp_path):
     """Two libraries, both with a photograph the same search finds."""
     from conftest import CatalogBuilder
 
-    builder.add_photo("A0001.CR2", "2019-03-03T10:00:00", camera="Canon EOS 70D")
+    # Both carry an AI mask, so a merge really does have something to lose --
+    # which is what the export's last step has to ask about.
+    builder.add_photo("A0001.CR2", "2019-03-03T10:00:00", camera="Canon EOS 70D", has_ai_masks=True)
     second = tmp_path / "other"
     second.mkdir()
     other = CatalogBuilder(second, catalog_name="second.lrcat")
-    other.add_photo("B0001.CR2", "2019-03-04T10:00:00", camera="Canon EOS 70D")
+    other.add_photo("B0001.CR2", "2019-03-04T10:00:00", camera="Canon EOS 70D", has_ai_masks=True)
     other.close()
     path = tmp_path / "two.db"
     with Index.open(path) as index:
@@ -963,6 +965,7 @@ def test_the_window_offers_to_merge_anyway_when_masks_are_in_the_way(
     """
     from lrcompanion.metasearch.gui import app as gui_app
     from lrcompanion.metasearch.gui.workers import ExportWorker, Unmerged
+    from lrcompanion.metasearch.merge import MaskedPhoto
 
     out = tmp_path / "out"
     window = MetaSearchWindow(index_path=index_with_two_libraries)
@@ -992,6 +995,7 @@ def test_the_window_offers_to_merge_anyway_when_masks_are_in_the_way(
             copies[0].name,
             9,
             out / "Zusammen.lrcat",
+            (MaskedPhoto("second-Auswahl", "B0001.CR2", "/photos/", True, True),),
         )
     )
     assert asked and "Zusammen.lrcat" in asked[0]
@@ -1014,7 +1018,9 @@ def test_declining_the_merge_leaves_the_copies_and_says_what_to_do(
         gui_app.QMessageBox, "question", staticmethod(lambda *a, **k: gui_app.QMessageBox.Cancel)
     )
     window._merge_skipped(
-        Unmerged("masks", "several keep masking data", (), "one.lrcat", 0, out / "Zusammen.lrcat")
+        Unmerged(
+            "masks", "several keep masking data", (), "one.lrcat", 0, out / "Zusammen.lrcat", ()
+        )
     )
     assert not (out / "Zusammen.lrcat").exists()
     assert tr_text("merge_masks_declined") in window.export_view.toPlainText()
