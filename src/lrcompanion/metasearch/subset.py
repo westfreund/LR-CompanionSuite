@@ -221,7 +221,7 @@ def reduce_catalog(
     except Exception as exc:  # noqa: BLE001 - the copy is worthless if this failed
         db.close()
         target.unlink(missing_ok=True)
-        shutil.rmtree(str(data_directory(target)), ignore_errors=True)
+        _discard(data_directory(target))
         raise SubsetError("could not reduce {n}: {e}".format(n=source.name, e=exc)) from exc
     finally:
         try:
@@ -342,6 +342,53 @@ def in_the_way(targets: Sequence[Path]) -> list[Path]:
     return there
 
 
+def _discard(directory: Path) -> None:
+    """Remove a half-written store while another error is on its way up.
+
+    Never raises: the caller is already reporting something worse, and losing
+    that report to a failure in the tidying up would be the wrong trade.
+    """
+    try:
+        remove_tree(directory)
+    except (OSError, SubsetError):  # pragma: no cover - the drive would have to go
+        log.warning("Could not clean up %s", directory)
+
+
+def _vanished(_func, _path, exc_info) -> None:
+    """Let ``rmtree`` carry on when an entry is gone before it gets there.
+
+    macOS keeps a file's metadata in an ``._X`` companion beside ``X`` on
+    exFAT -- which is what a photography drive is formatted as -- and the
+    kernel removes the companion with its partner. ``shutil.rmtree`` lists the
+    directory once and then deletes entry by entry, so a companion it listed
+    can be gone by the time it reaches it: ``FileNotFoundError: '._meta'``,
+    which is what Andreas got when he answered "Replace".
+
+    Anything else is re-raised. A directory that will not go is not the same
+    as one that has already gone, and :func:`remove_tree` checks afterwards.
+    """
+    error = exc_info[1]
+    if not isinstance(error, FileNotFoundError):
+        raise error
+
+
+def remove_tree(directory: Path) -> None:
+    """Delete a directory, tolerating entries that disappear under us.
+
+    Two passes: the race above can also leave a *real* entry unvisited, since
+    ``rmtree`` skips the rest of a directory it could not finish. Whether it
+    worked is then asked of the filesystem rather than assumed, because
+    "deleted, mostly" is the state that produced a half a mask store.
+    """
+    directory = Path(directory)
+    for _attempt in (1, 2):
+        if not directory.exists():
+            return
+        shutil.rmtree(str(directory), onerror=_vanished)
+    if directory.exists():
+        raise SubsetError("could not remove {p}".format(p=directory))
+
+
 def clear_the_way(target: Path) -> None:
     """Remove one catalog this export is about to write, and nothing else.
 
@@ -350,9 +397,7 @@ def clear_the_way(target: Path) -> None:
     what is in an export directory besides is somebody else's.
     """
     target = Path(target)
-    store = data_directory(target)
-    if store.is_dir():
-        shutil.rmtree(str(store))
+    remove_tree(data_directory(target))
     for companion in ("-wal", "-shm"):
         target.with_name(target.name + companion).unlink(missing_ok=True)
     target.unlink(missing_ok=True)

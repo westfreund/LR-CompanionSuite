@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r36.0.0 · Build-Datum 2026-09-18**
+**Revision r36.0.1 · Build-Datum 2026-09-18**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -634,6 +634,15 @@ pre-flight checks, execute with a progress callback. Then:
   small. Chunk a copy that is worth chunking -- a few megabytes -- and leave
   the rest alone: a percentage on a file that is gone before it is read is
   noise, and a rename has no middle to report.
+* **On a photography drive, entries move under a directory walk.** macOS keeps
+  a file's metadata in an ``._X`` companion beside ``X`` on exFAT and removes
+  the companion together with its partner. Anything that lists a directory once
+  and then acts entry by entry -- ``shutil.rmtree`` does exactly that -- will
+  reach an entry that is already gone. Tolerate the missing one, go round a
+  second time for whatever the first pass skipped when it gave up, and then ask
+  the filesystem whether the job is actually done. Never ``ignore_errors``: a
+  directory half removed is worse than one not removed, because it still looks
+  like a directory.
 * **Refuse on the name you are about to take, not on the folder being
   untidy.** An export refused any target directory that was not empty, which
   is the wrong question asked twice: a folder holding somebody else's files is
@@ -748,7 +757,7 @@ offenen Fragen.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # 928 Tests sollten grün sein
+python -m pip install -e '.[dev]' && pytest        # 930 Tests sollten grün sein
 ```
 
 Danach in dieser Reihenfolge lesen:

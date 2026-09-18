@@ -16,6 +16,36 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [36.0.1] — 2026-09-18
+
+### Fixed
+
+- **"Replace" failed with `[Errno 2] No such file or directory: '._meta'`, and
+  left a half-deleted mask store behind.** macOS keeps a file's metadata in an
+  `._X` companion beside `X` on exFAT — which is what a photography drive is
+  formatted as — and the kernel removes the companion together with its
+  partner. `shutil.rmtree` lists a directory once and then deletes entry by
+  entry, so a companion it listed was already gone when it reached it; and
+  because `rmtree` abandons a directory it could not finish, the store was
+  left part-deleted.
+
+  Removal now tolerates an entry that vanishes under it, makes a second pass
+  for anything the first one skipped, and asks the filesystem afterwards
+  whether the directory is actually gone — "deleted, mostly" being the state
+  that caused the damage. The merge's own two cleanup paths went through
+  `rmtree(ignore_errors=True)` and would have failed the same way, silently;
+  they use the same helper now.
+
+  Reproduced and confirmed on the drive itself: `shutil.rmtree` fails on a
+  copy of a real mask store there, `remove_tree` takes it away completely.
+
+- This is the AppleDouble hazard a third time, in a third shape: r1.0.3 had it
+  as a file moved twice, r20.0.x as a companion left behind by a copy, and now
+  as one that disappears from under a directory walk. Any code that walks a
+  directory on a photography drive has to expect entries to move under it.
+
+---
+
 ## [36.0.0] — 2026-09-18 — "Platzgemacht"
 
 Andreas: an export into a folder that already holds files of the same name

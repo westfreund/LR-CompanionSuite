@@ -122,10 +122,10 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
 
 ## Where things stand
 
-At the time this file was last touched: **r36.0.0 "Platzgemacht"**, four tools
+At the time this file was last touched: **r36.0.1 "Platzgemacht"**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-928 tests, all green. Check `src/lrcompanion/version.py` and
+930 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 
@@ -144,6 +144,15 @@ When something is done, close its entry in the same revision — and give it an
 entry at all: the merge shipped in r31 with its O-40 number living only in a
 code comment, so the entry that would have described its one real limitation
 did not exist until r35.
+
+**AppleDouble bites on deletion too, not only on moving and copying.** On
+exFAT the kernel removes `._X` with `X`, and `shutil.rmtree` lists a directory
+once and then deletes entry by entry — so it reaches a companion that is
+already gone and abandons the rest. Use `subset.remove_tree()` for any
+directory on a photography drive; never `ignore_errors=True`, which turns a
+half-removed mask store into a silent one. Third shape of this hazard:
+r1.0.3 (moved twice), r20.0.x (left behind by a copy), r36.0.1 (vanished
+mid-walk).
 
 **Guard on the names a run will write, not on the folder being untidy.** The
 export refused any non-empty target directory; r36.0.0 replaced that with a

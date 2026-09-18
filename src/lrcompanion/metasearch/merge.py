@@ -43,7 +43,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from ..logging_setup import get_logger
-from .subset import DATA_DIRECTORY_SUFFIX, data_directory
+from .subset import DATA_DIRECTORY_SUFFIX, data_directory, remove_tree
 
 log = get_logger("metasearch.merge")
 
@@ -671,7 +671,7 @@ def merge(
     except Exception as exc:  # noqa: BLE001 - a half-merged catalog helps nobody
         db.close()
         target.unlink(missing_ok=True)
-        shutil.rmtree(str(data_directory(target)), ignore_errors=True)
+        _discard(data_directory(target))
         if isinstance(exc, MergeError):
             raise
         raise MergeError("could not merge: {e}".format(e=exc)) from exc
@@ -689,7 +689,7 @@ def merge(
     except MergeError:
         # Never hand over a catalog that cannot be shown to be sound.
         target.unlink(missing_ok=True)
-        shutil.rmtree(str(data_directory(target)), ignore_errors=True)
+        _discard(data_directory(target))
         raise
 
     data_bytes = _copy_mask_store(paths[0], target) if with_data else 0
@@ -725,6 +725,19 @@ def mask_store_size(catalog: Path) -> int:
         except OSError:  # pragma: no cover - a file that vanished mid-walk
             continue
     return total
+
+
+def _discard(directory: Path) -> None:
+    """Remove a half-written store while another error is on its way up.
+
+    Never raises: the caller is already reporting something worse. Goes
+    through :func:`subset.remove_tree`, which survives macOS removing an
+    ``._X`` companion out from under a directory walk on exFAT.
+    """
+    try:
+        remove_tree(directory)
+    except Exception:  # noqa: BLE001 - the report on its way up matters more
+        log.warning("Could not clean up %s", directory)
 
 
 def merged_file_name(name: str) -> str:

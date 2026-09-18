@@ -779,6 +779,76 @@ def test_clearing_the_way_takes_the_catalog_and_nothing_else(filled, tmp_path):
     clear_the_way(catalog)
 
 
+def test_removing_a_store_survives_an_entry_that_vanishes_under_it(tmp_path, monkeypatch):
+    """Andreas's drive is exFAT, and macOS deletes ``._X`` with ``X``.
+
+    ``shutil.rmtree`` lists a directory once and then deletes entry by entry,
+    so a companion it listed can be gone by the time it reaches it. Answering
+    "Replace" gave him ``FileNotFoundError: '._meta'`` and a half-deleted mask
+    store. Simulated here rather than waited for: the filesystem under the
+    tests is not exFAT, so the coupling is the thing that has to be faked.
+    """
+    import os
+
+    from lrcompanion.metasearch.subset import remove_tree
+
+    store = tmp_path / "x.lrcat-data"
+    store.mkdir()
+    for name in ("meta", "._meta", "000001.blob", "._000001.blob"):
+        (store / name).write_bytes(b"x")
+
+    real_unlink = os.unlink
+
+    def coupled(path, *args, **rest):
+        """Deleting X takes ._X with it, as the exFAT driver does.
+
+        Through the same ``dir_fd`` rmtree used, because that is how it walks
+        a tree -- and the companion has to vanish from the directory rmtree is
+        actually working in, not from a remembered one.
+        """
+        real_unlink(path, *args, **rest)
+        name = os.path.basename(str(path))
+        if name.startswith("._"):
+            return
+        companion = os.path.join(os.path.dirname(str(path)), "._" + name)
+        try:
+            if rest.get("dir_fd") is None:
+                real_unlink(companion)
+            else:
+                real_unlink("._" + name, dir_fd=rest["dir_fd"])
+        except FileNotFoundError:
+            pass
+
+    monkeypatch.setattr(os, "unlink", coupled)
+
+    # Plain rmtree is what broke, and it has to break here too, or this test
+    # is not testing the thing that went wrong.
+    import shutil
+
+    plain = tmp_path / "plain.lrcat-data"
+    shutil.copytree(str(store), str(plain))
+    with pytest.raises(FileNotFoundError):
+        shutil.rmtree(str(plain))
+
+    remove_tree(store)
+    assert not store.exists()
+
+
+def test_a_directory_that_really_will_not_go_is_still_an_error(tmp_path, monkeypatch):
+    """Tolerating the race must not turn into tolerating a failure."""
+    import shutil as real_shutil
+
+    from lrcompanion.metasearch import subset as subset_module
+
+    store = tmp_path / "y.lrcat-data"
+    store.mkdir()
+    (store / "kept").write_bytes(b"x")
+    monkeypatch.setattr(subset_module.shutil, "rmtree", lambda *a, **k: None)
+    with pytest.raises(subset.SubsetError, match="could not remove"):
+        subset_module.remove_tree(store)
+    assert real_shutil is not None
+
+
 def test_an_export_can_replace_what_is_there_when_told_to(filled, tmp_path):
     hits = query.search(filled, query.Filter(keywords=("Portrait",)))
     ids = [h.photo_id for h in hits]
