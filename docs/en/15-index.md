@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r35.0.0 · Build date 2026-09-18**
+**Revision r36.0.0 · Build date 2026-09-18**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -336,6 +336,28 @@ collections, ratings, all of it.
 
 Open each in Lightroom, then use File > Import from Another Catalog to merge
 them into the catalog you want.
+```
+
+### Where the export goes
+
+Each library the search touched becomes its own reduced copy in the target
+folder. The folder does not have to be empty — what matters is whether a
+**name this export would write** is already taken:
+
+- Nothing of that name there → it just runs.
+- A catalog of that name there → the window asks, listing them, and offers the
+  three answers there are: **Replace** (those catalogs and the `.lrcat-data`
+  directories beside them; nothing else in the folder is touched), **Another
+  folder…**, or **Another name…** — the suffix if the copies clash, the name of
+  the merged catalog if that is what clashes.
+
+On the command line the same thing is a refusal that names the files and points
+at the ways out:
+
+```bash
+lrms export --keyword Wedding --to ~/Desktop/Wedding             # refuses, and says which
+lrms export --keyword Wedding --to ~/Desktop/Wedding --overwrite # replaces those catalogs
+lrms export --keyword Wedding --to ~/Desktop/Wedding --suffix -v2
 ```
 
 ### One catalog instead of several

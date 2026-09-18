@@ -498,7 +498,33 @@ TEXT = {
         "Fertig. Jeden in Lightroom öffnen und über Datei > Aus anderem Katalog "
         "importieren zusammenführen.",
     ),
-    "export_not_empty": ("{p} is not empty.", "{p} ist nicht leer."),
+    # -- a name this export would take is already there. Only a name it would
+    #    actually take: a folder that merely holds something is nobody's
+    #    business but the operator's.
+    "export_clash": (
+        "{n} file(s) in {p} carry the names this export would write.",
+        "{n} Datei(en) in {p} tragen die Namen, die dieser Export schreiben würde.",
+    ),
+    "export_clash_hint": (
+        "Replace them, put the export somewhere else, or give the copies another "
+        "name. Replacing deletes those catalogs and the data folders beside them, "
+        "and nothing else in the folder is touched.",
+        "Ersetzen, den Export woandershin legen oder den Kopien einen anderen Namen "
+        "geben. Ersetzen löscht diese Kataloge und die Datenordner daneben; sonst "
+        "wird im Ordner nichts angefasst.",
+    ),
+    "export_overwrite": ("Replace", "Ersetzen"),
+    "export_other_folder": ("Another folder…", "Anderer Ordner…"),
+    "export_other_name": ("Another name…", "Anderer Name…"),
+    "export_suffix_prompt": (
+        "What to add to each copy's name, so it cannot be taken for the library it came from:",
+        "Was an den Namen jeder Kopie angehängt wird, damit sie nicht mit der "
+        "Bibliothek verwechselt werden kann:",
+    ),
+    "merged_name_prompt": (
+        "Name for the catalog the copies are put into:",
+        "Name für den Katalog, in den die Kopien zusammengeführt werden:",
+    ),
     # -- general
     "ready": ("Ready", "Fertig"),
     "working": ("Working…", "Arbeitet…"),

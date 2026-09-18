@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r35.0.0 · Build-Datum 2026-09-18**
+**Revision r36.0.0 · Build-Datum 2026-09-18**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -325,6 +325,23 @@ finden, nicht hier:
 Der dritte ist der lehrreichste: Der ganze Entwurf beruht darauf, **nur Zeilen
 zu behalten, die Lightroom selbst geschrieben hat** — und dann wurde eine
 gelöscht, weil sie leer aussah.
+
+**Exportieren, wo schon etwas dieses Namens liegt (r36.0.0).** Der Export
+verweigerte bislang jeden Zielordner, der nicht leer war — und das stellt die
+falsche Frage gleich doppelt: Ein Ordner mit fremden Notizen steht nicht im
+Weg, und ein Ordner mit dem Export der letzten Woche ist auch kein Grund
+umzukehren. Jetzt wird geprüft, welche Namen tatsächlich geschrieben würden —
+je beitragender Bibliothek ein `<Bibliothek><Suffix>.lrcat`, dazu der
+zusammengeführte Katalog, falls dieser Schritt angekreuzt ist — und nur
+gefragt, wenn einer davon belegt ist. Das Fenster bietet die drei Antworten,
+die es gibt: **Ersetzen** (diese Kataloge samt ihrer `.lrcat-data`-Ordner,
+sonst nichts im Verzeichnis), **Anderer Ordner…** oder **Anderer Name…** — das
+Suffix, wenn die Kopien kollidieren, der Name des Zielkatalogs, wenn dieser
+kollidiert. Die Kommandozeile nennt die Dateien und weist auf `--overwrite`,
+`--to`, `--suffix` und `--merge-into` hin.
+
+Die Namen kommen aus `subset.planned()` statt ein zweites Mal ermittelt zu
+werden — so können Warnung und Schreiber nicht auseinanderlaufen.
 
 ### Was bei der Umsetzung anders kam
 

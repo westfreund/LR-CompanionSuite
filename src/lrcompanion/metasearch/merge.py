@@ -727,6 +727,17 @@ def mask_store_size(catalog: Path) -> int:
     return total
 
 
+def merged_file_name(name: str) -> str:
+    """What a merged catalog is called, given what somebody typed.
+
+    Here rather than in each caller: three of them appended ``.lrcat`` on
+    their own, and a window that warns about a file it is going to overwrite
+    has to arrive at exactly the same name as the code that writes it.
+    """
+    name = name.strip()
+    return name if name.lower().endswith(".lrcat") else name + ".lrcat"
+
+
 def with_masks(sources: Sequence[Path]) -> List[Path]:
     """Which of *sources* carry a ``.lrcat-data`` store of their own."""
     return [source for source in sources if mask_store_size(source) > 0]
@@ -764,6 +775,7 @@ __all__ = [
     "REFERENCE_COLUMNS",
     "mask_store_size",
     "merge",
+    "merged_file_name",
     "schema_version",
     "shift",
     "shiftable",

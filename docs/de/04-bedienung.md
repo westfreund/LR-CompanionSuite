@@ -1,6 +1,6 @@
 # Bedienung
 
-**Revision r35.0.0 · Build-Datum 2026-09-18**
+**Revision r36.0.0 · Build-Datum 2026-09-18**
 
 > **Lightroom Classic vor `apply` schließen.** Das Werkzeug verweigert den
 > Start, wenn es Lightrooms Sperrdatei findet — ein Katalog, den Lightroom

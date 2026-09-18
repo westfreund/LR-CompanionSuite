@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r35.0.0 · Build date 2026-09-18**
+**Revision r36.0.0 · Build date 2026-09-18**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -303,6 +303,22 @@ not here:
 
 The third is the instructive one: the whole design rests on **keeping only rows
 Lightroom itself wrote** — and then one was deleted because it looked empty.
+
+**Exporting where something of that name is already there (r36.0.0).** The
+export used to refuse any target folder that was not empty, which asks the
+wrong question twice over: a folder holding somebody's notes is no obstacle,
+and a folder holding last week's export is not something to walk away from
+either. It now looks at the names it is actually about to write — one
+`<Library><suffix>.lrcat` per contributing library, plus the merged catalog if
+that step is ticked — and asks only when one of them is taken. The window
+offers the three answers there are: **replace** (those catalogs and their
+`.lrcat-data` directories, and nothing else in the folder), **another
+folder…**, or **another name…** — the suffix if the copies clash, the merged
+name if that is what clashes. The command line names the files and points at
+`--overwrite`, `--to`, `--suffix` and `--merge-into`.
+
+The names are asked of `subset.planned()` rather than worked out a second
+time, so the warning and the writer cannot drift apart.
 
 ### What turned out differently
 

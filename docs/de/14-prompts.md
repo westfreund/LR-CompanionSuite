@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r35.0.0 · Build-Datum 2026-09-18**
+**Revision r36.0.0 · Build-Datum 2026-09-18**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -634,6 +634,19 @@ pre-flight checks, execute with a progress callback. Then:
   small. Chunk a copy that is worth chunking -- a few megabytes -- and leave
   the rest alone: a percentage on a file that is gone before it is read is
   noise, and a rename has no middle to report.
+* **Refuse on the name you are about to take, not on the folder being
+  untidy.** An export refused any target directory that was not empty, which
+  is the wrong question asked twice: a folder holding somebody else's files is
+  no obstacle, and a folder holding the previous run is not a reason to stop
+  either. Work out the names the run will write, compare those, and let
+  everything else in the folder alone. Then make the answer theirs: replace,
+  go elsewhere, or call it something else -- and when you replace, remove only
+  the exact names you are about to write, never a pattern.
+* **Anything that warns about a name must ask the code that writes it.** The
+  warning and the writer are otherwise two naming rules that agree on the day
+  they are written and drift apart afterwards, and the drift shows up as a
+  refusal nobody was warned about. Split the naming into a function that says
+  what *would* be written, and have the writer use the same function.
 * **A step that was asked for and did not happen has to be said out loud.**
   The export's optional last step refused -- correctly -- to merge four
   libraries that each keep masking data, wrote the reason into the log pane,
@@ -735,7 +748,7 @@ offenen Fragen.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # 918 Tests sollten grün sein
+python -m pip install -e '.[dev]' && pytest        # 928 Tests sollten grün sein
 ```
 
 Danach in dieser Reihenfolge lesen:

@@ -122,10 +122,10 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
 
 ## Where things stand
 
-At the time this file was last touched: **r35.0.0 "Nachgefragt"**, four tools
+At the time this file was last touched: **r36.0.0 "Platzgemacht"**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-918 tests, all green. Check `src/lrcompanion/version.py` and
+928 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 
@@ -144,6 +144,12 @@ When something is done, close its entry in the same revision — and give it an
 entry at all: the merge shipped in r31 with its O-40 number living only in a
 code comment, so the entry that would have described its one real limitation
 did not exist until r35.
+
+**Guard on the names a run will write, not on the folder being untidy.** The
+export refused any non-empty target directory; r36.0.0 replaced that with a
+comparison against the names it is about to take, and `subset.planned()` is
+where those names come from — `build()` uses it too, so a warning and the
+writer cannot drift apart.
 
 **A step that was asked for and skipped must be reported as prominently as one
 that ran.** The export's merge refused four of Andreas's libraries over their

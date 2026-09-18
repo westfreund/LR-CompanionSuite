@@ -16,6 +16,38 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [36.0.0] — 2026-09-18 — "Platzgemacht"
+
+Andreas: an export into a folder that already holds files of the same name
+should ask, and offer a way to choose another folder or another name.
+
+### Changed
+
+- **The export no longer refuses a folder for being non-empty.** That asked
+  the wrong question twice over: a folder holding somebody's notes is no
+  obstacle, and a folder holding last week's export is not a reason to walk
+  away either. It now looks at the names it is actually about to write — one
+  `<Library><suffix>.lrcat` per contributing library, plus the merged catalog
+  where that step is ticked — and speaks up only when one of them is taken.
+
+### Added
+
+- **A choice instead of a refusal.** The window lists what is in the way and
+  offers the three answers there are: **Replace**, **Another folder…**, or
+  **Another name…** — which asks for the suffix when the copies clash and for
+  the merged catalog's name when that is what clashes. Replacing removes those
+  catalogs, their `.lrcat-data` directories and the two journal companions,
+  and nothing else in the folder: never a pattern, never a sweep.
+- **`lrms export --overwrite`**, and a refusal that names the files it found
+  and points at `--overwrite`, `--to`, `--suffix` and `--merge-into`.
+- **`subset.planned()`**, which works out what an export would write without
+  writing it, and which `build()` now uses itself — so the warning and the
+  writer cannot arrive at different names. `merged_file_name()` moved into
+  `merge.py` for the same reason: three callers were appending `.lrcat` on
+  their own.
+
+---
+
 ## [35.0.0] — 2026-09-18 — "Nachgefragt"
 
 Andreas set his "lila" export running with the merge ticked and got four

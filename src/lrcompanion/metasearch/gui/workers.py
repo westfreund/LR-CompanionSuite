@@ -18,11 +18,11 @@ from PySide6.QtCore import QObject, Signal
 
 from ...logging_setup import get_logger
 from ..duplicates import identical, near, summary
-from ..merge import MaskLossRefused, MergeError, mask_store_size, merge
+from ..merge import MaskLossRefused, MergeError, mask_store_size, merge, merged_file_name
 from ..query import search
 from ..scan import known_catalogs, refresh, scan
 from ..store import Index
-from ..subset import DEFAULT_SUFFIX, build
+from ..subset import DEFAULT_SUFFIX, build, clear_the_way
 
 log = get_logger("metasearch.gui.workers")
 
@@ -185,10 +185,6 @@ class Unmerged(NamedTuple):
     target: Optional[Path] = None
 
 
-def _merged_file_name(name: str) -> str:
-    return name if name.lower().endswith(".lrcat") else name + ".lrcat"
-
-
 class ExportWorker(QObject):
     """Copies each library and reduces the copy to the selection."""
 
@@ -205,6 +201,7 @@ class ExportWorker(QObject):
         suffix: str = DEFAULT_SUFFIX,
         merged_name: str = "",
         accept_mask_loss: bool = False,
+        overwrite: bool = False,
     ):
         super().__init__()
         self.photo_ids = list(photo_ids)
@@ -214,6 +211,7 @@ class ExportWorker(QObject):
         self.suffix = suffix
         self.merged_name = merged_name
         self.accept_mask_loss = accept_mask_loss
+        self.overwrite = overwrite
 
     def run(self) -> None:
         try:
@@ -225,6 +223,7 @@ class ExportWorker(QObject):
                     progress=self.progress.emit,
                     with_data=self.with_data,
                     suffix=self.suffix,
+                    overwrite=self.overwrite,
                 )
             merged = None
             unmerged = None
@@ -235,7 +234,9 @@ class ExportWorker(QObject):
                 # The last step, and the only optional one. A failure here is a
                 # disappointment rather than a loss: the reduced copies are
                 # written, and Lightroom can still import them one by one.
-                target = Path(self.target) / _merged_file_name(self.merged_name)
+                target = Path(self.target) / merged_file_name(self.merged_name)
+                if self.overwrite:
+                    clear_the_way(target)
                 try:
                     merged = merge(
                         made,

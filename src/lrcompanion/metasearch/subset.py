@@ -24,7 +24,7 @@ from __future__ import annotations
 import shutil
 import sqlite3
 from pathlib import Path
-from typing import Callable, NamedTuple, Optional
+from typing import Callable, NamedTuple, Optional, Sequence
 
 from ..logging_setup import get_logger
 from .relink import relink
@@ -268,22 +268,37 @@ def selection_by_catalog(index: Index, photo_ids: list[int]) -> dict[int, set[in
 DEFAULT_SUFFIX = "-Auswahl"
 
 
-def build(
+class Planned(NamedTuple):
+    """One catalog an export would write, before anything is written."""
+
+    source: Path
+    target: Path
+    #: Photograph ids from that library, so :func:`build` needs no second pass.
+    keep_ids: set
+    #: False when the drive is not attached: named, so an interface can say
+    #: which library will be missing rather than leaving a silent gap.
+    reachable: bool
+
+
+def planned(
     index: Index,
     photo_ids: list[int],
     target_directory: str | Path,
-    progress: Optional[Callable[[str], None]] = None,
-    with_data: bool = True,
-    repoint: bool = True,
     suffix: str = DEFAULT_SUFFIX,
-) -> list[Reduced]:
-    """Reduce every catalog the selection touches, into *target_directory*."""
+) -> list[Planned]:
+    """What :func:`build` would write, worked out without writing anything.
+
+    Its own function so that "what will this be called?" is asked rather than
+    guessed a second time. An interface that wants to warn about a file it is
+    about to overwrite has to know the names, and a second naming rule beside
+    this one would agree on the day it was written and not much longer.
+    """
     directory = Path(target_directory).expanduser()
     grouped = selection_by_catalog(index, photo_ids)
     if not grouped:
         raise SubsetError("the selection is empty")
 
-    results = []
+    out: list[Planned] = []
     used: set[str] = set()
     for catalog_id, local_ids in grouped.items():
         row = index.db.execute(
@@ -293,8 +308,7 @@ def build(
             continue
         source = Path(row[0])
         if not source.exists():
-            log.warning("Skipping %s: the drive is not attached", source)
-            results.append(Reduced(source, Path(""), 0, 0, 0, 0))
+            out.append(Planned(source, Path(""), local_ids, False))
             continue
         # Two libraries may be called the same thing; the file names must not
         # collide in the target directory. The counter is not called `suffix`:
@@ -307,11 +321,68 @@ def build(
             candidate = "{s}-{n}".format(s=stem, n=attempt)
             attempt += 1
         used.add(candidate)
+        out.append(Planned(source, directory / "{c}.lrcat".format(c=candidate), local_ids, True))
+    return out
+
+
+def in_the_way(targets: Sequence[Path]) -> list[Path]:
+    """Which of *targets* already exist -- catalog file or blob directory.
+
+    The directory counts: a ``.lrcat`` that was deleted by hand leaves its
+    ``.lrcat-data`` behind, and the export refuses on that alone. Somebody who
+    is told "nothing is in the way" and then sees it refuse has been told the
+    wrong thing.
+    """
+    there = []
+    for target in targets:
+        if not str(target):
+            continue
+        if Path(target).exists() or data_directory(Path(target)).exists():
+            there.append(Path(target))
+    return there
+
+
+def clear_the_way(target: Path) -> None:
+    """Remove one catalog this export is about to write, and nothing else.
+
+    Only the four names that belong to it: the catalog, its blob directory and
+    the two journal companions. Never a pattern, never a sweep of the folder --
+    what is in an export directory besides is somebody else's.
+    """
+    target = Path(target)
+    store = data_directory(target)
+    if store.is_dir():
+        shutil.rmtree(str(store))
+    for companion in ("-wal", "-shm"):
+        target.with_name(target.name + companion).unlink(missing_ok=True)
+    target.unlink(missing_ok=True)
+    log.info("Cleared %s to make room for the export", target)
+
+
+def build(
+    index: Index,
+    photo_ids: list[int],
+    target_directory: str | Path,
+    progress: Optional[Callable[[str], None]] = None,
+    with_data: bool = True,
+    repoint: bool = True,
+    suffix: str = DEFAULT_SUFFIX,
+    overwrite: bool = False,
+) -> list[Reduced]:
+    """Reduce every catalog the selection touches, into *target_directory*."""
+    results = []
+    for step in planned(index, photo_ids, target_directory, suffix):
+        if not step.reachable:
+            log.warning("Skipping %s: the drive is not attached", step.source)
+            results.append(Reduced(step.source, Path(""), 0, 0, 0, 0))
+            continue
+        if overwrite:
+            clear_the_way(step.target)
         results.append(
             reduce_catalog(
-                source,
-                directory / "{c}.lrcat".format(c=candidate),
-                local_ids,
+                step.source,
+                step.target,
+                step.keep_ids,
                 progress,
                 with_data=with_data,
                 repoint=repoint,

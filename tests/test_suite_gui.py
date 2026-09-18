@@ -758,6 +758,139 @@ def test_the_search_window_can_hand_a_profile_over_and_take_one_back(
     window.close()
 
 
+# -- the export, when something of that name is already there ----------------
+
+
+def _press(monkeypatch, label_key):
+    """Make the clash dialog answer with the button carrying that label.
+
+    By its label rather than its position: the dialog is built with
+    addButton, and a test that picked buttons[1] would go on passing while
+    somebody reordered them.
+    """
+    from lrcompanion.metasearch.gui import app as gui_app
+
+    wanted = SEARCH_TEXT[label_key][0] if label_key else ""
+    pressed = {}
+
+    def fake_exec(self):
+        pressed["button"] = None
+        for button in self.buttons():
+            if button.text().replace("&", "") == wanted:
+                pressed["button"] = button
+        return 0
+
+    monkeypatch.setattr(gui_app.QMessageBox, "exec", fake_exec, raising=False)
+    monkeypatch.setattr(
+        gui_app.QMessageBox, "clickedButton", lambda self: pressed.get("button"), raising=False
+    )
+    return pressed
+
+
+def test_a_folder_that_merely_holds_something_is_no_longer_refused(
+    qt_app, index_with_a_library, tmp_path
+):
+    """It used to refuse any non-empty folder, which is not the question.
+
+    What matters is whether a *name this export would take* is already there.
+    A folder with somebody's notes in it is nobody's business but theirs.
+    """
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.keywords_edit.setText("Urlaub")
+    window.do_search()
+    assert pump(lambda: bool(window.hits))
+
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "notes.txt").write_text("unrelated", encoding="utf-8")
+    window.export_edit.setText(str(out))
+    assert window._make_room(window._all_matching_ids()) == (out, False)
+    window.close()
+
+
+def test_an_export_over_a_catalog_of_that_name_asks_first(
+    qt_app, index_with_a_library, tmp_path, monkeypatch
+):
+    """Andreas: a folder already holding files of the same name should ask."""
+
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.keywords_edit.setText("Urlaub")
+    window.do_search()
+    assert pump(lambda: bool(window.hits))
+
+    out = tmp_path / "out"
+    out.mkdir()
+    window.export_edit.setText(str(out))
+    ids = window._all_matching_ids()
+    taken = window._would_write(ids, out)
+    assert taken
+    taken[0].write_text("an older export", encoding="utf-8")
+
+    # Cancelled: nothing is decided and nothing is touched.
+    _press(monkeypatch, None)
+    assert window._make_room(ids) is None
+    assert taken[0].read_text(encoding="utf-8") == "an older export"
+
+    # Replaced: the export is told it may, and the file is still there to be
+    # cleared by the run itself rather than behind the operator's back.
+    _press(monkeypatch, "export_overwrite")
+    assert window._make_room(ids) == (out, True)
+    assert taken[0].exists()
+    window.close()
+
+
+def test_the_operator_can_send_the_export_somewhere_else(
+    qt_app, index_with_a_library, tmp_path, monkeypatch
+):
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.keywords_edit.setText("Urlaub")
+    window.do_search()
+    assert pump(lambda: bool(window.hits))
+
+    out = tmp_path / "out"
+    out.mkdir()
+    window.export_edit.setText(str(out))
+    ids = window._all_matching_ids()
+    window._would_write(ids, out)[0].write_text("an older export", encoding="utf-8")
+
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    _press(monkeypatch, "export_other_folder")
+    monkeypatch.setattr(
+        MetaSearchWindow,
+        "pick_export_folder",
+        lambda self: self.export_edit.setText(str(elsewhere)),
+    )
+    assert window._make_room(ids) == (elsewhere, False)
+    window.close()
+
+
+def test_the_operator_can_call_the_copies_something_else(
+    qt_app, index_with_a_library, tmp_path, monkeypatch
+):
+    from lrcompanion.metasearch.gui import app as gui_app
+
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.keywords_edit.setText("Urlaub")
+    window.do_search()
+    assert pump(lambda: bool(window.hits))
+
+    out = tmp_path / "out"
+    out.mkdir()
+    window.export_edit.setText(str(out))
+    ids = window._all_matching_ids()
+    window._would_write(ids, out)[0].write_text("an older export", encoding="utf-8")
+
+    _press(monkeypatch, "export_other_name")
+    monkeypatch.setattr(
+        gui_app.QInputDialog, "getText", staticmethod(lambda *a, **k: ("-zweiter-Versuch", True))
+    )
+    where, overwrite = window._make_room(ids)
+    assert (where, overwrite) == (out, False)
+    assert window.suffix_edit.text() == "-zweiter-Versuch"
+    window.close()
+
+
 # -- the export's last step, when it does not happen -------------------------
 
 

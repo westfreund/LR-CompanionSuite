@@ -36,12 +36,19 @@ from .duplicates import catalog_copies, identical, near, summary
 from .facets import FIELDS as facet_fields
 from .facets import UnknownField, choose
 from .facets import values as facet_values
-from .merge import MaskLossRefused, MergeError
+from .merge import MaskLossRefused, MergeError, merged_file_name
 from .merge import merge as merge_catalogs
 from .query import Filter, by_ids, cameras, count, keywords, search
 from .scan import known_catalogs, refresh, scan
 from .store import Index, IndexError_
-from .subset import DEFAULT_SUFFIX, SubsetError, build
+from .subset import (
+    DEFAULT_SUFFIX,
+    SubsetError,
+    build,
+    clear_the_way,
+    in_the_way,
+    planned,
+)
 
 log = get_logger("metasearch.cli")
 
@@ -342,7 +349,13 @@ def add_subcommands(inner, add_global_flags) -> None:
         "export", help="reduce catalogs to a selection, for Lightroom to merge"
     )
     p_export.add_argument("--index", default="")
-    p_export.add_argument("--to", required=True, help="an empty directory for the result")
+    p_export.add_argument("--to", required=True, help="a directory for the result")
+    p_export.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="replace catalogs already there under the names this export would write"
+        " (their .lrcat-data directories too); nothing else in the folder is touched",
+    )
     p_export.add_argument("-y", "--yes", action="store_true", help="do not ask")
     p_export.add_argument(
         "--no-relink",
@@ -1023,11 +1036,10 @@ def _report_data_size(index, hits, args, language: str) -> None:
 
 
 def _export(args, language: str) -> int:
+    # A folder that merely holds *something* is no longer refused: what
+    # matters is whether a name this export would write is already taken, and
+    # that cannot be known until the selection is. See further down.
     target = Path(args.to).expanduser()
-    if target.exists() and any(target.iterdir()):
-        print(_(language, "{p} is not empty.", "{p} ist nicht leer.").format(p=target))
-        return ERROR
-
     with _open(args) as index:
         if getattr(args, "group", "") or getattr(args, "ids", None):
             ids = selected_ids(index, args)
@@ -1068,6 +1080,47 @@ def _export(args, language: str) -> int:
             )
         )
         _report_data_size(index, hits, args, language)
+        # What is already there under the names this export would take. A
+        # folder that merely holds *something* is not this command's business;
+        # a file it is about to write over is.
+        photo_ids = [hit.photo_id for hit in hits]
+        would_write = [
+            step.target for step in planned(index, photo_ids, target, args.suffix) if step.reachable
+        ]
+        if args.merge_into:
+            would_write.append(target / merged_file_name(args.merge_into))
+        clashing = in_the_way(would_write)
+        if clashing and not args.overwrite:
+            print()
+            print(
+                _(
+                    language,
+                    "{n} file(s) in {p} already carry the names this export would write:",
+                    "{n} Datei(en) in {p} tragen bereits die Namen, die dieser Export "
+                    "schreiben würde:",
+                ).format(n=len(clashing), p=target)
+            )
+            for name in clashing:
+                print("    {n}".format(n=name.name))
+            print(
+                _(
+                    language,
+                    "Pass --overwrite to replace them, --to for another folder, or "
+                    "--suffix / --merge-into for other names.",
+                    "Mit --overwrite ersetzen, mit --to einen anderen Ordner wählen "
+                    "oder mit --suffix / --merge-into andere Namen vergeben.",
+                )
+            )
+            return ERROR
+        if clashing:
+            print()
+            print(
+                _(
+                    language,
+                    "Replacing {n} file(s) already there.",
+                    "{n} bereits vorhandene Datei(en) werden ersetzt.",
+                ).format(n=len(clashing))
+            )
         if not args.yes:
             answer = input(_(language, "Go ahead? [y/N] ", "Fortfahren? [j/N] ")).strip().lower()
             if answer not in ("y", "yes", "j", "ja"):
@@ -1076,12 +1129,13 @@ def _export(args, language: str) -> int:
         try:
             results = build(
                 index,
-                [hit.photo_id for hit in hits],
+                photo_ids,
                 target,
                 progress=lambda message: print("    {m}".format(m=message), flush=True),
                 with_data=not args.without_data,
                 repoint=not args.no_relink,
                 suffix=args.suffix,
+                overwrite=args.overwrite,
             )
         except SubsetError as exc:
             print(str(exc))
@@ -1149,9 +1203,9 @@ def _export(args, language: str) -> int:
         )
         return OK
 
-    name = args.merge_into
-    if not name.lower().endswith(".lrcat"):
-        name += ".lrcat"
+    name = merged_file_name(args.merge_into)
+    if args.overwrite:
+        clear_the_way(target / name)
     print()
     print(_(language, "Putting them together:", "Zusammenführen:"))
     try:

@@ -717,6 +717,81 @@ def test_reducing_refuses_to_overwrite(filled, tmp_path):
         subset.build(filled, [h.photo_id for h in hits], target)
 
 
+def test_what_an_export_would_be_called_is_asked_not_guessed(filled, tmp_path):
+    """The names come from one place, or the warning and the writer disagree."""
+    hits = query.search(filled, query.Filter(keywords=("Portrait",)))
+    ids = [h.photo_id for h in hits]
+    target = tmp_path / "out"
+
+    steps = subset.planned(filled, ids, target, suffix="-Auslese")
+    expected = [step.target for step in steps if step.reachable]
+    assert [p.name for p in expected] == ["test-Auslese.lrcat"]
+
+    results = subset.build(filled, ids, target, suffix="-Auslese")
+    assert [r.target for r in results] == expected
+
+
+def test_only_a_name_the_export_would_take_stands_in_the_way(filled, tmp_path):
+    """A folder that merely holds something is nobody's business but theirs."""
+    hits = query.search(filled, query.Filter(keywords=("Portrait",)))
+    ids = [h.photo_id for h in hits]
+    target = tmp_path / "out"
+    target.mkdir()
+    (target / "notes.txt").write_text("unrelated", encoding="utf-8")
+
+    would_write = [s.target for s in subset.planned(filled, ids, target) if s.reachable]
+    assert subset.in_the_way(would_write) == []
+
+    subset.build(filled, ids, target)
+    assert subset.in_the_way(would_write) == would_write
+
+    # A catalog deleted by hand leaves its blob directory, and the export
+    # refuses on that alone -- so it counts as in the way.
+    would_write[0].unlink()
+    from lrcompanion.metasearch.subset import data_directory
+
+    data_directory(would_write[0]).mkdir(exist_ok=True)
+    assert subset.in_the_way(would_write) == would_write
+
+
+def test_clearing_the_way_takes_the_catalog_and_nothing_else(filled, tmp_path):
+    from lrcompanion.metasearch.subset import clear_the_way, data_directory
+
+    hits = query.search(filled, query.Filter(keywords=("Portrait",)))
+    ids = [h.photo_id for h in hits]
+    target = tmp_path / "out"
+    results = subset.build(filled, ids, target)
+    catalog = results[0].target
+    bystander = target / "somebody-elses.lrcat"
+    bystander.write_text("not ours", encoding="utf-8")
+    notes = target / "notes.txt"
+    notes.write_text("keep me", encoding="utf-8")
+    catalog.with_name(catalog.name + "-wal").write_bytes(b"journal")
+
+    clear_the_way(catalog)
+    assert not catalog.exists()
+    assert not data_directory(catalog).exists()
+    assert not catalog.with_name(catalog.name + "-wal").exists()
+    assert bystander.exists()
+    assert notes.exists()
+
+    # And it is happy to be asked about something that is not there.
+    clear_the_way(catalog)
+
+
+def test_an_export_can_replace_what_is_there_when_told_to(filled, tmp_path):
+    hits = query.search(filled, query.Filter(keywords=("Portrait",)))
+    ids = [h.photo_id for h in hits]
+    target = tmp_path / "out"
+    first = subset.build(filled, ids, target)
+    with pytest.raises(subset.SubsetError):
+        subset.build(filled, ids, target)
+
+    again = subset.build(filled, ids, target, overwrite=True)
+    assert [r.target for r in again] == [r.target for r in first]
+    assert again[0].kept == first[0].kept
+
+
 # -- drives ------------------------------------------------------------------
 
 
@@ -1177,6 +1252,50 @@ def test_finding_and_exporting_explicit_ids(filled, tmp_path, capsys):
     )
     assert code == 0
     assert any(target.iterdir())
+
+
+def test_the_command_line_names_what_is_in_the_way_and_offers_the_way_out(filled, tmp_path, capsys):
+    """Refusing is right; refusing without saying which files is not."""
+    from lrcompanion.metasearch.main import main
+
+    hits = query.search(filled, query.Filter(keywords=("Portrait",)))
+    photo_id = hits[0].photo_id
+    target = tmp_path / "again"
+    where = ["export", "--index", str(filled.path), "--id", str(photo_id), "--to", str(target)]
+
+    assert main(where + ["-y"]) == 0
+    capsys.readouterr()
+
+    assert main(where + ["-y"]) == 1
+    printed = capsys.readouterr().out
+    assert "test-Auswahl.lrcat" in printed
+    assert "--overwrite" in printed
+
+    assert main(where + ["-y", "--overwrite"]) == 0
+    assert (target / "test-Auswahl.lrcat").exists()
+
+
+def test_an_unrelated_file_in_the_folder_does_not_stop_the_command_line(filled, tmp_path, capsys):
+    from lrcompanion.metasearch.main import main
+
+    hits = query.search(filled, query.Filter(keywords=("Portrait",)))
+    target = tmp_path / "busy"
+    target.mkdir()
+    (target / "notes.txt").write_text("unrelated", encoding="utf-8")
+    code = main(
+        [
+            "export",
+            "--index",
+            str(filled.path),
+            "--id",
+            str(hits[0].photo_id),
+            "--to",
+            str(target),
+            "-y",
+        ]
+    )
+    assert code == 0
+    assert (target / "notes.txt").exists()
 
 
 # -- the same lists from the command line ------------------------------------

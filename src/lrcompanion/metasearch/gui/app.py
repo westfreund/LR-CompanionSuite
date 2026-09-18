@@ -67,6 +67,7 @@ from ...resources import logo_for
 from ...version import METASEARCH_NAME, REVISION, SUITE_NAME, __build_date__
 from .. import default_index_path
 from ..facets import values as facet_values
+from ..merge import merged_file_name
 from ..query import Filter, cameras, lenses
 from ..scan import known_catalogs
 from ..store import DETAIL, Index, IndexError_
@@ -1821,14 +1822,14 @@ class MetaSearchWindow(QMainWindow):
             target = self.export_edit.text().strip()
             if not target:
                 return
-        path = Path(target).expanduser()
-        if path.exists() and any(path.iterdir()):
-            QMessageBox.warning(
-                self,
-                METASEARCH_NAME,
-                tr("export_not_empty", self.language).format(p=path),
-            )
+        # The table shows at most RESULT_LIMIT rows; the export takes the whole
+        # result, which is what the confirmation counts and what decides the
+        # file names below.
+        photo_ids = self._all_matching_ids()
+        decided = self._make_room(photo_ids)
+        if decided is None:
             return
+        path, overwrite = decided
         libraries = {hit.catalog for hit in self.hits}
         answer = QMessageBox.question(
             self,
@@ -1841,11 +1842,9 @@ class MetaSearchWindow(QMainWindow):
         )
         if answer != QMessageBox.Yes:
             return
-        # The table shows at most RESULT_LIMIT rows; the export takes the whole
-        # result, which is what the confirmation counted.
         self._busy(True, tr("working", self.language))
         worker = ExportWorker(
-            self._all_matching_ids(),
+            photo_ids,
             str(path),
             self.index_path,
             with_data=self.with_data_check.isChecked(),
@@ -1853,11 +1852,120 @@ class MetaSearchWindow(QMainWindow):
             merged_name=(
                 self.merged_name_edit.text().strip() if self.merge_check.isChecked() else ""
             ),
+            overwrite=overwrite,
         )
         worker.progress.connect(self.export_view.appendPlainText)
         worker.finished.connect(self._export_done)
         worker.failed.connect(self._failed)
         self._start(worker)
+
+    def _would_write(self, photo_ids, path: Path) -> List[Path]:
+        """Every file this export would create, asked of the export itself.
+
+        Not worked out again here: a second naming rule beside the one in
+        ``subset.planned`` would agree on the day it was written and not much
+        longer, and this one exists to warn about names.
+        """
+        from ..subset import planned
+
+        with Index.open(self.index_path or None, create=False) as index:
+            steps = planned(index, photo_ids, path, self.suffix_edit.text().strip())
+        targets = [step.target for step in steps if step.reachable]
+        if self.merge_check.isChecked() and self.merged_name_edit.text().strip():
+            targets.append(path / merged_file_name(self.merged_name_edit.text().strip()))
+        return targets
+
+    def _make_room(self, photo_ids):
+        """Settle where the export goes before a single file is written.
+
+        A folder that merely holds *something* is no longer refused -- only a
+        name this export would actually take. Where one is taken, the choice is
+        the operator's: replace it, put the export somewhere else, or call the
+        copies something else. Returning ``None`` means they chose none of
+        those.
+        """
+        from ..subset import in_the_way
+
+        while True:
+            path = Path(self.export_edit.text().strip()).expanduser()
+            clashing = in_the_way(self._would_write(photo_ids, path))
+            if not clashing:
+                return path, False
+            choice = self._ask_about_clashes(path, clashing)
+            if choice == "overwrite":
+                return path, True
+            if choice == "folder":
+                before = self.export_edit.text()
+                self.pick_export_folder()
+                if self.export_edit.text() == before:
+                    return None
+                continue
+            if choice == "rename":
+                if not self._rename_for_export(clashing):
+                    return None
+                continue
+            return None
+
+    def _ask_about_clashes(self, path: Path, clashing: List[Path]) -> str:
+        listed = "\n".join("    " + name.name for name in clashing[:8])
+        if len(clashing) > 8:
+            listed += "\n    …"
+        box = QMessageBox(self)
+        box.setWindowTitle(METASEARCH_NAME)
+        box.setIcon(QMessageBox.Warning)
+        box.setText(tr("export_clash", self.language).format(n=len(clashing), p=path))
+        box.setInformativeText(listed + "\n\n" + tr("export_clash_hint", self.language))
+        overwrite = box.addButton(
+            tr("export_overwrite", self.language), QMessageBox.DestructiveRole
+        )
+        folder = box.addButton(tr("export_other_folder", self.language), QMessageBox.ActionRole)
+        rename = box.addButton(tr("export_other_name", self.language), QMessageBox.ActionRole)
+        cancel = box.addButton(QMessageBox.Cancel)
+        box.setDefaultButton(cancel)
+        box.exec()
+        pressed = box.clickedButton()
+        if pressed is overwrite:
+            return "overwrite"
+        if pressed is folder:
+            return "folder"
+        if pressed is rename:
+            return "rename"
+        return "cancel"
+
+    def _rename_for_export(self, clashing: List[Path]) -> bool:
+        """Ask for another suffix, another merged name, or both.
+
+        Whichever is in the way: the suffix is what renames every copy, the
+        merged name only the last catalog. Asking for the one that is not the
+        problem would be a question with no useful answer.
+        """
+        merged = ""
+        if self.merge_check.isChecked() and self.merged_name_edit.text().strip():
+            merged = merged_file_name(self.merged_name_edit.text().strip())
+        copies_clash = any(name.name != merged for name in clashing)
+        merged_clashes = any(name.name == merged for name in clashing)
+
+        if copies_clash:
+            text, accepted = QInputDialog.getText(
+                self,
+                METASEARCH_NAME,
+                tr("export_suffix_prompt", self.language),
+                text=self.suffix_edit.text().strip(),
+            )
+            if not accepted:
+                return False
+            self.suffix_edit.setText(text.strip())
+        if merged_clashes:
+            text, accepted = QInputDialog.getText(
+                self,
+                METASEARCH_NAME,
+                tr("merged_name_prompt", self.language),
+                text=self.merged_name_edit.text().strip(),
+            )
+            if not accepted:
+                return False
+            self.merged_name_edit.setText(text.strip())
+        return True
 
     def _all_matching_ids(self) -> List[int]:
         from ..query import search

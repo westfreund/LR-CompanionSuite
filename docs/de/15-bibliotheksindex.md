@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r35.0.0 · Build-Datum 2026-09-18**
+**Revision r36.0.0 · Build-Datum 2026-09-18**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -350,6 +350,29 @@ Stichwörter, Sammlungen, Bewertungen, alles.
 
 Jeden in Lightroom öffnen und über Datei > Aus anderem Katalog importieren
 in den gewünschten Katalog zusammenführen.
+```
+
+### Wohin der Export geht
+
+Jede von der Suche berührte Bibliothek wird im Zielordner zu einer eigenen
+verkleinerten Kopie. Der Ordner muss nicht leer sein — es zählt allein, ob ein
+**Name, den dieser Export schreiben würde**, schon belegt ist:
+
+- Nichts dieses Namens da → es läuft einfach.
+- Ein Katalog dieses Namens da → das Fenster fragt nach, listet sie auf und
+  bietet die drei Antworten, die es gibt: **Ersetzen** (diese Kataloge samt
+  der `.lrcat-data`-Ordner daneben; sonst wird im Verzeichnis nichts
+  angefasst), **Anderer Ordner…** oder **Anderer Name…** — das Suffix, wenn
+  die Kopien kollidieren, der Name des zusammengeführten Katalogs, wenn dieser
+  kollidiert.
+
+Auf der Kommandozeile ist dasselbe eine Verweigerung, die die Dateien nennt
+und die Auswege zeigt:
+
+```bash
+lrms export --keyword Hochzeit --to ~/Desktop/Hochzeit             # verweigert und sagt, welche
+lrms export --keyword Hochzeit --to ~/Desktop/Hochzeit --overwrite # ersetzt diese Kataloge
+lrms export --keyword Hochzeit --to ~/Desktop/Hochzeit --suffix -v2
 ```
 
 ### Ein Katalog statt vieler
