@@ -1049,3 +1049,30 @@ def test_the_check_survives_ascii_folding(builder, tmp_path):
         ascii_only=True,
     )
     assert by_name(plan)["A.CR2"].target_segments == ("mobileRAW", "2026-06-18 Voelki")
+
+
+def test_a_plan_can_group_by_rating_and_colour(builder, tmp_path):
+    """O-16: the catalog already knows these, so the planner can sort by them."""
+    first = builder.add_photo("A0001.CR2", "2019-01-03T11:00:00")
+    builder.add_photo("A0002.CR2", "2019-01-03T11:05:00")
+    builder.set_exif(first, isoSpeedRating=1250, focalLength=28.0)
+    builder._conn.execute(
+        "UPDATE Adobe_images SET rating = 4, colorLabels = 'Rot' WHERE rootFile = ?", (first,)
+    )
+    builder._conn.commit()
+
+    with open_catalog(builder.catalog_path, writable=False) as catalog:
+        photos = {p.base_name: p for p in CatalogReader(catalog).photos()}
+    assert photos["A0001"].rating == 4
+    assert photos["A0001"].colour_label == "Rot"
+    assert photos["A0001"].iso == 1250
+    assert photos["A0001"].focal_length == 28.0
+    # And the photograph nobody decided anything about says so by saying nothing.
+    assert photos["A0002"].rating is None
+    assert photos["A0002"].colour_label is None
+
+
+def test_grouping_by_rating_puts_the_keepers_together(simple_catalog):
+    plan = plan_for(simple_catalog, structure=("{rating} Sterne",))
+    assert plan.moves
+    assert all(any("Sterne" in part for part in move.target_segments) for move in plan.moves)

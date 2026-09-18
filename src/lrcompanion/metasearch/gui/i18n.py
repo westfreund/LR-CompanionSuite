@@ -65,6 +65,15 @@ TEXT = {
     "profile_load": ("Load", "Laden"),
     "profile_save": ("Save as…", "Speichern unter…"),
     "profile_delete": ("Delete", "Löschen"),
+    "profile_export": ("Export…", "Exportieren…"),
+    "profile_import": ("Import…", "Importieren…"),
+    "profile_files": ("Profiles (*.json)", "Profile (*.json)"),
+    "profile_exported": ("Exported “{n}” to {p}.", "„{n}“ nach {p} exportiert."),
+    "profile_imported": ("Imported into {p}.", "Nach {p} importiert."),
+    "profile_replace_confirm": (
+        "A profile of that name is already saved. Replace it?",
+        "Ein Profil dieses Namens ist schon gespeichert. Ersetzen?",
+    ),
     "profile_name_prompt": ("Name for this profile:", "Name für dieses Profil:"),
     "profile_saved": ("Saved profile “{n}”.", "Profil „{n}“ gespeichert."),
     "profile_loaded": ("Loaded profile “{n}”.", "Profil „{n}“ geladen."),
@@ -380,6 +389,42 @@ TEXT = {
     ),
     "note_flags_unknown": ("flags not read yet", "Flags noch nicht gelesen"),
     "note_masks": ("masking data", "Maskendaten"),
+    "note_unsound": ("something to look at", "etwas zu prüfen"),
+    # -- the O-18 health checks, added up across the libraries that were checked
+    "cv_health": ("Health checks", "Zustandsprüfung"),
+    "cv_health_hint": (
+        "Missing files, duplicate names, orphan photos and odd capture times. "
+        "Slower: it asks the disk as well as the catalogs.",
+        "Fehlende Dateien, doppelte Namen, Fotos ohne Ordner und merkwürdige "
+        "Aufnahmezeiten. Langsamer: es wird auch die Festplatte gefragt.",
+    ),
+    "cv_health_title": ("Health:", "Zustand:"),
+    "cv_health_sound": (
+        "Health: nothing to report across {n} librar(ies).",
+        "Zustand: in {n} Bibliothek(en) nichts zu melden.",
+    ),
+    "cv_health_offline_roots": (
+        "{n} root folders not attached",
+        "{n} Stammordner nicht erreichbar",
+    ),
+    "cv_health_missing_files": (
+        "{n} files not where the catalog says",
+        "{n} Dateien nicht am verzeichneten Ort",
+    ),
+    "cv_health_orphan_photographs": (
+        "{n} photos whose folder is gone",
+        "{n} Fotos ohne Ordner im Katalog",
+    ),
+    "cv_health_duplicate_names": (
+        "{n} duplicate names in one folder",
+        "{n} doppelte Namen in einem Ordner",
+    ),
+    "cv_health_future_dates": (
+        "{n} capture times in the future",
+        "{n} Aufnahmezeiten in der Zukunft",
+    ),
+    "cv_health_without_date": ("{n} without a capture time", "{n} ohne Aufnahmezeit"),
+    "cv_health_empty_folders": ("{n} folders holding nothing", "{n} Ordner ohne Fotos"),
     "cv_upgrade": ("Upgrade the outdated ones…", "Veraltete aktualisieren…"),
     "cv_summary": (
         "{n} librar(ies), {p} photographs — {b} behind {v}.",

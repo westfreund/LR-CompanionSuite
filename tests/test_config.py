@@ -6,7 +6,14 @@ import json
 
 import pytest
 
-from lrcompanion.config import ConfigError, Settings, list_profiles
+from lrcompanion.config import (
+    ConfigError,
+    Settings,
+    export_profile,
+    import_profile,
+    list_profiles,
+    read_profile_file,
+)
 
 
 def test_defaults_are_safe():
@@ -85,6 +92,70 @@ def test_unknown_keys_in_a_profile_are_ignored(tmp_path):
     )
     settings = Settings.load_file(path)
     assert settings.structure == ("{yyyy}",)
+
+
+def test_a_profile_survives_the_trip_to_a_file_and_back(tmp_path):
+    """O-19: export and import have to agree on every option, not most."""
+    store = tmp_path / "profiles"
+    Settings(
+        catalog="/x/y.lrcat",
+        structure=("{camera_slug}", "{yyyy}"),
+        conflict="skip",
+        language="de",
+        move_sidecars=False,
+    ).save_profile("Season", store)
+
+    outbox = tmp_path / "out"
+    outbox.mkdir()
+    # A folder as the target names the file after the profile.
+    handed_over = export_profile("Season", outbox, directory=store)
+    assert handed_over.name == "Season.lrfc-profile.json"
+
+    elsewhere = tmp_path / "other"
+    import_profile(handed_over, directory=elsewhere)
+    assert list_profiles(elsewhere) == ["Season"]
+    there = Settings.load_profile("Season", elsewhere)
+    assert there.structure == ("{camera_slug}", "{yyyy}")
+    assert there.conflict == "skip"
+    assert there.language == "de"
+    assert there.move_sidecars is False
+    # What belongs to one library stays behind.
+    assert there.catalog == ""
+
+
+def test_an_imported_profile_can_be_renamed_and_never_replaces_silently(tmp_path):
+    store = tmp_path / "profiles"
+    Settings(structure=("{yyyy}",)).save_profile("Season", store)
+    handed_over = export_profile("Season", tmp_path / "s.json", directory=store)
+
+    with pytest.raises(ConfigError, match="already saved"):
+        import_profile(handed_over, directory=store)
+
+    import_profile(handed_over, "Season 2", directory=store)
+    assert list_profiles(store) == ["Season", "Season-2"]
+
+    import_profile(handed_over, directory=store, overwrite=True)
+    assert list_profiles(store) == ["Season", "Season-2"]
+
+
+def test_export_does_not_overwrite_unless_told_to(tmp_path):
+    store = tmp_path / "profiles"
+    Settings(structure=("{yyyy}",)).save_profile("Season", store)
+    target = tmp_path / "s.json"
+    export_profile("Season", target, directory=store)
+    with pytest.raises(ConfigError, match="already there"):
+        export_profile("Season", target, directory=store)
+    export_profile("Season", target, directory=store, overwrite=True)
+
+
+def test_a_json_file_that_is_not_a_profile_is_refused(tmp_path):
+    """Plain JSON is what half the world writes; the marker is what decides."""
+    stranger = tmp_path / "package.json"
+    stranger.write_text(json.dumps({"name": "something-else"}), encoding="utf-8")
+    with pytest.raises(ConfigError, match="not an exported profile"):
+        read_profile_file(stranger)
+    with pytest.raises(ConfigError, match="no file at"):
+        read_profile_file(tmp_path / "gone.json")
 
 
 def test_missing_profile_raises(tmp_path):

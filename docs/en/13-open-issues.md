@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r33.0.1 · Build date 2026-09-18**
+**Revision r34.0.0 · Build date 2026-09-18**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -64,10 +64,12 @@ of them are handled in one transaction and one journal. Verified across two
 physical volumes: four files sorted below two different roots, all catalog
 paths resolving, and a second run reporting nothing to do.
 
-### O-8 · No resume after interruption
-The journal records enough to resume, but only `undo` is implemented. A
-`lrfc resume JOURNAL` that continues where a run stopped would be useful for
-very large libraries. **Effort:** moderate; the data is already there.
+### O-8 · No resume after interruption ✔
+Closed in r20.0.0. `lrfc resume JOURNAL` finishes a run that was cut short,
+and `resume.py` recognises an interruption on its own: `plan` and `apply`
+refuse to start a second run while one is unfinished, and the window offers to
+put the files back. Confirmed here in r34.0.0 while the backlog was gone
+through — the entry had simply not been closed.
 
 ### O-9 · No file renaming as a feature
 Files are renamed only to resolve a collision. Renaming as a goal — say to
@@ -78,10 +80,13 @@ the risk surface and belongs in its own major release.
 Comparing two plans ("what changed since yesterday?") would help on libraries
 that keep growing. The plan JSON already contains everything needed.
 
-### O-11 · Progress reporting is coarse
-The console updates every 25 files and the TUI likewise. Fine for renames,
-coarse for a slow cross-volume copy where per-file byte progress would be
-better.
+### O-11 · Progress reporting is coarse ✔
+Closed in r34.0.0. Every file is reported now, not every twenty-fifth, and a
+cross-volume copy of more than 8 MB reports its own progress while it runs:
+the copy goes through in 4 MB chunks and each one says how far it has got
+(`{target}  (63 %)`). Below that size the percentage would be noise — the file
+is gone before anybody reads it. Rename and same-volume moves are unchanged,
+because `os.replace` has no middle to report.
 
 ### O-12 · No parallel copying
 Cross-volume transfers are sequential. Parallelism would help on fast SSDs and
@@ -759,22 +764,72 @@ native target-folder chooser and a progress bar. Rearranged into tabs in
 r18.0.0, once it became clear the settings no longer fit in one window. `textual serve` would still be
 a cheap way to reach the text interface remotely, if that is ever wanted.
 
-### O-16 · More grouping criteria
-Candidates: ISO speed band, lens focal length band, GPS location (city from
-reverse geocoding — needs a data source), keyword, colour label, rating, import
-session, `{orig_folder}` sub-patterns.
+### O-16 · More grouping criteria ✔ (in part)
+Two different things were hiding under one number, and both are now done:
 
-### O-17 · Undo history / multiple journals
-A `lrfc history` listing past runs with their journals, so you can undo the run
-before last.
+**Finding photographs by them** — LR-MetaSearch (r28.0.0 onward) offers ISO
+band, focal length band, aperture, rating, colour label, flag, edited state,
+keyword path, folder and name fragments as lists of the values actually
+present, each with its count, chosen by tick rather than typed.
 
-### O-18 · Catalog health report
-`lrfc doctor`: missing files, duplicate names, folders with no rows, photos
-outside every root folder, capture times far in the future.
+**Sorting folders by them** — LR-FolderCraft gained `{rating}`, `{label}`,
+`{iso}` and `{focal}` in r34.0.0, so `{yyyy}/{rating}` or `{iso}/{camera_slug}`
+build folders. The bands are the same table LR-MetaSearch searches by
+(`bands.py`), because a library sorted into `ISO 800-1599` and then searched
+for `800-1599` must find that folder.
 
-### O-19 · Preset sharing
-Profiles are JSON already. A small library of community structures would be
-easy.
+Still out, and deliberately: **GPS location** needs a reverse-geocoding data
+source and would make the tool depend on a service; **import session** is in
+the catalog but means little once photographs have been reorganised once;
+**`{orig_folder}` sub-patterns** wait for a real need.
+
+### O-17 · Undo history / multiple journals ✔
+Closed in r20.0.0. `lrfc history CATALOG` lists every run recorded beside a
+catalog, newest first, with its structure, its folder and the `lrfc undo`
+command for it; the window has the same list. An interrupted run is marked in
+both. Confirmed here in r34.0.0 — like O-8, it had been built and not
+struck out.
+
+### O-18 · Catalog health report ✔
+Closed in r34.0.0, in LR-CheckVersion rather than as `lrfc doctor`: that is
+the tool that already walks every library on a drive, and one health report
+per collection is worth more than one per catalog. Seven checks — root
+folders that are not attached at all, files not where the catalog says (those
+two ask the disk), photos whose folder is gone, duplicate names inside one
+folder, capture times in the future, photos with no capture time, and folders
+holding nothing.
+
+A drive in a cupboard is told apart from lost files, and had to be: run
+against Andreas's nine libraries it first reported 14,103 missing files in
+one of them, when the catalog simply names `/Volumes/LR_Andy/` and
+`/Volumes/Extreme Pro/` is what is mounted. True, and useless — the answer is
+"attach the drive", and a five-figure count of lost photographs buries it.
+
+Counts, not lists: the question "is something wrong, and how much" belongs
+here, and "which photographs, exactly" belongs in LR-MetaSearch. Asked for
+rather than always done (`lrcheck report --health`, a tick box in the window
+and in LR-MetaSearch's CheckVersion tab), because the first check goes to the
+filesystem and a cupboard full of libraries would make it wait. A check the
+schema cannot answer is counted as unanswered, not as zero.
+
+### O-19 · Preset sharing ✔
+Closed in r34.0.0. `lrfc profiles --export NAME --to FILE` and
+`--import FILE [--as NAME]`, with **Export…** and **Import…** beside the
+profile list in both windows — LR-FolderCraft's profiles and LR-MetaSearch's
+search profiles alike. A profile was always a JSON file; what was missing was
+a way out of the folder the tool keeps them in, which is a different place on
+every platform.
+
+An import never replaces a profile of the same name without being told. The
+file carries the revision that wrote it and a marker, so a JSON file that is
+not a profile is refused rather than read into an empty one — plain JSON is
+what half the world writes. What travels is the way of working, never the
+library: catalog, target folder and the per-folder decisions stay behind,
+because a folder id means one thing in one catalog and something else in the
+next.
+
+A shared collection of structures on the web is a different thing again, and
+still nothing more than an idea.
 
 ### O-20 · Localisation beyond EN/DE
 `rules.py` holds month and weekday names in a dictionary keyed by language, and

@@ -320,6 +320,15 @@ TEXT: Dict[str, Tuple[str, str]] = {
     "profile_new": ("New…", "Neu…"),
     "profile_delete": ("Delete", "Löschen"),
     "profile_none": ("(no profile)", "(kein Profil)"),
+    "profile_export": ("Export…", "Exportieren…"),
+    "profile_import": ("Import…", "Importieren…"),
+    "profile_files": ("Profiles (*.json)", "Profile (*.json)"),
+    "profile_exported": ("Profile {n} exported to {p}", "Profil {n} nach {p} exportiert"),
+    "profile_imported": ("Profile imported into {p}", "Profil nach {p} importiert"),
+    "profile_replace_confirm": (
+        "A profile of that name is already saved. Replace it?",
+        "Ein Profil dieses Namens ist schon gespeichert. Ersetzen?",
+    ),
     "profile_new_title": ("New profile", "Neues Profil"),
     "profile_new_prompt": (
         "Name for the profile. It stores the options currently set — not the "

@@ -17,8 +17,9 @@ from __future__ import annotations
 
 import os
 import sqlite3
+from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Dict, List, NamedTuple, Sequence
+from typing import Dict, List, NamedTuple, Optional, Sequence
 
 from ..logging_setup import get_logger
 from ..metasearch.merge import mask_store_size
@@ -66,6 +67,8 @@ class Report(NamedTuple):
     #: Changes Lightroom has not folded into the catalog file yet.
     unwritten_changes: bool = False
     drive: str = ""
+    #: The health checks of O-18, where they were asked for.
+    health: Optional[Health] = None
     #: What the index has written down, where that differs from the file. The
     #: index is a snapshot, and a catalog Lightroom upgraded since is the one
     #: case where the snapshot is visibly wrong rather than merely old.
@@ -159,8 +162,153 @@ def _counts_from_catalog(db: sqlite3.Connection) -> Counts:
     )
 
 
-def look_at(catalog: str | Path) -> Report:
-    """Read one library where it lies, without opening it in Lightroom."""
+class Health(NamedTuple):
+    """What is wrong with a library, as far as reading it can tell (O-18).
+
+    Counts rather than lists: a person wants to know whether there is a
+    problem and how big it is. Which photographs, exactly, is a question for
+    LR-MetaSearch, which is built for asking it.
+    """
+
+    #: Photographs whose file is not where the catalog says it is. Mending
+    #: that is LR-LinkRepair's business; knowing is this one's.
+    missing_files: int = 0
+    #: Root folders that are not there at all: a drive in a cupboard, or one
+    #: that has been renamed. Every photograph below such a root is left out
+    #: of *missing_files*, because "plug the drive in" is a different answer.
+    offline_roots: int = 0
+    #: The same file name twice inside one folder. Lightroom allows it through
+    #: case differences on a case-insensitive filesystem, and it is the thing
+    #: that bites when a tree is reorganised.
+    duplicate_names: int = 0
+    #: Folders holding no photographs. Untidy rather than broken -- a reduced
+    #: export leaves them on purpose (see subset.py) -- so it is reported and
+    #: not called a fault.
+    empty_folders: int = 0
+    #: Photographs whose folder is gone from the catalog, which is broken.
+    orphan_photographs: int = 0
+    #: Capture times in the future, which are a camera clock nobody set.
+    future_dates: int = 0
+    #: Photographs with no capture time at all: they cannot be sorted by date.
+    without_date: int = 0
+    #: How many of the checks could be run. A schema without a table is not a
+    #: clean bill of health.
+    checked: int = 0
+
+    @property
+    def sound(self) -> bool:
+        return not any(
+            (
+                self.missing_files,
+                self.offline_roots,
+                self.duplicate_names,
+                self.orphan_photographs,
+                self.future_dates,
+            )
+        )
+
+
+#: The O-18 checks, worst first, as the one list every interface reads its
+#: order from. Three surfaces have already drifted out of step with a
+#: hand-kept list in this project; this one is asked, not remembered.
+HEALTH_CHECKS = (
+    "offline_roots",
+    "missing_files",
+    "orphan_photographs",
+    "duplicate_names",
+    "future_dates",
+    "without_date",
+    "empty_folders",
+)
+
+
+def _health(db: sqlite3.Connection) -> Health:
+    """Read the health checks that a catalog can answer about itself."""
+
+    def scalar(sql: str) -> Optional[int]:
+        try:
+            row = db.execute(sql).fetchone()
+            return int(row[0]) if row and row[0] is not None else 0
+        except sqlite3.Error:  # an older schema: not knowing is not zero
+            return None
+
+    tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+    answers = {
+        "duplicate_names": scalar(
+            "select count(*) from (select folder, lc_idx_filename from AgLibraryFile"
+            " group by folder, lc_idx_filename having count(*) > 1)"
+        ),
+        "empty_folders": scalar(
+            "select count(*) from AgLibraryFolder fo where not exists"
+            " (select 1 from AgLibraryFile f where f.folder = fo.id_local)"
+        ),
+        "orphan_photographs": scalar(
+            "select count(*) from AgLibraryFile f left join AgLibraryFolder fo"
+            " on fo.id_local = f.folder where fo.id_local is null"
+        ),
+        "future_dates": scalar(
+            "select count(*) from Adobe_images where masterImage is null"
+            " and captureTime > '{d}'".format(d=tomorrow)
+        ),
+        "without_date": scalar(
+            "select count(*) from Adobe_images where masterImage is null"
+            " and (captureTime is null or captureTime = '')"
+        ),
+    }
+    known = {name: value for name, value in answers.items() if value is not None}
+    return Health(checked=len(known), **known)
+
+
+def offline_roots(db: sqlite3.Connection) -> int:
+    """Root folders that are not there at all -- a drive in a cupboard.
+
+    Told apart from missing files on purpose. An unplugged drive makes every
+    photograph on it unreachable, and reporting fourteen thousand *missing*
+    files when the answer is "plug the drive in" would be true and useless.
+    """
+    absent = 0
+    for row in db.execute("select absolutePath from AgLibraryRootFolder"):
+        path = str(row[0] or "")
+        if path and not os.path.isdir(path):
+            absent += 1
+    return absent
+
+
+def missing_files(db: sqlite3.Connection, limit: int = 0) -> int:
+    """How many photographs are not where the catalog says they are.
+
+    The only check that touches the filesystem, and therefore the slow one: it
+    asks the disk once per folder, not once per photograph, because a folder
+    that is gone takes every photograph in it with it.
+
+    Folders under a root that is not there at all are left out and counted by
+    :func:`offline_roots` instead: they are a drive that is not plugged in, not
+    photographs that have been lost.
+    """
+    gone = 0
+    for row in db.execute(
+        "select rf.absolutePath, fo.pathFromRoot, count(*) from AgLibraryFile f"
+        " join AgLibraryFolder fo on fo.id_local = f.folder"
+        " join AgLibraryRootFolder rf on rf.id_local = fo.rootFolder"
+        " group by 1, 2"
+    ):
+        root, below, held = str(row[0] or ""), str(row[1] or ""), int(row[2])
+        if not root or not os.path.isdir(root):
+            continue
+        if not os.path.isdir(root + below):
+            gone += held
+            if limit and gone >= limit:
+                break
+    return gone
+
+
+def look_at(catalog: str | Path, health: bool = False) -> Report:
+    """Read one library where it lies, without opening it in Lightroom.
+
+    *health* adds the checks of O-18, including the one that asks the
+    filesystem whether the photographs are still there -- which is why it is
+    asked for rather than always done.
+    """
     path = Path(catalog).expanduser()
     if not path.is_file():
         return Report(path, path.stem, "", Counts(), ("unreachable",), reachable=False)
@@ -181,6 +329,13 @@ def look_at(catalog: str | Path) -> Report:
             mask_bytes=mask_store_size(path),
             in_use=in_use,
             unwritten_changes=has_unwritten_changes(path),
+            health=(
+                _health(db)._replace(
+                    missing_files=missing_files(db), offline_roots=offline_roots(db)
+                )
+                if health
+                else None
+            ),
         )
     except sqlite3.Error as error:
         log.warning("Could not read %s: %s", path, error)
@@ -191,12 +346,36 @@ def look_at(catalog: str | Path) -> Report:
     return report._replace(notes=findings(report))
 
 
-def look_over(roots: Sequence[str | Path]) -> List[Report]:
+def look_over(roots: Sequence[str | Path], health: bool = False) -> List[Report]:
     """Every library below *roots*, each looked over. The standalone way in."""
-    return [look_at(found) for found in find_catalogs(list(roots))]
+    return [look_at(found, health=health) for found in find_catalogs(list(roots))]
 
 
-def from_index(index: Index, live: bool = True) -> List[Report]:
+def health_of(catalog: str | Path) -> Optional[Health]:
+    """The O-18 checks for one library, or nothing where it cannot be read.
+
+    Split out of :func:`look_at` so the index path can ask for them too: the
+    index knows the counts already, but health lives in the catalog file and
+    nowhere else.
+    """
+    path = Path(catalog).expanduser()
+    if not path.is_file():
+        return None
+    db = None
+    try:
+        db = _open_read_only(path)
+        return _health(db)._replace(
+            missing_files=missing_files(db), offline_roots=offline_roots(db)
+        )
+    except sqlite3.Error as error:
+        log.warning("Could not check the health of %s: %s", path, error)
+        return None
+    finally:
+        if db is not None:
+            db.close()
+
+
+def from_index(index: Index, live: bool = True, health: bool = False) -> List[Report]:
     """Every library the index knows, with its version read from the file.
 
     The index says *where* each library is, what is in it and which drive it
@@ -277,6 +456,8 @@ def from_index(index: Index, live: bool = True) -> List[Report]:
             unwritten_changes=has_unwritten_changes(path) if path.exists() else False,
             drive=catalog.volume_label or "",
         )
+        if health:
+            report = report._replace(health=health_of(path))
         reports.append(report._replace(notes=findings(report)))
     return reports
 
@@ -292,6 +473,7 @@ NOTES = (
     "index_behind",
     "flags_unknown",
     "masks",
+    "unsound",
 )
 
 
@@ -327,6 +509,8 @@ def findings(report: Report, reference: str = "") -> tuple:
         found.append("flags_unknown")
     if report.mask_bytes:
         found.append("masks")
+    if report.health is not None and not report.health.sound:
+        found.append("unsound")
     return tuple(found)
 
 

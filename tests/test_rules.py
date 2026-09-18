@@ -227,3 +227,66 @@ def test_folding_handles_the_decomposed_form_macos_stores():
         text = unicodedata.normalize(form, "2026-06-18 Völki")
         assert sanitise_segment(text, ascii_only=True) == "2026-06-18 Voelki"
     assert fold_to_ascii(unicodedata.normalize("NFD", "Straße Größe")) == "Strasse Groesse"
+
+
+# -- grouping by what the photographer decided (O-16) -------------------------
+
+
+def _context(**rest):
+    from lrcompanion.rules import TokenContext
+
+    fields = {
+        "when": None,
+        "camera": "Canon EOS R5",
+        "camera_serial": None,
+        "lens": None,
+        "file_format": "RAW",
+        "extension": "CR3",
+        "original_folder": "raw2019",
+    }
+    fields.update(rest)
+    return TokenContext(**fields)
+
+
+def test_a_photograph_can_be_grouped_by_what_was_decided_about_it():
+    values = _context(rating=4, colour_label="Rot", iso=1250, focal_length=28.0).values()
+    assert values["rating"] == "4"
+    assert values["label"] == "Rot"
+    # The bands are the ones a photographer thinks in, and ISO 1250 is in the
+    # 800 stop rather than in a band of its own.
+    assert values["iso"] == "800-1599"
+    assert values["focal"] == "24-34"
+
+
+def test_no_stars_is_zero_and_no_label_is_not_an_empty_folder_name():
+    """A rating of nothing means nothing; a label of nothing means unlabelled.
+
+    They look alike and are not: a folder called "" is not a folder.
+    """
+    values = _context().values()
+    assert values["rating"] == "0"
+    assert values["label"] == "no-label"
+    assert values["iso"] == "unknown"
+    assert values["focal"] == "unknown"
+
+
+def test_the_bands_are_the_same_ones_the_search_offers():
+    """Sorted into 800-1599 and searched for 800-1599 must be the same thing.
+
+    Two tables drifting apart would be a bug invisible from either side, so
+    there is one table and both tools read it.
+    """
+    from lrcompanion.bands import ISO_BANDS
+    from lrcompanion.metasearch.facets import BANDS
+
+    assert BANDS["iso_bands"] is ISO_BANDS
+
+
+def test_a_band_is_half_open_so_nothing_falls_between_two_of_them():
+    from lrcompanion.bands import APERTURE_BANDS, band_for
+
+    # f/1.4 is stored as 1.41 after the APEX conversion, and a table written in
+    # nominal f-numbers drops it.
+    assert band_for(1.41, APERTURE_BANDS).label == "f/1.4"
+    assert band_for(5.66, APERTURE_BANDS).label == "f/5.6"
+    assert band_for(None, APERTURE_BANDS) is None

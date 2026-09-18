@@ -122,10 +122,10 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
 
 ## Where things stand
 
-At the time this file was last touched: **r33.0.0 "Angedockt"**, four tools
+At the time this file was last touched: **r34.0.0 "Nachgereicht"**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-868 tests, all green. Check `src/lrcompanion/version.py` and
+912 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 
@@ -133,9 +133,14 @@ The recent run was all LR-MetaSearch, driven by Andreas using it:
 r27 named profiles, r28 a value list behind every search field, r29 the flag /
 edited state / keyword tree out of the catalog, r30 keeping the index current
 on a button and one language for the whole suite, r31 the export's copies put
-into one catalog, r32 LR-CheckVersion. O-37 to O-41 in
-[docs/en/13-open-issues.md](docs/en/13-open-issues.md) record what was decided
-and why.
+into one catalog, r32 LR-CheckVersion, r33 the launcher looked at properly,
+r34 the backlog gone through (O-8, O-11, O-16, O-17, O-18, O-19). O-37 to O-41
+in [docs/en/13-open-issues.md](docs/en/13-open-issues.md) record what was
+decided and why.
+
+**A backlog entry that is built and not struck out stops being read.** Two of
+the six items in r34 had been finished in r20 and were still listed as open.
+When something is done, close its entry in the same revision.
 
 Two things Andreas verified in Lightroom himself, because nothing else can:
 the merged catalog from r31, and a second one built around AI-masked

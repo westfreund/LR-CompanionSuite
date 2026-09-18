@@ -73,8 +73,10 @@ from ..store import DETAIL, Index, IndexError_
 from ..subset import DEFAULT_SUFFIX
 from .facets import pick as pick_values
 from .i18n import TEXT, tr
-from .profiles import ProfileError, SearchProfile
+from .profiles import PROFILE_SUFFIX, ProfileError, SearchProfile
 from .profiles import delete_profile as delete_search_profile
+from .profiles import export_profile as export_search_profile
+from .profiles import import_profile as import_search_profile
 from .profiles import list_profiles as list_search_profiles
 from .profiles import load_profile as load_search_profile
 from .profiles import save_profile as save_search_profile
@@ -282,6 +284,14 @@ class MetaSearchWindow(QMainWindow):
         self.profile_delete_button = QPushButton()
         self.profile_delete_button.clicked.connect(self.delete_profile)
         picker_row.addWidget(self.profile_delete_button)
+        # Handing a profile on: a profile is a file, but not in a folder
+        # anybody should have to go and find (O-19).
+        self.profile_export_button = QPushButton()
+        self.profile_export_button.clicked.connect(self.export_profile)
+        picker_row.addWidget(self.profile_export_button)
+        self.profile_import_button = QPushButton()
+        self.profile_import_button.clicked.connect(self.import_profile)
+        picker_row.addWidget(self.profile_import_button)
         column.addLayout(picker_row)
 
         self.roots_group = QGroupBox()
@@ -873,15 +883,24 @@ class MetaSearchWindow(QMainWindow):
         self.cv_reread_button = QPushButton()
         self.cv_reread_button.clicked.connect(self.do_checkversion_reread)
         self.cv_reread_button.setEnabled(False)
+        # O-18: asked for rather than always done. One of the checks goes to
+        # the disk, and a cupboard full of libraries would make it wait.
+        self.cv_health_check = QCheckBox()
         row.addWidget(self.cv_look_button)
         row.addWidget(self.cv_upgrade_button)
         row.addWidget(self.cv_reread_button)
+        row.addWidget(self.cv_health_check)
         row.addStretch(1)
         column.addLayout(row)
 
         self.cv_summary = QLabel()
         self.cv_summary.setWordWrap(True)
         column.addWidget(self.cv_summary)
+
+        self.cv_health = QLabel()
+        self.cv_health.setWordWrap(True)
+        self.cv_health.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        column.addWidget(self.cv_health)
 
         self.cv_table = QTableWidget(0, 6)
         self.cv_table.verticalHeader().setVisible(False)
@@ -901,7 +920,7 @@ class MetaSearchWindow(QMainWindow):
 
         try:
             with Index.open(self.index_path or None, create=False) as index:
-                self.cv_reports = from_index(index)
+                self.cv_reports = from_index(index, health=self.cv_health_check.isChecked())
         except Exception as exc:  # noqa: BLE001 - shown in the window
             log.info("Nothing to check: %s", exc)
             self.say(tr("index_empty", self.language))
@@ -951,6 +970,31 @@ class MetaSearchWindow(QMainWindow):
             ):
                 self.cv_table.setItem(row, col, QTableWidgetItem(str(value)))
         self.cv_table.resizeColumnsToContents()
+        self.cv_health.setText(self._say_health(ordered))
+
+    def _say_health(self, reports) -> str:
+        """The O-18 findings, added up across every library that was checked.
+
+        One line per kind rather than per library: the tab is about the state
+        of a collection, and which library a missing file sits in is a question
+        the table above already answers by name.
+        """
+        from ...checkversion.inspect import HEALTH_CHECKS
+
+        checked = [r for r in reports if r.health is not None]
+        if not checked:
+            return ""
+        language = self.language
+        said = [
+            tr("cv_health_{n}".format(n=name), language).format(
+                n=self._n(sum(getattr(r.health, name) for r in checked))
+            )
+            for name in HEALTH_CHECKS
+            if any(getattr(r.health, name) for r in checked)
+        ]
+        if not said:
+            return tr("cv_health_sound", language).format(n=len(checked))
+        return tr("cv_health_title", language) + "  " + " · ".join(said)
 
     def do_checkversion_reread(self) -> None:
         """Read the libraries into the index again, then look once more.
@@ -1016,6 +1060,8 @@ class MetaSearchWindow(QMainWindow):
         self.profile_load_button.setText(tr("profile_load", language))
         self.profile_save_button.setText(tr("profile_save", language))
         self.profile_delete_button.setText(tr("profile_delete", language))
+        self.profile_export_button.setText(tr("profile_export", language))
+        self.profile_import_button.setText(tr("profile_import", language))
         self.roots_group.setTitle(tr("roots_group", language))
         self.add_root_button.setText(tr("add_root", language))
         self.remove_root_button.setText(tr("remove_root", language))
@@ -1114,6 +1160,8 @@ class MetaSearchWindow(QMainWindow):
         self.cv_look_button.setText(tr("cv_look", language))
         self.cv_upgrade_button.setText(tr("cv_upgrade", language))
         self.cv_reread_button.setText(tr("cv_reread", language))
+        self.cv_health_check.setText(tr("cv_health", language))
+        self.cv_health_check.setToolTip(tr("cv_health_hint", language))
         self.cv_table.setHorizontalHeaderLabels(
             [
                 tr("col_catalog", language),
@@ -1609,6 +1657,54 @@ class MetaSearchWindow(QMainWindow):
         delete_search_profile(name)
         self._refresh_profiles()
         self.say(tr("profile_deleted", self.language).format(n=name))
+
+    def export_profile(self) -> None:
+        """Write the selected profile to a file somebody else can be given."""
+        name = self.profile_combo.currentText().strip()
+        if not name:
+            QMessageBox.information(self, METASEARCH_NAME, tr("no_profile_selected", self.language))
+            return
+        suggested = str(Path.home() / "{n}{s}".format(n=name, s=PROFILE_SUFFIX))
+        chosen, _ = QFileDialog.getSaveFileName(
+            self, tr("profile_export", self.language), suggested, tr("profile_files", self.language)
+        )
+        if not chosen:
+            return
+        try:
+            written = export_search_profile(name, Path(chosen), overwrite=True)
+        except ProfileError as exc:
+            self.say(str(exc))
+            return
+        self.say(tr("profile_exported", self.language).format(n=name, p=written))
+
+    def import_profile(self) -> None:
+        """Take in a profile somebody handed over, asking before it replaces one."""
+        chosen, _ = QFileDialog.getOpenFileName(
+            self,
+            tr("profile_import", self.language),
+            str(Path.home()),
+            tr("profile_files", self.language),
+        )
+        if not chosen:
+            return
+        try:
+            written = import_search_profile(Path(chosen))
+        except ProfileError as exc:
+            if "already saved" not in str(exc):
+                self.say(str(exc))
+                return
+            answer = QMessageBox.question(
+                self, METASEARCH_NAME, tr("profile_replace_confirm", self.language)
+            )
+            if answer != QMessageBox.Yes:
+                return
+            try:
+                written = import_search_profile(Path(chosen), overwrite=True)
+            except ProfileError as second:
+                self.say(str(second))
+                return
+        self._refresh_profiles()
+        self.say(tr("profile_imported", self.language).format(p=written))
 
     def _refresh_libraries(self) -> None:
         try:

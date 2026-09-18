@@ -94,6 +94,11 @@ class Photo:
     exif_year: Optional[int] = None
     exif_month: Optional[int] = None
     exif_day: Optional[int] = None
+    #: What the photographer decided about it, for grouping by it (O-16).
+    rating: Optional[int] = None
+    colour_label: Optional[str] = None
+    iso: Optional[int] = None
+    focal_length: Optional[float] = None
     virtual_copy_count: int = 0
 
     @property

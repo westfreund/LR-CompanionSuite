@@ -9,7 +9,7 @@
 
 **Three tools that sit beside Adobe Lightroom Classic rather than replacing it.**
 
-[![Revision](https://img.shields.io/badge/revision-r33.0.1-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r34.0.0-blue)](CHANGELOG.md)
 [![Build date](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20GPL--3.0--or--later-green)](LICENSE)
@@ -270,6 +270,7 @@ holds and an older one lacks would be dropped in silence.
 
 ```bash
 lrcheck report --statistics      # versions, flags, stars, colours
+lrcheck report --health          # missing files, duplicate names, odd dates
 lrcheck upgrade                  # walk the outdated ones through Lightroom
 ```
 
@@ -278,6 +279,12 @@ lrcheck upgrade                  # walk the outdated ones through Lightroom
 - And what else is worth knowing: a drive not attached, a catalog Lightroom
   has open, unwritten changes beside it, masking data. Flags that have not
   been read yet are reported as *not known*, never as nought.
+- **Health checks** on request: root folders that are not attached, files not
+  where the catalog says, photos whose folder is gone, duplicate names inside
+  one folder, capture times in the future or missing altogether, folders
+  holding nothing. A drive in a cupboard is told apart from lost files, because
+  "attach the drive" is a different answer. Counts rather than lists — *which*
+  photographs is what LR-MetaSearch is for.
 - Reads from LR-MetaSearch's index, or from a drive the index has never seen.
 - **Reads only.** Its one action hands a library to Lightroom so *you* confirm
   the upgrade — Lightroom Classic offers no way to do that from a script, and

@@ -30,6 +30,8 @@ from .config import (
     ConfigError,
     Settings,
     default_report_dir,
+    export_profile,
+    import_profile,
     list_profiles,
     profiles_dir,
 )
@@ -158,7 +160,29 @@ def build_parser() -> argparse.ArgumentParser:
     p_history.add_argument("catalog", help="path to the .lrcat file")
     _add_global_flags(p_history)
 
-    p_profiles = sub.add_parser("profiles", help="list saved profiles")
+    p_profiles = sub.add_parser("profiles", help="list, export or import saved profiles")
+    p_profiles.add_argument(
+        "--export",
+        metavar="NAME",
+        default="",
+        help="write this profile to a file, to hand to somebody else",
+    )
+    p_profiles.add_argument(
+        "--import",
+        dest="import_from",
+        metavar="FILE",
+        default="",
+        help="read a profile from a file somebody handed you",
+    )
+    p_profiles.add_argument(
+        "--as",
+        dest="saved_as",
+        metavar="NAME",
+        default="",
+        help="the name to save an imported profile under (default: the file's own)",
+    )
+    p_profiles.add_argument("--to", metavar="FILE", default="", help="where an export goes")
+    p_profiles.add_argument("--force", action="store_true", help="replace a profile of that name")
     _add_global_flags(p_profiles)
 
     p_tokens = sub.add_parser("tokens", help="list template placeholders")
@@ -701,6 +725,34 @@ def cmd_history(args: argparse.Namespace) -> int:
 
 
 def cmd_profiles(args: argparse.Namespace) -> int:
+    """List the saved profiles, or move one in or out of a file (O-19).
+
+    A profile has always been one small JSON file. What was missing was a way
+    to hand one to somebody -- or to take one -- without first knowing where
+    the tool keeps them, which is a different folder on every platform.
+    """
+    if getattr(args, "export", ""):
+        try:
+            written = export_profile(args.export, Path(args.to or "."), overwrite=args.force)
+        except ConfigError as exc:
+            print(str(exc))
+            if "already there" in str(exc):
+                print("Pass --force to replace it.")
+            return EXIT_USAGE
+        print("Exported profile {n!r} to {p}".format(n=args.export, p=written))
+        return EXIT_OK
+
+    if getattr(args, "import_from", ""):
+        try:
+            written = import_profile(Path(args.import_from), args.saved_as, overwrite=args.force)
+        except ConfigError as exc:
+            print(str(exc))
+            if "already saved" in str(exc):
+                print("Pass --force to replace it, or --as NAME to keep both.")
+            return EXIT_USAGE
+        print("Saved as {p}".format(p=written))
+        return EXIT_OK
+
     names = list_profiles()
     if not names:
         print("No profiles saved yet. Use --save-profile NAME with 'plan' or 'apply'.")

@@ -65,6 +65,21 @@ def test_every_command_line_flag_is_documented(trees, language):
     assert not missing, missing
 
 
+def test_the_status_table_counts_what_the_code_actually_has():
+    """The row said 25 tokens and 12 presets for several revisions.
+
+    Nobody noticed, because nothing compared it to anything. A figure written
+    into prose is a figure that goes stale; this is the cheapest way to make
+    it say so.
+    """
+    from lrcompanion.rules import PRESETS, TOKEN_SPECS
+
+    english = (DOCS / "en" / "10-development.md").read_text(encoding="utf-8")
+    german = (DOCS / "de" / "10-entwicklung.md").read_text(encoding="utf-8")
+    assert "{n} tokens, {p} presets".format(n=len(TOKEN_SPECS), p=len(PRESETS)) in english
+    assert "{n} Platzhalter, {p} Vorlagen".format(n=len(TOKEN_SPECS), p=len(PRESETS)) in german
+
+
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_both_trees_hold_the_same_documents(language):
     numbers = sorted(p.name.split("-")[0] for p in (DOCS / language).glob("*.md"))

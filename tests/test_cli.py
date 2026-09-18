@@ -120,6 +120,44 @@ def test_save_and_list_profile(simple_catalog, tmp_path, monkeypatch, capsys):
     assert "cameras" in capsys.readouterr().out
 
 
+def test_a_profile_can_be_handed_over_and_taken_back_in(
+    simple_catalog, tmp_path, monkeypatch, capsys
+):
+    """O-19: ``lrfc profiles --export`` / ``--import``, with no digging."""
+    monkeypatch.setenv("LRFC_CONFIG_DIR", str(tmp_path / "cfg"))
+    main(
+        [
+            "plan",
+            str(simple_catalog.catalog_path),
+            "-s",
+            "camera/day",
+            "--save-profile",
+            "cameras",
+        ]
+    )
+    capsys.readouterr()
+
+    handed_over = tmp_path / "cameras.lrfc-profile.json"
+    assert main(["profiles", "--export", "cameras", "--to", str(handed_over)]) == 0
+    assert handed_over.is_file()
+    capsys.readouterr()
+
+    # Importing it under the name it already has needs a decision.
+    assert main(["profiles", "--import", str(handed_over)]) == 2
+    assert "already saved" in capsys.readouterr().out
+
+    assert main(["profiles", "--import", str(handed_over), "--as", "borrowed"]) == 0
+    capsys.readouterr()
+    main(["profiles"])
+    assert "borrowed" in capsys.readouterr().out
+
+
+def test_exporting_a_profile_that_is_not_there_is_refused(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("LRFC_CONFIG_DIR", str(tmp_path / "cfg"))
+    assert main(["profiles", "--export", "nope", "--to", str(tmp_path / "x.json")]) == 2
+    assert "profile not found" in capsys.readouterr().out
+
+
 def _mixed(builder):
     builder.add_photo("FLACH.CR2", "2019-01-03T10:00:00", folder="raw2019/")
     builder.add_photo("U1.CR2", "2019-01-03T11:00:00", folder="raw2019/Urlaub/")

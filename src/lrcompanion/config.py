@@ -27,7 +27,7 @@ from .folders import (
 )
 from .logging_setup import get_logger
 from .rules import RuleError, make_cumulative, parse_structure, validate_structure
-from .version import __version__
+from .version import REVISION, __version__
 
 log = get_logger("config")
 
@@ -411,6 +411,83 @@ def list_profiles(directory: Optional[Path] = None) -> List[str]:
 def profile_exists(name: str, directory: Optional[Path] = None) -> bool:
     source_dir = Path(directory) if directory else profiles_dir()
     return (source_dir / "{n}.json".format(n=_safe_profile_name(name))).is_file()
+
+
+#: What marks a file as one of ours when somebody hands it over. A profile is
+#: plain JSON, and plain JSON is also what a dozen other programs write; the
+#: marker is what lets an import say "this is not a profile" instead of
+#: quietly building a Settings out of somebody's package manifest.
+PROFILE_MARKER = "lrfc_profile"
+
+#: The suffix an exported profile is given by default, so a folder full of
+#: them reads as what it is.
+PROFILE_SUFFIX = ".lrfc-profile.json"
+
+
+def export_profile(
+    name: str, target: Path, directory: Optional[Path] = None, overwrite: bool = False
+) -> Path:
+    """Write a saved profile to *target*, ready to hand to somebody else.
+
+    A profile has always been a small JSON file. What was missing was a way to
+    get one out of -- or into -- the place the tool keeps them, which is a
+    different folder on every platform and not somewhere anybody should be
+    asked to go digging. The exported file carries the revision that wrote it
+    and the profile's own name, so the other side knows what arrived.
+    """
+    settings = Settings.load_profile(name, directory)
+    payload = settings.to_dict()
+    for field_name in PER_LIBRARY_FIELDS | NEVER_IN_A_PROFILE:
+        payload.pop(field_name, None)
+    payload["profile_name"] = name
+    payload[PROFILE_MARKER] = REVISION
+    path = Path(target).expanduser()
+    if path.is_dir():
+        path = path / "{n}{s}".format(n=_safe_profile_name(name), s=PROFILE_SUFFIX)
+    if path.exists() and not overwrite:
+        raise ConfigError("already there: {p}".format(p=path))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+    log.info("Exported profile %r to %s", name, path)
+    return path
+
+
+def read_profile_file(source: Path) -> Tuple[str, Settings]:
+    """Read an exported profile, returning the name it travelled under.
+
+    Kept apart from :func:`import_profile` so an interface can show what is in
+    the file -- and what it would be called -- before anything is saved.
+    """
+    path = Path(source).expanduser()
+    if not path.is_file():
+        raise ConfigError("no file at {p}".format(p=path))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ConfigError("{p} cannot be read: {e}".format(p=path, e=exc)) from exc
+    if not isinstance(data, dict) or PROFILE_MARKER not in data:
+        raise ConfigError("{p} is not an exported profile".format(p=path))
+    suggested = str(data.get("profile_name") or path.stem.split(".")[0])
+    payload = {k: v for k, v in data.items() if k not in (PROFILE_MARKER, "profile_name")}
+    try:
+        settings = Settings.from_dict(payload)
+    except TypeError as exc:  # a field that is no longer what it was
+        raise ConfigError("{p} cannot be read as a profile: {e}".format(p=path, e=exc)) from exc
+    return suggested, settings
+
+
+def import_profile(
+    source: Path,
+    name: str = "",
+    directory: Optional[Path] = None,
+    overwrite: bool = False,
+) -> Path:
+    """Save an exported profile under *name*, or under the one it carries."""
+    suggested, settings = read_profile_file(source)
+    saved_as = name or suggested
+    if profile_exists(saved_as, directory) and not overwrite:
+        raise ConfigError("a profile called {n!r} is already saved".format(n=saved_as))
+    return settings.save_profile(saved_as, directory)
 
 
 def delete_profile(name: str, directory: Optional[Path] = None) -> Path:

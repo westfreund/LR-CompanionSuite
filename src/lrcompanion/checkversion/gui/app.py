@@ -17,6 +17,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QColor, QGuiApplication, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QFileDialog,
     QHBoxLayout,
@@ -40,6 +41,7 @@ from ...resources import logo_for
 from ...version import CHECKVERSION_NAME, REVISION, SUITE_NAME, __build_date__
 from .. import CheckVersionError
 from ..inspect import (
+    HEALTH_CHECKS,
     Report,
     behind,
     findings,
@@ -135,10 +137,14 @@ class CheckVersionWindow(QMainWindow):
         self.browse_button.clicked.connect(self.pick_folder)
         self.look_button = QPushButton()
         self.look_button.clicked.connect(self.do_look)
+        # O-18: asked for rather than always done, because one of the checks
+        # goes to the disk and a drive full of libraries would make it wait.
+        self.health_check = QCheckBox()
         source_row.addWidget(self.source_label)
         source_row.addWidget(self.source_combo)
         source_row.addWidget(self.folder_edit, 1)
         source_row.addWidget(self.browse_button)
+        source_row.addWidget(self.health_check)
         source_row.addWidget(self.look_button)
         outer.addLayout(source_row)
 
@@ -202,6 +208,8 @@ class CheckVersionWindow(QMainWindow):
         self.source_combo.blockSignals(False)
         self.browse_button.setText(tr("browse", language))
         self.look_button.setText(tr("look", language))
+        self.health_check.setText(tr("health", language))
+        self.health_check.setToolTip(tr("health_hint", language))
         self.statistics_title.setText("<b>{t}</b>".format(t=tr("statistics", language)))
         self.upgrade_button.setText(tr("upgrade", language))
         self.table.setHorizontalHeaderLabels([tr(key, language) for key in COLUMNS])
@@ -256,10 +264,10 @@ class CheckVersionWindow(QMainWindow):
                     where = self.folder_edit.text().strip()
                     if not where:
                         return
-                self.reports = look_over([where])
+                self.reports = look_over([where], health=self.health_check.isChecked())
             else:
                 with Index.open(self.index_path or None, create=False) as index:
-                    self.reports = from_index(index)
+                    self.reports = from_index(index, health=self.health_check.isChecked())
         except Exception as exc:  # noqa: BLE001 - shown in the window
             log.info("Nothing to look at: %s", exc)
             self.reports = []
@@ -319,6 +327,10 @@ class CheckVersionWindow(QMainWindow):
         self.table.resizeColumnsToContents()
         if ordered:
             self.table.selectRow(0)
+        # Looking again with the same row selected changes no selection, so
+        # nothing below would be redrawn -- and the panel would still say the
+        # health was not checked when it just had been.
+        self._show_statistics()
 
     def _selected(self) -> Optional[Report]:
         rows = {item.row() for item in self.table.selectedItems()}
@@ -366,7 +378,22 @@ class CheckVersionWindow(QMainWindow):
             lines.append(tr("stat_copies", self.language).format(n=self._n(counts.virtual_copies)))
         if report.mask_bytes:
             lines.append(tr("stat_masks", self.language).format(m=report.mask_bytes / 1e6))
+        lines.append("")
+        lines.append(tr("health_title", self.language) + ": " + self._say_health(report))
         self.statistics_label.setText("\n".join(lines))
+
+    def _say_health(self, report: Report) -> str:
+        """The O-18 findings for one library, or why there are none to show."""
+        if report.health is None:
+            return tr("health_off", self.language)
+        said = [
+            tr("health_{n}".format(n=name), self.language).format(
+                n=self._n(getattr(report.health, name))
+            )
+            for name in HEALTH_CHECKS
+            if getattr(report.health, name)
+        ]
+        return "\n  ".join([""] + said).strip() if said else tr("health_sound", self.language)
 
     def _n(self, number: int) -> str:
         grouped = "{n:,}".format(n=int(number))

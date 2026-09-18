@@ -16,6 +16,69 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [34.0.0] — 2026-09-18 — "Nachgereicht"
+
+Andreas went through the backlog and asked for the rest of it: O-16 corrected,
+then O-17, O-18, O-19, O-11 and O-8, across every tool where they apply.
+
+### Added
+
+- **Health checks for a library (O-18)**, in LR-CheckVersion rather than as
+  `lrfc doctor` — that is the tool that already walks every library on a
+  drive, and one report per collection is worth more than one per catalog.
+  Seven checks: root folders that are not attached at all, files not where the
+  catalog says, photos whose folder is gone, duplicate names inside one folder,
+  capture times in the future, photos with no capture time, folders holding
+  nothing. A drive in a cupboard is told apart from lost files — run against
+  Andreas's nine libraries the first version reported 14,103 missing files in
+  one of them, where the catalog names `/Volumes/LR_Andy/` and
+  `/Volumes/Extreme Pro/` is what is mounted. True, and useless. Counts rather than lists: *is
+  something wrong, and how much* belongs here; *which photographs, exactly*
+  belongs in LR-MetaSearch. `lrcheck report --health`, a tick box in the
+  window, and the same in LR-MetaSearch's CheckVersion tab — asked for rather
+  than always done, because the first check goes to the filesystem. A check
+  the schema cannot answer counts as unanswered, not as zero.
+- **Profiles can be handed over (O-19).** `lrfc profiles --export NAME --to
+  FILE` and `--import FILE [--as NAME]`, plus **Export…** and **Import…**
+  beside the profile list in both windows — LR-FolderCraft's profiles and
+  LR-MetaSearch's search profiles alike. An import never replaces a profile of
+  the same name without being told. The file carries the revision that wrote
+  it and a marker, so a JSON file that is not a profile is refused rather than
+  read into an empty one. What travels is the way of working, never the
+  library.
+- **Four grouping tokens (O-16, the half that was missing):** `{rating}`,
+  `{label}`, `{iso}` and `{focal}`, so `{yyyy}/{rating}` or
+  `{iso}/{camera_slug}` build folders. The bands come from the new
+  `bands.py`, which is the same table LR-MetaSearch searches by: a library
+  sorted into `ISO 800-1599` and then searched for `800-1599` must find that
+  folder, and two tables drifting apart would be a bug invisible from either
+  side.
+
+### Changed
+
+- **Progress is reported per file, and inside a large file (O-11).** Every
+  file now, not every twenty-fifth; and a cross-volume copy of more than 8 MB
+  goes through in 4 MB chunks, each one saying how far it has got. Below that
+  size the percentage would be noise. Rename and same-volume moves are
+  unchanged: `os.replace` has no middle to report.
+- **O-8 and O-17 are marked closed.** Both were built in r20.0.0 — `lrfc
+  resume` and `lrfc history` — and never struck off the list. A backlog
+  nobody closes stops being read.
+
+### Fixed
+
+- **LR-CheckVersion's statistics panel could show a stale answer.** Looking
+  again with the same row selected changes no selection, so nothing below was
+  redrawn — and the panel went on saying the health had not been checked when
+  it just had been.
+- **The findings column had no words for two of its own findings**,
+  `index_behind` on the command line and `unsound` everywhere, so they were
+  dropped silently. There is a test now that asks each surface for every
+  finding and every health check — the fourth time this project has been
+  bitten by a hand-kept list beside a derived one.
+
+---
+
 ## [33.0.1] — 2026-09-18
 
 ### Fixed

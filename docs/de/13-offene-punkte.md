@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r33.0.1 · Build-Datum 2026-09-18**
+**Revision r34.0.0 · Build-Datum 2026-09-18**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -72,11 +72,12 @@ Anker, und alle werden in einer Transaktion und einem Journal abgearbeitet.
 Stammordnern sortiert, alle Katalogpfade auflösbar, zweiter Lauf ohne
 Arbeit.
 
-### O-8 · Kein Fortsetzen nach Unterbrechung
-Das Journal enthält genug Information zum Fortsetzen, implementiert ist aber
-nur `undo`. Ein `lrfc resume JOURNAL`, das dort weitermacht, wo ein Lauf
-stehen blieb, wäre bei sehr großen Bibliotheken nützlich. **Aufwand:** mittel;
-die Daten liegen bereits vor.
+### O-8 · Kein Fortsetzen nach Unterbrechung ✔
+Erledigt in r20.0.0. `lrfc resume JOURNAL` bringt einen abgebrochenen Lauf zu
+Ende, und `resume.py` erkennt eine Unterbrechung von selbst: `plan` und
+`apply` verweigern einen zweiten Lauf, solange einer unvollendet ist, und das
+Fenster bietet an, die Dateien zurückzulegen. Beim Durchgehen des Rückstands
+in r34.0.0 bestätigt — der Punkt war schlicht nie abgehakt worden.
 
 ### O-9 · Kein Umbenennen von Dateien als Funktion
 Dateien werden nur umbenannt, um einen Konflikt aufzulösen. Umbenennen als
@@ -88,10 +89,14 @@ Major-Release.
 Zwei Pläne zu vergleichen („was hat sich seit gestern geändert?“) hülfe bei
 stetig wachsenden Bibliotheken. Das Plan-JSON enthält bereits alles Nötige.
 
-### O-11 · Grobe Fortschrittsanzeige
-Konsole und TUI aktualisieren alle 25 Dateien. Für Umbenennungen genügt das,
-für eine langsame Volume-übergreifende Kopie wäre Byte-Fortschritt je Datei
-besser.
+### O-11 · Grobe Fortschrittsanzeige ✔
+Erledigt in r34.0.0. Gemeldet wird jede Datei, nicht jede fünfundzwanzigste,
+und eine Volume-übergreifende Kopie über 8 MB meldet ihren eigenen Fortschritt
+während des Kopierens: Sie läuft in 4-MB-Stücken, und jedes sagt, wie weit es
+ist (`{target}  (63 %)`). Darunter wäre die Prozentzahl nur Rauschen — die
+Datei ist durch, bevor jemand sie liest. Umbenennen und Verschieben auf
+demselben Volume bleiben, wie sie waren: `os.replace` hat keine Mitte, über
+die sich berichten ließe.
 
 ### O-12 · Kein paralleles Kopieren
 Volume-übergreifende Übertragungen laufen sequenziell. Parallelität hülfe bei
@@ -812,22 +817,73 @@ in ein Fenster nicht mehr hineinpassen.
 `textual serve` bliebe ein günstiger Weg, die Textoberfläche aus der Ferne zu
 bedienen, falls das je gewünscht ist.
 
-### O-16 · Weitere Gruppierungskriterien
-Kandidaten: ISO-Bereiche, Brennweitenbereiche, GPS-Ort (Stadt per Reverse
-Geocoding — braucht eine Datenquelle), Stichwort, Farbmarkierung, Bewertung,
-Importsitzung, Teilmuster von `{orig_folder}`.
+### O-16 · Weitere Gruppierungskriterien ✔ (teilweise)
+Unter einer Nummer steckten zwei verschiedene Dinge; beide sind nun erledigt:
 
-### O-17 · Undo-Historie / mehrere Journale
-Ein `lrfc history`, das vergangene Läufe mit ihren Journalen auflistet, damit
-sich auch der vorletzte Lauf zurücknehmen lässt.
+**Fotos danach finden** — LR-MetaSearch bietet seit r28.0.0 ISO-Bereich,
+Brennweitenbereich, Blende, Bewertung, Farbmarkierung, Flag, Bearbeitungsstand,
+Stichwortpfad sowie Ordner- und Namensfragmente als Listen der tatsächlich
+vorkommenden Werte an, jeweils mit Anzahl, zum Ankreuzen statt zum Tippen.
 
-### O-18 · Katalog-Gesundheitsbericht
-`lrfc doctor`: fehlende Dateien, doppelte Namen, Ordner ohne Zeilen, Fotos
-außerhalb jedes Stammordners, Aufnahmezeiten weit in der Zukunft.
+**Ordner danach sortieren** — LR-FolderCraft kennt seit r34.0.0 `{rating}`,
+`{label}`, `{iso}` und `{focal}`, sodass sich `{yyyy}/{rating}` oder
+`{iso}/{camera_slug}` bauen lassen. Die Bereiche sind dieselbe Tabelle, nach
+der LR-MetaSearch sucht (`bands.py`) — eine nach `ISO 800-1599` sortierte
+Bibliothek muss bei der Suche nach `800-1599` genau diesen Ordner finden.
 
-### O-19 · Vorlagen teilen
-Profile sind bereits JSON. Eine kleine Sammlung gemeinschaftlicher Strukturen
-wäre leicht umsetzbar.
+Bewusst offen bleiben: **GPS-Ort** bräuchte eine Reverse-Geocoding-Quelle und
+machte das Werkzeug von einem Dienst abhängig; **Importsitzung** steht zwar im
+Katalog, sagt aber nach der ersten Umsortierung wenig; **Teilmuster von
+`{orig_folder}`** warten auf einen echten Bedarf.
+
+### O-17 · Undo-Historie / mehrere Journale ✔
+Erledigt in r20.0.0. `lrfc history KATALOG` listet jeden neben einem Katalog
+vermerkten Lauf auf, den neuesten zuerst, mit Struktur, Ordner und dem
+zugehörigen `lrfc undo`-Befehl; das Fenster zeigt dieselbe Liste. Ein
+unterbrochener Lauf ist in beiden markiert. Wie O-8 in r34.0.0 bestätigt —
+gebaut, aber nie abgehakt.
+
+### O-18 · Katalog-Gesundheitsbericht ✔
+Erledigt in r34.0.0 — in LR-CheckVersion statt als `lrfc doctor`: Das ist das
+Werkzeug, das ohnehin jede Bibliothek eines Laufwerks abgeht, und ein Bericht
+je Sammlung ist mehr wert als einer je Katalog. Sieben Prüfungen:
+Stammordner, die gar nicht erreichbar sind, Dateien nicht am verzeichneten Ort
+(diese beiden fragen die Festplatte), Fotos ohne Ordner im Katalog, doppelte
+Namen innerhalb eines Ordners, Aufnahmezeiten in der Zukunft, Fotos ganz ohne
+Aufnahmezeit und Ordner ohne Fotos.
+
+Ein Laufwerk im Schrank wird von verlorenen Dateien unterschieden — und das
+musste es: An Andreas' neun Bibliotheken meldete die Prüfung zuerst 14.103
+fehlende Dateien in einer davon, während der Katalog schlicht
+`/Volumes/LR_Andy/` nennt und `/Volumes/Extreme Pro/` eingehängt ist. Wahr und
+nutzlos: Die Antwort lautet „Laufwerk anschließen“, und eine fünfstellige Zahl
+verlorener Fotos begräbt sie.
+
+Zahlen, keine Listen: „Stimmt etwas nicht, und wie viel?“ gehört hierher,
+„welche Fotos genau?“ gehört in LR-MetaSearch. Auf Anforderung statt immer
+(`lrcheck report --health`, ein Kästchen im Fenster und im CheckVersion-Reiter
+von LR-MetaSearch), denn die erste Prüfung geht ans Dateisystem, und ein
+Schrank voller Bibliotheken ließe warten. Was das Schema nicht beantworten
+kann, zählt als unbeantwortet, nicht als null.
+
+### O-19 · Vorlagen teilen ✔
+Erledigt in r34.0.0. `lrfc profiles --export NAME --to DATEI` und
+`--import DATEI [--as NAME]`, dazu **Exportieren…** und **Importieren…** neben
+der Profilliste in beiden Fenstern — für die Profile von LR-FolderCraft ebenso
+wie für die Suchprofile von LR-MetaSearch. Ein Profil war immer schon eine
+JSON-Datei; was fehlte, war der Weg aus dem Ordner heraus, in dem das Werkzeug
+sie ablegt — auf jeder Plattform woanders.
+
+Ein Import ersetzt ein gleichnamiges Profil nie ungefragt. Die Datei nennt die
+Revision, die sie geschrieben hat, und trägt eine Kennung, sodass eine
+JSON-Datei, die kein Profil ist, abgewiesen statt zu einem leeren Profil
+verarbeitet wird — einfaches JSON schreibt die halbe Welt. Mit auf die Reise
+geht die Arbeitsweise, nie die Bibliothek: Katalog, Zielordner und die
+Entscheidungen je Ordner bleiben zurück, denn eine Ordner-ID bedeutet in einem
+Katalog etwas anderes als im nächsten.
+
+Eine geteilte Strukturensammlung im Netz ist etwas anderes und nach wie vor
+nicht mehr als eine Idee.
 
 ### O-20 · Weitere Sprachen über EN/DE hinaus
 `rules.py` hält Monats- und Wochentagsnamen in einem nach Sprache

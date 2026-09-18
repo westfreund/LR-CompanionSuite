@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r33.0.1 · Build-Datum 2026-09-18**
+**Revision r34.0.0 · Build-Datum 2026-09-18**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -488,7 +488,21 @@ Ordnerfenster in r18.
 
 CheckVersion steht an dritter statt an letzter Stelle, und das ist keine
 Ordnungsliebe: Eine zurückliegende Bibliothek lässt sich nicht mit einer
-aktuellen zusammenführen — beim Export erfährt man es zu spät.
+aktuellen zusammenführen, und das beim Export zu erfahren, ist zu spät.
+
+Im selben Reiter sitzt ein Kästchen **Zustandsprüfung**. Angekreuzt, zählt es
+über alle Bibliotheken zusammen, was nicht stimmt: nicht erreichbare
+Stammordner, Dateien nicht am verzeichneten Ort, Fotos ohne Ordner im Katalog,
+doppelte Namen innerhalb eines Ordners, Aufnahmezeiten in der Zukunft oder gar
+keine, Ordner ohne Fotos. Zahlen statt Listen — *welche* Fotos, dafür ist der Such-Reiter da. Ein
+Kästchen und nicht immerzu, weil die erste dieser Prüfungen an die Festplatte
+geht und ein Schrank voller Bibliotheken warten ließe.
+
+Neben der Profilliste im Reiter „Einstellungen“ schreiben **Exportieren…** und
+**Importieren…** ein Profil in eine Datei und holen eines zurück, sodass sich
+eine Suchweise weitergeben lässt. Ein Import ersetzt ein gleichnamiges Profil
+nie ungefragt, und eine JSON-Datei, die kein Profil ist, wird abgewiesen statt
+zu einem leeren Profil verarbeitet.
 
 Der Stichwort-Ast öffnet sich als **Baum**: Jede Ebene lässt sich anhaken, und
 einen Ast anzuhaken hakt die Unterpunkte nicht mit an — ein Ast bedeutet

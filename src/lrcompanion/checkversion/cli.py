@@ -16,7 +16,16 @@ from ..logging_setup import get_logger
 from ..metasearch.store import Index, IndexError_
 from ..preferences import language as preferred_language
 from . import CheckVersionError
-from .inspect import Report, behind, findings, from_index, look_over, reference_version, totals
+from .inspect import (
+    HEALTH_CHECKS,
+    Report,
+    behind,
+    findings,
+    from_index,
+    look_over,
+    reference_version,
+    totals,
+)
 
 log = get_logger("checkversion.cli")
 
@@ -41,6 +50,23 @@ NOTE_TEXT = {
     "behind": ("behind", "zurückliegend"),
     "flags_unknown": ("flags not read yet", "Flags noch nicht gelesen"),
     "masks": ("masking data", "Maskendaten"),
+    "index_behind": ("read in again: the file is newer", "neu einlesen: Datei ist neuer"),
+    "unsound": ("something to look at", "etwas zu prüfen"),
+}
+
+#: One line each for the O-18 checks. The order comes from HEALTH_CHECKS, so
+#: every surface says them in the same order without being told twice.
+HEALTH_TEXT = {
+    "offline_roots": (
+        "root folder(s) not attached -- a drive in a cupboard",
+        "Stammordner nicht erreichbar — ein Laufwerk im Schrank",
+    ),
+    "missing_files": ("files not where the catalog says", "Dateien nicht am verzeichneten Ort"),
+    "orphan_photographs": ("photos whose folder is gone", "Fotos ohne Ordner im Katalog"),
+    "duplicate_names": ("duplicate names in one folder", "doppelte Namen in einem Ordner"),
+    "future_dates": ("capture times in the future", "Aufnahmezeiten in der Zukunft"),
+    "without_date": ("no capture time at all", "ohne Aufnahmezeit"),
+    "empty_folders": ("folders holding nothing", "Ordner ohne Fotos"),
 }
 
 
@@ -48,6 +74,26 @@ def say_notes(report: Report, reference: str, language: str) -> str:
     return ", ".join(
         _(language, *NOTE_TEXT[note]) for note in findings(report, reference) if note in NOTE_TEXT
     )
+
+
+def say_health(health, language: str) -> str:
+    """The O-18 checks in one line: what is wrong, or that nothing is.
+
+    Only what is non-zero. A library with nothing wrong deserves one short
+    sentence, not six zeros somebody has to read to find that out.
+    """
+    found = [
+        "{n} {w}".format(n=_n(getattr(health, name), language), w=_(language, *HEALTH_TEXT[name]))
+        for name in HEALTH_CHECKS
+        if getattr(health, name)
+    ]
+    if not found:
+        return _(
+            language,
+            "nothing to report ({c} checks)",
+            "nichts zu melden ({c} Prüfungen)",
+        ).format(c=health.checked + 2)  # the two that ask the filesystem
+    return "; ".join(found)
 
 
 def gather(args, language: str) -> List[Report]:
@@ -58,14 +104,15 @@ def gather(args, language: str) -> List[Report]:
     answers at once. Asked of a drive, there may be libraries the index has
     never seen, and the only way to find those is to look.
     """
+    health = bool(getattr(args, "health", False))
     if getattr(args, "paths", None):
         print(
             _(language, "Looking in: ", "Es wird gesucht in: ")
             + ", ".join(str(p) for p in args.paths)
         )
-        return look_over(args.paths)
+        return look_over(args.paths, health=health)
     with Index.open(getattr(args, "index", "") or None, create=False) as index:
-        return from_index(index)
+        return from_index(index, health=health)
 
 
 def _report(args, language: str) -> int:
@@ -143,6 +190,8 @@ def _report(args, language: str) -> int:
                         ),
                     )
                 )
+        if report.health is not None:
+            print("      " + say_health(report.health, language))
         notes = say_notes(report, reference, language)
         if notes:
             print("      ! {n}".format(n=notes))
@@ -264,6 +313,11 @@ def add_subcommands(inner, add_global_flags) -> None:
         action="store_true",
         help="flags, star ratings and colour labels per library",
     )
+    p_report.add_argument(
+        "--health",
+        action="store_true",
+        help="missing files, duplicate names, orphan photos, odd dates (slower: it asks the disk)",
+    )
     add_global_flags(p_report)
 
     p_upgrade = inner.add_parser(
@@ -272,6 +326,7 @@ def add_subcommands(inner, add_global_flags) -> None:
     add_source_flags(p_upgrade)
     p_upgrade.add_argument("-y", "--yes", action="store_true", help="do not ask first")
     p_upgrade.add_argument("--statistics", action="store_true", help=argparse.SUPPRESS)
+    p_upgrade.add_argument("--health", action="store_true", help=argparse.SUPPRESS)
     add_global_flags(p_upgrade)
 
     p_gui = inner.add_parser("gui", help="open the LR-CheckVersion window")

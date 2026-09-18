@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r33.0.1 · Build date 2026-09-18**
+**Revision r34.0.0 · Build date 2026-09-18**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -468,6 +468,21 @@ tab is an error nobody sees. The same lesson the folder window learned in r18.
 CheckVersion sits third rather than last for a reason that is not tidiness: a
 library that is behind cannot be merged with one that is not, and finding that
 out at the export is finding it out too late.
+
+The same tab has a **Health checks** box. Ticked, it adds up across every
+library what is not as it should be: root folders that are not attached,
+files not where the catalog says, photos whose folder is gone, duplicate names
+inside one folder, capture times in the future or missing altogether, folders
+holding nothing. Counts rather than
+lists — *which* photographs is what the Search tab is for. It is a box rather
+than something always done because the first of those checks goes to the disk,
+and a cupboard full of libraries would make it wait.
+
+Beside the profile list on the Settings tab, **Export…** and **Import…** write
+a profile to a file and take one back in, so a way of searching can be handed
+to somebody else. An import never replaces a profile of the same name without
+asking, and a JSON file that is not a profile is refused rather than read into
+an empty one.
 
 The keyword branch opens as a **tree**: every level can be ticked, and ticking
 a branch does not tick what is below it, because a branch already means "here

@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r33.0.1 · Build-Datum 2026-09-18**
+**Revision r34.0.0 · Build-Datum 2026-09-18**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -569,6 +569,76 @@ pre-flight checks, execute with a progress callback. Then:
   is written the photos are already moved and verified, so a full disk must
   leave a note on the result, never fail the run.
 
+* **Merging two of an application's databases is renumbering, not copying.**
+  Every row carries an id the rows around it refer to, so the incoming ids get
+  a fixed offset and every column that refers to one moves with them. Three
+  things make that harder than it sounds. The schema may declare **no foreign
+  keys at all** -- Lightroom's declares none -- so the list of referring
+  columns is yours to write and to test. A column named like a reference may
+  hold text (`owningModule`): shift only where `typeof(...) = 'integer'`, or
+  `'AgLibrary' + 1000000000` silently becomes `0` and takes four tables with
+  it. And `ATTACH` cannot run inside a transaction, so turn autocommit on
+  first.
+* **`INSERT OR IGNORE` across a UNIQUE index drops rows and keeps the
+  references to them.** Merging two catalogs of the same application duplicates
+  what the application creates by itself -- the built-in smart collections,
+  every keyword named "Urlaub" -- and ignoring the duplicate leaves the
+  children of the dropped row pointing at nothing. Fold instead: find the row
+  that survives, map the dropped id onto it, and cascade the mapping into
+  everything that referred to it. Test the *cascade*, not just the fold: an
+  optimisation that skips the second pass when the first found nothing is
+  exactly what disables it.
+* **A copy that "worked" can be silently missing what you never looked at.**
+  Merging the blob directories beside two catalogs by copying files produced a
+  catalog Lightroom opened happily, with the AI masks gone. It is a RocksDB
+  store: a `CURRENT` file names a `MANIFEST`, which lists the `.sst` and
+  `.blob` files that belong; two stores' files in one directory are not a
+  store. Carry one whole, refuse when more than one has content -- and count
+  *content*, not files: an empty store still has three dozen bookkeeping
+  files. This was found only because somebody asked for a test with masked
+  photographs in it.
+* **When one number covers two features, it will be reported as half done.**
+  "More grouping criteria" meant both *finding* photographs by ISO or rating
+  and *sorting folders* by them. One was built, the entry stayed open, and the
+  other looked like it had been forgotten. Split the entry as soon as you see
+  the seam.
+* **A backlog entry that is built and never struck out stops being read.** Two
+  of six items in one revision had been finished fourteen revisions earlier
+  and were still listed as open. Close the entry in the revision that closes
+  the work.
+* **One table for a range, shared by everything that uses it.** A library
+  sorted into `ISO 800-1599` and then searched for `800-1599` must find that
+  folder. Two tables of bands, one in the sorter and one in the search, agree
+  on the day they are written and not much longer -- and the disagreement is
+  invisible from either side. Make the bands half-open (at least *low*, below
+  *high*) or an intermediate value falls between two of them: ISO 320 is a
+  real setting, and an aperture stored as APEX comes back as 1.41, not 1.4.
+* **A health report answers "is something wrong, and how much", not "which
+  ones".** Counts keep it fast and keep it honest; the tool that lists
+  photographs is the one built for listing photographs. Distinguish *no* from
+  *not asked*: a check the schema cannot answer is unanswered, never zero. And
+  make the check that touches the filesystem opt-in -- it is the one that turns
+  a report on a cupboard of libraries into a wait. And separate *unreachable*
+  from *lost*: a library whose drive is not plugged in reported every one of
+  its 14,103 photographs as missing, which is true and useless, because the
+  answer is "attach the drive" and a five-figure count buries it.
+* **Let a saved setting leave the folder you keep it in.** A profile is
+  already a file; what is missing is a way out, because the folder it lives in
+  is somewhere different on every platform and nowhere anybody should be sent
+  digging. Put a marker in the exported file so a JSON file that is *not* one
+  is refused instead of read into an empty profile, never replace a
+  same-named one without asking, and strip what belongs to one library -- a
+  folder id means one thing here and something else there.
+* **Report progress per file, and inside a file only where it means
+  something.** Every twenty-fifth file is a leftover from when files were
+  small. Chunk a copy that is worth chunking -- a few megabytes -- and leave
+  the rest alone: a percentage on a file that is gone before it is read is
+  noise, and a rename has no middle to report.
+* **When a test stubs out a function, let the stub take what it does not
+  know.** Adding an argument to the real function broke three stubs and with
+  them the single most important test in the suite. `**rest` in a stub costs
+  nothing and keeps the test testing what it was written for.
+
 ## Functional requirements
 
 * Folder structures as an ordered list of levels; each level a template of
@@ -649,7 +719,7 @@ offenen Fragen.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # 868 Tests sollten grün sein
+python -m pip install -e '.[dev]' && pytest        # 912 Tests sollten grün sein
 ```
 
 Danach in dieser Reihenfolge lesen:

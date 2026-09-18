@@ -61,9 +61,12 @@ from ..catalog.model import CatalogInfo, RootFolder
 from ..config import (
     CONFLICT_MODES,
     MISSING_DATE_MODES,
+    PROFILE_SUFFIX,
     ConfigError,
     Settings,
     delete_profile,
+    export_profile,
+    import_profile,
     list_profiles,
     profile_exists,
 )
@@ -600,11 +603,20 @@ class MainWindow(QMainWindow):
         self.profile_save.clicked.connect(self.save_profile)
         self.profile_delete = QPushButton()
         self.profile_delete.clicked.connect(self.remove_profile)
+        # Handing a way of working on to somebody else, or taking one in:
+        # a profile is a file, but not one in a folder anybody should have to
+        # go looking for (O-19).
+        self.profile_export = QPushButton()
+        self.profile_export.clicked.connect(self.export_profile)
+        self.profile_import = QPushButton()
+        self.profile_import.clicked.connect(self.import_profile)
         row.addWidget(self.profile_combo, 1)
         row.addWidget(self.profile_new)
         row.addWidget(self.profile_load)
         row.addWidget(self.profile_save)
         row.addWidget(self.profile_delete)
+        row.addWidget(self.profile_export)
+        row.addWidget(self.profile_import)
         self.profile_group = box
         self._refresh_profiles()
         return box
@@ -612,7 +624,12 @@ class MainWindow(QMainWindow):
     def _profile_selection_changed(self) -> None:
         """Everything but New needs a profile to act on."""
         chosen = bool(self.current_profile())
-        for button in (self.profile_load, self.profile_save, self.profile_delete):
+        for button in (
+            self.profile_load,
+            self.profile_save,
+            self.profile_delete,
+            self.profile_export,
+        ):
             button.setEnabled(chosen)
 
     def current_profile(self) -> str:
@@ -682,6 +699,51 @@ class MainWindow(QMainWindow):
             return
         self._refresh_profiles()
         self.say(tr("profile_deleted", self.language).format(n=name))
+
+    def export_profile(self) -> None:
+        """Write the chosen profile to a file that can be handed over."""
+        name = self.current_profile()
+        if not name:
+            QMessageBox.information(self, APP_NAME, tr("profile_pick_first", self.language))
+            return
+        suggested = str(Path.home() / "{n}{s}".format(n=name, s=PROFILE_SUFFIX))
+        chosen, _unused = QFileDialog.getSaveFileName(
+            self, tr("profile_export", self.language), suggested, tr("profile_files", self.language)
+        )
+        if not chosen:
+            return
+        try:
+            written = export_profile(name, Path(chosen), overwrite=True)
+        except ConfigError as exc:
+            QMessageBox.warning(self, APP_NAME, str(exc))
+            return
+        self.say(tr("profile_exported", self.language).format(n=name, p=written))
+
+    def import_profile(self) -> None:
+        """Take in a profile from a file, asking before it replaces one."""
+        chosen, _unused = QFileDialog.getOpenFileName(
+            self,
+            tr("profile_import", self.language),
+            str(Path.home()),
+            tr("profile_files", self.language),
+        )
+        if not chosen:
+            return
+        try:
+            written = import_profile(Path(chosen))
+        except ConfigError as exc:
+            if "already saved" not in str(exc):
+                QMessageBox.warning(self, APP_NAME, str(exc))
+                return
+            if not self._confirm(tr("profile_replace_confirm", self.language)):
+                return
+            try:
+                written = import_profile(Path(chosen), overwrite=True)
+            except ConfigError as second:
+                QMessageBox.warning(self, APP_NAME, str(second))
+                return
+        self._refresh_profiles(written.stem)
+        self.say(tr("profile_imported", self.language).format(p=written))
 
     def _confirm(self, question: str) -> bool:
         answer = QMessageBox.question(
@@ -1201,6 +1263,8 @@ class MainWindow(QMainWindow):
         self.profile_load.setText(tr("profile_load", language))
         self.profile_save.setText(tr("profile_save", language))
         self.profile_delete.setText(tr("profile_delete", language))
+        self.profile_export.setText(tr("profile_export", language))
+        self.profile_import.setText(tr("profile_import", language))
         self.profile_combo.setToolTip(tr("profile_hint", language))
         for index, (key, hint, _page) in enumerate(self.tab_pages):
             # Qt reads a single & in a tab label as the accelerator marker and

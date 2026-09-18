@@ -217,7 +217,10 @@ def test_rollback_restores_everything_when_a_move_fails(simple_catalog, tmp_path
     real_move = executor_module._move_file
     calls = {"n": 0}
 
-    def flaky(source, target, cross_volume):
+    # **rest so the stub keeps up with the real signature: it gained `watch`
+    # in r34.0.0, and a stub that does not take it fails for a reason that has
+    # nothing to do with what is being tested.
+    def flaky(source, target, cross_volume, **rest):
         calls["n"] += 1
         if calls["n"] == 4:
             raise OSError("simulated disk failure")
@@ -416,7 +419,7 @@ def test_rollback_removes_a_created_target_tree(builder, tmp_path, monkeypatch):
     real_move = executor_module._move_file
     calls = {"n": 0}
 
-    def flaky(source, dest, cross_volume):
+    def flaky(source, dest, cross_volume, **rest):
         calls["n"] += 1
         if calls["n"] == 2:
             raise OSError("simulated failure")
@@ -471,7 +474,7 @@ def test_a_failure_in_the_second_root_rolls_back_the_first(builder, tmp_path, mo
     real_move = executor_module._move_file
     calls = {"n": 0}
 
-    def flaky(source, dest, cross_volume):
+    def flaky(source, dest, cross_volume, **rest):
         calls["n"] += 1
         if calls["n"] == 2:
             raise OSError("simulated failure in the second root")
@@ -715,3 +718,50 @@ def test_undo_puts_a_relocated_tree_back_where_it_was(builder, tmp_path):
 
 def _all_files(builder):
     return [p for p in builder.images_dir.rglob("*") if p.is_file() and not p.name.startswith(".")]
+
+
+# -- how a long copy reports on itself (O-11) --------------------------------
+
+
+def test_a_big_file_crossing_volumes_reports_while_it_copies(tmp_path):
+    """A 400 MB raw over USB is half a minute of a bar that does not move.
+
+    From the outside that is indistinguishable from a program that has hung,
+    which is why the copy says how far it has got rather than only that it is
+    done.
+    """
+    from lrcompanion.executor import WORTH_WATCHING, _copy_watched
+
+    source = tmp_path / "big.cr3"
+    source.write_bytes(b"x" * (WORTH_WATCHING + 1))
+    seen = []
+    _copy_watched(source, tmp_path / "copy.cr3", lambda done, size: seen.append((done, size)))
+    assert len(seen) > 1, "one report is what it did before"
+    assert seen[-1][0] == seen[-1][1] == source.stat().st_size
+    assert (tmp_path / "copy.cr3").read_bytes() == source.read_bytes()
+
+
+def test_a_small_file_is_copied_in_one_go(tmp_path):
+    """Below the threshold it is over before anybody could read a number."""
+    from lrcompanion.executor import _copy_watched
+
+    source = tmp_path / "small.cr3"
+    source.write_bytes(b"x" * 1024)
+    seen = []
+    _copy_watched(source, tmp_path / "copy.cr3", lambda done, size: seen.append(done))
+    assert seen == []
+    assert (tmp_path / "copy.cr3").read_bytes() == source.read_bytes()
+
+
+def test_the_copy_keeps_the_timestamps(tmp_path):
+    """`copy2` did that, and losing it would be a silent change of behaviour."""
+    import os
+
+    from lrcompanion.executor import WORTH_WATCHING, _copy_watched
+
+    source = tmp_path / "big.cr3"
+    source.write_bytes(b"x" * (WORTH_WATCHING + 1))
+    os.utime(source, (1_000_000, 1_000_000))
+    target = tmp_path / "copy.cr3"
+    _copy_watched(source, target, lambda done, size: None)
+    assert int(target.stat().st_mtime) == 1_000_000

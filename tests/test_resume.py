@@ -57,11 +57,13 @@ def kill_after(count, monkeypatch):
     real = executor._move_file
     state = {"n": 0}
 
-    def dying(source, target, cross_volume=False):
+    def dying(source, target, cross_volume=False, **rest):
+        # ``**rest`` so this stub keeps standing in for the real thing when
+        # the real thing gains an argument -- it has already gained one.
         if state["n"] >= count:
             raise KeyboardInterrupt("process died")
         state["n"] += 1
-        return real(source, target, cross_volume)
+        return real(source, target, cross_volume, **rest)
 
     monkeypatch.setattr(executor, "_move_file", dying)
 

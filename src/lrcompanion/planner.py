@@ -538,6 +538,10 @@ def _structure_segments(
         original_folder=_last_segment(photo.folder_path_from_root),
         original_folder_label=folder_label(_last_segment(photo.folder_path_from_root)),
         language=settings.language,
+        rating=photo.rating,
+        colour_label=photo.colour_label,
+        iso=photo.iso,
+        focal_length=photo.focal_length,
     )
     return (
         render_structure(settings.effective_structure, context, ascii_only=settings.ascii_only),
@@ -694,6 +698,10 @@ def _render_at(photo: Photo, settings: Settings, when: datetime) -> Tuple[str, .
         file_format=photo.file_format,
         extension=photo.extension,
         original_folder=original,
+        rating=photo.rating,
+        colour_label=photo.colour_label,
+        iso=photo.iso,
+        focal_length=photo.focal_length,
         original_folder_label=folder_label(original),
         language=settings.language,
     )

@@ -1016,6 +1016,55 @@ def test_saving_without_a_profile_chosen_says_so_instead_of_writing_one(qt_app):
     window.close()
 
 
+def test_a_profile_can_be_handed_over_and_taken_back_in(qt_app, tmp_path, monkeypatch):
+    """O-19 through the window: the file goes where the operator says."""
+    from lrcompanion.config import profiles_dir
+    from lrcompanion.gui import app as gui_app
+
+    Settings(structure=("{camera_slug}",), conflict="skip").save_profile("Weitergabe")
+    window = MainWindow()
+    window._refresh_profiles("Weitergabe")
+    assert window.profile_export.isEnabled()
+
+    handed_over = tmp_path / "weitergabe.lrfc-profile.json"
+    monkeypatch.setattr(
+        gui_app.QFileDialog,
+        "getSaveFileName",
+        staticmethod(lambda *a, **k: (str(handed_over), "")),
+    )
+    window.export_profile()
+    assert handed_over.is_file()
+
+    # Arriving somewhere that has never seen it.
+    (profiles_dir() / "Weitergabe.json").unlink()
+    window._refresh_profiles()
+    monkeypatch.setattr(
+        gui_app.QFileDialog,
+        "getOpenFileName",
+        staticmethod(lambda *a, **k: (str(handed_over), "")),
+    )
+    window.import_profile()
+    assert "Weitergabe" in list_profiles()
+    assert Settings.load_profile("Weitergabe").conflict == "skip"
+    window.close()
+
+
+def test_exporting_needs_a_profile_chosen(qt_app):
+    from lrcompanion.gui import app as gui_app
+
+    window = MainWindow()
+    window._refresh_profiles()
+    seen = []
+    original = gui_app.QMessageBox.information
+    gui_app.QMessageBox.information = staticmethod(lambda *a, **k: seen.append(a[-1]))
+    try:
+        window.export_profile()
+    finally:
+        gui_app.QMessageBox.information = original
+    assert seen == [tr("profile_pick_first", window.language)]
+    window.close()
+
+
 def test_a_profile_can_be_taken_away_again(qt_app):
     from lrcompanion.gui import app as gui_app
 

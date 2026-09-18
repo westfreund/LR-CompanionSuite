@@ -1,6 +1,6 @@
 # Folder structures and tokens
 
-**Revision r33.0.1 · Build date 2026-09-18**
+**Revision r34.0.0 · Build date 2026-09-18**
 
 A **structure** is an ordered list of **levels**. Each level becomes one
 directory, and each level is a **template** made of literal text and
@@ -86,6 +86,10 @@ Values come from the photo's capture time (see
 | `{ext_lower}` | `cr2` | File extension, lower case |
 | `{orig_folder}` | `raw2019` | Name of the folder the file is in today |
 | `{folder_label}` | `Makro Blume im Garten` | Text after the date in that folder's name, empty if none |
+| `{rating}` | `3` | Star rating, 0 to 5. No stars is `0`, because that is what it means |
+| `{label}` | `Red` | Colour label, spelled as Lightroom spells it; `no-label` where there is none |
+| `{iso}` | `800-1599` | ISO band, in the doubling steps a photographer thinks in; `unknown` where the catalog does not say |
+| `{focal}` | `24-34` | Focal length band in mm; `unknown` where the catalog does not say |
 
 `lrfc tokens` prints the same reference. `--lang de` gives German descriptions.
 
@@ -237,6 +241,21 @@ rather not use the switch:
 ## Levels that render empty
 
 A level whose tokens all render to nothing is **dropped**, not turned into a
+### Grouping by what you decided about a photograph
+
+`{rating}`, `{label}`, `{iso}` and `{focal}` sort by the photograph itself
+rather than by when it was taken: `{rating}/{yyyy}-{mm}` puts every five-star
+frame of a month together, `{iso}` separates the clean frames from the ones
+worth denoising.
+
+The two bands are the same ranges LR-MetaSearch offers to search by, from one
+table both tools read — a library sorted into `800-1599` and then searched for
+that band finds exactly that folder.
+
+Where the catalog says nothing, the folder says so: `no-label` and `unknown`
+rather than an empty name. A rating is the exception: no stars is `0`, because
+that is what no stars means.
+
 folder called `unnamed`. This is what makes `{folder_label}` usable as a level
 of its own:
 

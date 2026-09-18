@@ -168,6 +168,159 @@ def test_the_command_line_reports(library, capsys):
     assert "stars 0 to 5" in printed
 
 
+# -- O-18: the health checks -------------------------------------------------
+
+
+def test_a_healthy_library_reports_nothing_wrong(library):
+    report = check.look_at(library.catalog_path, health=True)
+    assert report.health is not None
+    assert report.health.sound
+    assert report.health.missing_files == 0
+    # Every check that could be answered was: a schema without a table would
+    # be fewer, and fewer is not the same as clean.
+    assert report.health.checked == 5
+
+
+def test_health_is_not_asked_for_unless_it_is_asked_for(library):
+    """One of the checks goes to the disk, so it is never done by default."""
+    assert check.look_at(library.catalog_path).health is None
+
+
+def test_photographs_whose_folder_is_gone_are_counted(library):
+    """The slow check, and the one people actually have: a folder that moved."""
+    import shutil
+
+    library.add_photo("B0001.CR2", folder="raw2019/")
+    library.add_photo("B0002.CR2", folder="raw2019/")
+    shutil.rmtree(Path(library.images_dir) / "raw2019")
+    report = check.look_at(library.catalog_path, health=True)
+    assert report.health.missing_files == 2
+    assert report.health.offline_roots == 0
+    assert not report.health.sound
+    assert "unsound" in report.notes
+
+
+def test_a_drive_in_a_cupboard_is_not_fourteen_thousand_missing_files(library):
+    """Andreas's own libraries, where this was found.
+
+    Three of his nine reported every photograph as missing, because the
+    catalogs name ``/Volumes/LR_Andy/`` while ``/Volumes/Extreme Pro/`` is what
+    is plugged in. True, and useless: the answer is "attach the drive", and
+    burying it under a five-figure count of lost files hides it.
+    """
+    library._conn.execute("UPDATE AgLibraryRootFolder SET absolutePath = '/Volumes/gone/'")
+    library._conn.commit()
+    report = check.look_at(library.catalog_path, health=True)
+    assert report.health.offline_roots == 1
+    assert report.health.missing_files == 0
+    assert not report.health.sound
+
+
+def test_a_capture_time_in_the_future_and_one_missing_are_both_noticed(library):
+    library.add_photo("A0004.CR2", capture_time="2999-01-01T12:00:00")
+    library.add_photo("A0005.CR2", capture_time=None)
+    report = check.look_at(library.catalog_path, health=True)
+    assert report.health.future_dates == 1
+    assert report.health.without_date == 1
+    # A missing capture time is untidy, not broken.
+    assert not report.health.sound  # the future date is what makes it unsound
+
+
+def test_the_index_route_can_ask_for_health_too(library, tmp_path):
+    """From LR-MetaSearch the counts come from the index; health cannot."""
+    with Index.open(tmp_path / "i.db") as index:
+        scan([Path(library.catalog_path)], index)
+        plain = check.from_index(index)
+        checked = check.from_index(index, health=True)
+    assert plain[0].health is None
+    assert checked[0].health is not None
+    assert checked[0].health.sound
+
+
+def test_health_of_a_library_that_cannot_be_read_is_nothing_not_zero(tmp_path):
+    assert check.health_of(tmp_path / "gone.lrcat") is None
+    stranger = tmp_path / "not-a-catalog.lrcat"
+    stranger.write_bytes(b"this is not a database")
+    assert check.health_of(stranger) is None
+
+
+def test_the_command_line_can_ask_for_health(library, capsys):
+    from lrcompanion.checkversion.main import main
+
+    assert main(["report", str(Path(library.catalog_path).parent), "--health"]) == 0
+    assert "nothing to report" in capsys.readouterr().out
+
+
+def test_the_command_line_says_what_is_wrong(library, capsys):
+    import shutil
+
+    from lrcompanion.checkversion.main import main
+
+    library.add_photo("B0001.CR2", folder="raw2019/")
+    shutil.rmtree(Path(library.images_dir) / "raw2019")
+    assert main(["report", str(Path(library.catalog_path).parent), "--health"]) == 0
+    printed = capsys.readouterr().out
+    assert "1 files not where the catalog says" in printed
+    assert "something to look at" in printed
+
+
+def test_every_health_check_has_words_in_every_surface():
+    """The lesson this project has learnt three times: derive, do not remember.
+
+    A check added to ``Health`` and forgotten in one of the three interfaces
+    shows up as a KeyError in front of somebody, months later.
+    """
+    from lrcompanion.checkversion.cli import HEALTH_TEXT
+    from lrcompanion.checkversion.gui.i18n import TEXT as CV_TEXT
+    from lrcompanion.metasearch.gui.i18n import TEXT as MS_TEXT
+
+    assert set(check.HEALTH_CHECKS) <= set(check.Health._fields)
+    for name in check.HEALTH_CHECKS:
+        assert name in HEALTH_TEXT, name
+        assert "health_{n}".format(n=name) in CV_TEXT, name
+        assert "cv_health_{n}".format(n=name) in MS_TEXT, name
+
+
+def test_every_note_has_words_in_every_surface():
+    from lrcompanion.checkversion.cli import NOTE_TEXT
+    from lrcompanion.checkversion.gui.i18n import TEXT as CV_TEXT
+    from lrcompanion.metasearch.gui.i18n import TEXT as MS_TEXT
+
+    for note in check.NOTES:
+        assert note in NOTE_TEXT, note
+        assert "note_{n}".format(n=note) in CV_TEXT, note
+        assert "note_{n}".format(n=note) in MS_TEXT, note
+
+
+def test_the_window_asks_for_health_only_when_the_box_is_ticked(library, tmp_path):
+    """O-18 in the window, and the reason it is a box rather than always on."""
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    pytest.importorskip("PySide6.QtWidgets")
+    from PySide6.QtWidgets import QApplication
+
+    from lrcompanion.checkversion.gui.app import CheckVersionWindow
+
+    application = QApplication.instance() or QApplication([])
+    assert application is not None
+    window = CheckVersionWindow()
+    window.source_combo.setCurrentIndex(1)
+    window.folder_edit.setText(str(Path(library.catalog_path).parent))
+
+    window.do_look()
+    assert window.reports and window.reports[0].health is None
+    window.table.selectRow(0)
+    assert "Not checked" in window.statistics_label.text()
+
+    window.health_check.setChecked(True)
+    window.do_look()
+    assert window.reports[0].health is not None
+    window.table.selectRow(0)
+    assert "Nothing to report" in window.statistics_label.text()
+    window.close()
+
+
 def test_a_catalog_read_only_is_never_written_to(library):
     """The whole promise, in one check."""
     before = Path(library.catalog_path).read_bytes()

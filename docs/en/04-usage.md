@@ -1,6 +1,6 @@
 # Usage
 
-**Revision r33.0.1 · Build date 2026-09-18**
+**Revision r34.0.0 · Build date 2026-09-18**
 
 > **Close Lightroom Classic before running `apply`.** The tool refuses to start
 > if it finds Lightroom's lock file, but a catalog that Lightroom opens *while*
@@ -171,6 +171,34 @@ accumulated one revision at a time.
 Help surfaces. `presets` lists the ready made structures with an example path,
 `tokens` every placeholder, `profiles` your saved settings. All accept
 `--lang de`.
+
+### Handing a profile to somebody else
+
+A profile has always been one small JSON file. What was missing was a way to
+get one out of — or into — the folder the tool keeps them in, which is a
+different place on every platform and not somewhere anybody should have to go
+digging:
+
+```bash
+lrfc profiles --export cameras --to ~/Desktop        # a folder: named after the profile
+lrfc profiles --export cameras --to season.json      # or a file of your choosing
+lrfc profiles --import ~/Downloads/cameras.lrfc-profile.json
+lrfc profiles --import shared.json --as borrowed     # save it under another name
+```
+
+An import never replaces a profile of the same name without being told:
+`--as NAME` keeps both, `--force` replaces. `--force` also lets an export
+overwrite a file that is already there.
+
+What travels is the **way of working**, never the library: the catalog, the
+target folder and the per-folder decisions stay behind, for the same reason a
+profile never carried them in the first place — a folder id means one thing in
+your catalog and something else in the one it arrives at. The file carries the
+revision that wrote it, and anything the receiving revision does not know is
+skipped with a warning rather than refused.
+
+The window has the same two buttons beside the profile list, **Export…** and
+**Import…**, and LR-MetaSearch's Settings tab has them beside its own.
 
 ---
 

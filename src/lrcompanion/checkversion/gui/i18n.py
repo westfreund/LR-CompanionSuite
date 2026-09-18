@@ -112,6 +112,49 @@ TEXT = {
     ),
     "note_flags_unknown": ("flags not read yet", "Flags noch nicht gelesen"),
     "note_masks": ("masking data", "Maskendaten"),
+    "note_unsound": ("something to look at", "etwas zu prüfen"),
+    # -- the O-18 health checks
+    "health": ("Health checks", "Zustandsprüfung"),
+    "health_hint": (
+        "Missing files, duplicate names, orphan photos and odd capture times. "
+        "Slower: it asks the disk as well as the catalog.",
+        "Fehlende Dateien, doppelte Namen, Fotos ohne Ordner und merkwürdige "
+        "Aufnahmezeiten. Langsamer: es wird auch die Festplatte gefragt.",
+    ),
+    "health_title": ("Health", "Zustand"),
+    "health_sound": ("Nothing to report.", "Nichts zu melden."),
+    "health_off": (
+        "Not checked — tick “Health checks” and look again.",
+        "Nicht geprüft — „Zustandsprüfung“ ankreuzen und erneut suchen.",
+    ),
+    "health_offline_roots": (
+        "{n} root folder(s) are not there at all — a drive in a cupboard, or renamed",
+        "{n} Stammordner sind gar nicht da — ein Laufwerk im Schrank oder umbenannt",
+    ),
+    "health_missing_files": (
+        "{n} files are not where the catalog says (LR-LinkRepair mends that)",
+        "{n} Dateien liegen nicht am verzeichneten Ort (LR-LinkRepair repariert das)",
+    ),
+    "health_orphan_photographs": (
+        "{n} photos whose folder is gone from the catalog",
+        "{n} Fotos, deren Ordner im Katalog fehlt",
+    ),
+    "health_duplicate_names": (
+        "{n} duplicate file names inside one folder",
+        "{n} doppelte Dateinamen innerhalb eines Ordners",
+    ),
+    "health_future_dates": (
+        "{n} capture times in the future (a camera clock nobody set)",
+        "{n} Aufnahmezeiten in der Zukunft (eine nie gestellte Kamerauhr)",
+    ),
+    "health_without_date": (
+        "{n} photos with no capture time at all",
+        "{n} Fotos ganz ohne Aufnahmezeit",
+    ),
+    "health_empty_folders": (
+        "{n} folders holding no photos (untidy, not broken)",
+        "{n} Ordner ohne Fotos (unaufgeräumt, nicht kaputt)",
+    ),
     "menu_actions": ("Actions", "Aktionen"),
     "language": ("Deutsch / English", "Deutsch / English"),
     "about": ("About", "Über"),

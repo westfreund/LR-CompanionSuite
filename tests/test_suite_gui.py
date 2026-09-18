@@ -693,6 +693,71 @@ def test_the_check_tab_can_read_the_index_again(qt_app, index_with_a_library):
     window.close()
 
 
+def test_the_check_tab_reports_health_only_when_it_is_asked_to(qt_app, index_with_a_library):
+    """O-18 in LR-MetaSearch: one of the checks goes to the disk."""
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.do_checkversion()
+    assert window.cv_health.text() == ""
+
+    window.cv_health_check.setChecked(True)
+    window.do_checkversion()
+    assert "nothing to report" in window.cv_health.text()
+    window.close()
+
+
+def test_the_check_tab_adds_the_findings_up_across_libraries(qt_app, index_with_a_library, builder):
+    """One line per kind, not per library: which library is in the table."""
+    from lrcompanion.checkversion.inspect import Counts, Health, Report
+
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    ill = Health(missing_files=7, duplicate_names=1, checked=5)
+    reports = [
+        Report(builder.catalog_path, "A", "18.0.0", Counts(), health=ill),
+        Report(builder.catalog_path, "B", "18.0.0", Counts(), health=ill),
+    ]
+    said = window._say_health(reports)
+    assert "14 files not where the catalog says" in said
+    assert "2 duplicate names in one folder" in said
+    window.close()
+
+
+def test_the_search_window_can_hand_a_profile_over_and_take_one_back(
+    qt_app, index_with_a_library, tmp_path, monkeypatch
+):
+    """O-19, through the window: the same two buttons as the folder tool."""
+    from lrcompanion.metasearch.gui import app as gui_app
+    from lrcompanion.metasearch.gui.profiles import list_profiles, profiles_dir
+
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.keywords_edit.setText("Urlaub")
+    monkeypatch.setattr(
+        gui_app.QInputDialog, "getText", staticmethod(lambda *a, **k: ("Reise", True))
+    )
+    window.save_profile()
+    assert "Reise" in list_profiles()
+
+    handed_over = tmp_path / "reise.lrms-profile.json"
+    monkeypatch.setattr(
+        gui_app.QFileDialog, "getSaveFileName", staticmethod(lambda *a, **k: (str(handed_over), ""))
+    )
+    window.export_profile()
+    assert handed_over.is_file()
+
+    # Arriving somewhere the profile is not yet known.
+    for stale in profiles_dir().glob("*.json"):
+        stale.unlink()
+    window._refresh_profiles()
+    monkeypatch.setattr(
+        gui_app.QFileDialog, "getOpenFileName", staticmethod(lambda *a, **k: (str(handed_over), ""))
+    )
+    window.import_profile()
+    assert list_profiles() == ["Reise"]
+    window.profile_combo.setCurrentText("Reise")
+    window.load_profile()
+    assert window.keywords_edit.text() == "Urlaub"
+    window.close()
+
+
 def test_a_finding_without_words_is_left_out_rather_than_shown_raw(qt_app):
     """The list of findings the tab has words for used to be kept by hand.
 

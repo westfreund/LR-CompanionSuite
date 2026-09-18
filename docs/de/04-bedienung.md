@@ -1,6 +1,6 @@
 # Bedienung
 
-**Revision r33.0.1 · Build-Datum 2026-09-18**
+**Revision r34.0.0 · Build-Datum 2026-09-18**
 
 > **Lightroom Classic vor `apply` schließen.** Das Werkzeug verweigert den
 > Start, wenn es Lightrooms Sperrdatei findet — ein Katalog, den Lightroom
@@ -167,6 +167,35 @@ für Revision.
 Hilfsausgaben. `presets` listet die fertigen Strukturen mit Beispielpfad,
 `tokens` alle Platzhalter, `profiles` die gespeicherten Einstellungen. Alle
 verstehen `--lang de`.
+
+### Ein Profil weitergeben
+
+Ein Profil war immer schon eine kleine JSON-Datei. Was fehlte, war ein Weg,
+eine davon aus dem Ordner heraus- oder hineinzubekommen, in dem das Werkzeug
+sie ablegt — auf jeder Plattform woanders und nirgends, wo jemand suchen
+sollte:
+
+```bash
+lrfc profiles --export cameras --to ~/Desktop        # Ordner: benannt nach dem Profil
+lrfc profiles --export cameras --to season.json      # oder eine Datei nach Wahl
+lrfc profiles --import ~/Downloads/cameras.lrfc-profile.json
+lrfc profiles --import shared.json --as geliehen     # unter anderem Namen ablegen
+```
+
+Ein Import ersetzt ein gleichnamiges Profil nie ungefragt: `--as NAME` behält
+beide, `--force` ersetzt. `--force` erlaubt auch dem Export, eine schon
+vorhandene Datei zu überschreiben.
+
+Mit auf die Reise geht die **Arbeitsweise**, nie die Bibliothek: Katalog,
+Zielordner und die Entscheidungen je Ordner bleiben zurück — aus demselben
+Grund, aus dem ein Profil sie nie enthielt: Eine Ordner-ID bedeutet im eigenen
+Katalog etwas anderes als in dem, in dem sie ankommt. Die Datei nennt die
+Revision, die sie geschrieben hat; was die empfangende Revision nicht kennt,
+wird mit einer Warnung übergangen statt abgewiesen.
+
+Im Fenster stehen dieselben zwei Schaltflächen neben der Profilliste,
+**Exportieren…** und **Importieren…**, und im Reiter „Einstellungen“ von
+LR-MetaSearch ebenso neben dessen eigener.
 
 ---
 

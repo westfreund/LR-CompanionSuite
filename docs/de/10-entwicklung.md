@@ -1,6 +1,6 @@
 # Entwicklung und Fortsetzung
 
-**Revision r33.0.1 · Build-Datum 2026-09-18**
+**Revision r34.0.0 · Build-Datum 2026-09-18**
 
 Dieses Dokument existiert, damit die Arbeit später fortgesetzt werden kann —
 von Ihnen, von jemand anderem oder von einem KI-Assistenten — ohne den Kontext
@@ -15,7 +15,7 @@ exFAT).
 | Bereich | Stand |
 | --- | --- |
 | Katalog lesen/schreiben | vollständig, getestet |
-| Template-Engine | vollständig, 25 Platzhalter, 12 Vorlagen |
+| Template-Engine | vollständig, 30 Platzhalter, 14 Vorlagen |
 | Planer | vollständig: Anker, Konflikte, Sidecars, Volume-Wechsel, idempotent |
 | Sicherheit | vollständig: 8 Prüfungen, Backup, Journal, Rollback, Undo, Verifikation |
 | CLI | vollständig: 9 Befehle |
@@ -23,7 +23,7 @@ exFAT).
 | Index | vollständig: Einlesen, Suche mit Wertelisten, Dubletten, Export — Kommandozeile, Fenster und Terminal |
 | Verknüpfungsreparatur | vollständig: Plan, Anwenden (geprüfte Sicherung, Journal, Undo), eigenes Fenster, eigener Befehl `lrlink` (O-34) |
 | GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
-| Tests | 868 Tests, 84 % Abdeckung |
+| Tests | 912 Tests, 84 % Abdeckung |
 | CI | GitLab, Python 3.9–3.13 |
 | Dokumentation | vollständig, EN und DE |
 | Installationsskripte | macOS, Linux, Windows |

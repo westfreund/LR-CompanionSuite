@@ -31,6 +31,10 @@ SELECT
     e.dateYear              AS exif_year,
     e.dateMonth             AS exif_month,
     e.dateDay               AS exif_day,
+    {rating}                AS rating,
+    {colour}                AS colour_label,
+    {iso}                   AS iso,
+    {focal}                 AS focal_length,
     (SELECT COUNT(*) FROM Adobe_images vc WHERE vc.masterImage = i.id_local)
                             AS virtual_copy_count
 FROM AgLibraryFile f
@@ -58,12 +62,27 @@ class CatalogReader:
     def _has(self, table: str) -> bool:
         return table in self._tables
 
+    def _columns(self, table: str) -> set:
+        """The column names of *table*, or nothing where it is absent."""
+        if not self._has(table):
+            return set()
+        return {row[1] for row in self.conn.query('pragma table_info("{t}")'.format(t=table))}
+
     def _photo_sql(self) -> str:
         """Build the photo query, degrading gracefully on older schemas."""
+        # Columns rather than tables this time: they sit on tables already
+        # joined, and a catalog old enough to lack one of them should lose that
+        # one token rather than the whole read.
+        images = self._columns("Adobe_images")
+        exif = self._columns("AgHarvestedExifMetadata")
         has_cam = self._has("AgInternedExifCameraModel")
         has_sn = self._has("AgInternedExifCameraSN")
         has_lens = self._has("AgInternedExifLens")
         return _PHOTO_SELECT.format(
+            rating="i.rating" if "rating" in images else "NULL",
+            colour="i.colorLabels" if "colorLabels" in images else "NULL",
+            iso="e.isoSpeedRating" if "isoSpeedRating" in exif else "NULL",
+            focal="e.focalLength" if "focalLength" in exif else "NULL",
             camera="cm.value" if has_cam else "NULL",
             camera_sn="sn.value" if has_sn else "NULL",
             lens="ln.value" if has_lens else "NULL",
@@ -195,6 +214,10 @@ class CatalogReader:
                     exif_year=row["exif_year"],
                     exif_month=row["exif_month"],
                     exif_day=row["exif_day"],
+                    rating=row["rating"],
+                    colour_label=row["colour_label"],
+                    iso=row["iso"],
+                    focal_length=row["focal_length"],
                     virtual_copy_count=row["virtual_copy_count"] or 0,
                 )
 

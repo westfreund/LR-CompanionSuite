@@ -266,6 +266,81 @@ def test_profiles_are_listed_and_can_be_deleted(tmp_path):
     assert list_profiles(directory=tmp_path) == ["Two"]
 
 
+def test_a_search_profile_survives_the_trip_to_a_file_and_back(tmp_path):
+    """O-19: what gets handed over has to be the whole profile, not its name."""
+    from lrcompanion.metasearch.gui.profiles import (
+        SearchProfile,
+        export_profile,
+        import_profile,
+        list_profiles,
+        load_profile,
+        save_profile,
+    )
+
+    store = tmp_path / "store"
+    save_profile(
+        SearchProfile(
+            name="Weddings",
+            scan_roots=["/Volumes/Photos"],
+            filter=query.Filter(cameras=("X100VI",), min_rating=3, picks=("picked",)),
+            export_target="/tmp/out",
+            export_suffix="-Auswahl",
+            export_merge=True,
+            export_merged_name="Season.lrcat",
+        ),
+        directory=store,
+    )
+
+    outbox = tmp_path / "out"
+    outbox.mkdir()
+    handed_over = export_profile("Weddings", outbox, directory=store)
+    assert handed_over.name == "Weddings.lrms-profile.json"
+
+    elsewhere = tmp_path / "other"
+    import_profile(handed_over, directory=elsewhere)
+    assert list_profiles(directory=elsewhere) == ["Weddings"]
+    there = load_profile("Weddings", directory=elsewhere)
+    assert there.scan_roots == ["/Volumes/Photos"]
+    assert there.filter.cameras == ("X100VI",)
+    assert there.filter.min_rating == 3
+    assert there.filter.picks == ("picked",)
+    assert there.export_merge is True
+    assert there.export_merged_name == "Season.lrcat"
+
+
+def test_an_imported_search_profile_never_replaces_one_silently(tmp_path):
+    from lrcompanion.metasearch.gui.profiles import (
+        ProfileError,
+        SearchProfile,
+        export_profile,
+        import_profile,
+        list_profiles,
+        save_profile,
+    )
+
+    store = tmp_path / "store"
+    save_profile(SearchProfile(name="Weddings"), directory=store)
+    handed_over = export_profile("Weddings", tmp_path / "w.json", directory=store)
+
+    with pytest.raises(ProfileError, match="already saved"):
+        import_profile(handed_over, directory=store)
+
+    import_profile(handed_over, "Weddings 2", directory=store)
+    assert list_profiles(directory=store) == ["Weddings", "Weddings 2"]
+
+    with pytest.raises(ProfileError, match="already there"):
+        export_profile("Weddings", tmp_path / "w.json", directory=store)
+
+
+def test_a_json_file_that_is_not_a_search_profile_is_refused(tmp_path):
+    from lrcompanion.metasearch.gui.profiles import ProfileError, read_profile_file
+
+    stranger = tmp_path / "settings.json"
+    stranger.write_text('{"name": "something else"}', encoding="utf-8")
+    with pytest.raises(ProfileError, match="not an exported profile"):
+        read_profile_file(stranger)
+
+
 def test_loading_an_unknown_profile_is_refused(tmp_path):
     from lrcompanion.metasearch.gui.profiles import ProfileError, load_profile
 

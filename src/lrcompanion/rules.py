@@ -20,6 +20,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from .bands import FOCAL_BANDS, ISO_BANDS, band_for
+from .bands import folder_label as band_folder
 from .logging_setup import get_logger
 
 log = get_logger("rules")
@@ -160,6 +162,19 @@ TOKEN_SPECS: Tuple[TokenSpec, ...] = (
         "Text hinter dem Datum im heutigen Ordnernamen, leer wenn keiner da ist",
         "file",
     ),
+    # What the photographer decided about the photograph, for grouping by it
+    # (O-16). Every one of these is already in the catalog: nothing is
+    # computed, guessed or looked up anywhere else.
+    TokenSpec("rating", "3", "Star rating, 0 to 5", "Bewertung, 0 bis 5 Sterne", "photo"),
+    TokenSpec(
+        "label",
+        "Red",
+        "Colour label, as Lightroom spells it",
+        "Farbmarkierung, wie Lightroom sie schreibt",
+        "photo",
+    ),
+    TokenSpec("iso", "800-1599", "ISO band", "ISO-Bereich", "photo"),
+    TokenSpec("focal", "24-34", "Focal length band, in mm", "Brennweitenbereich in mm", "photo"),
 )
 
 TOKEN_NAMES = tuple(spec.name for spec in TOKEN_SPECS)
@@ -339,6 +354,14 @@ class TokenContext:
     language: str = "en"
     unknown_camera: str = "Unknown Camera"
     unknown_lens: str = "Unknown Lens"
+    #: What the photographer decided about it (O-16). None means the catalog
+    #: does not say, which is not the same as zero stars or no colour.
+    rating: Optional[int] = None
+    colour_label: Optional[str] = None
+    iso: Optional[int] = None
+    focal_length: Optional[float] = None
+    unknown_label: str = "no-label"
+    unknown_band: str = "unknown"
 
     def values(self) -> Dict[str, str]:
         """Materialise every token as a string."""
@@ -356,6 +379,14 @@ class TokenContext:
             "ext_lower": (self.extension or "").lower() or "noext",
             "orig_folder": self.original_folder or "",
             "folder_label": self.original_folder_label or "",
+            # A rating is 0 where Lightroom says nothing, because no stars is
+            # what no stars means. A colour label is not: an unlabelled
+            # photograph is not labelled "", and a folder called "" is no
+            # folder at all.
+            "rating": str(int(self.rating or 0)),
+            "label": (self.colour_label or "").strip() or self.unknown_label,
+            "iso": band_folder(band_for(self.iso, ISO_BANDS), self.unknown_band),
+            "focal": band_folder(band_for(self.focal_length, FOCAL_BANDS), self.unknown_band),
         }
         when = self.when
         if when is None:

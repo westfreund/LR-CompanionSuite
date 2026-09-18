@@ -328,7 +328,24 @@ def _run(
                     target=move.target_path,
                     renamed=move.renamed,
                 )
-                _move_file(move.source_path, move.target_path, move.cross_volume)
+                # A big file crossing volumes reports while it goes, so the
+                # bar moves during the copy rather than once it is over.
+                _move_file(
+                    move.source_path,
+                    move.target_path,
+                    move.cross_volume,
+                    watch=(
+                        (
+                            lambda done, size, m=move, i=index: progress(
+                                i - 1,
+                                total,
+                                "{t}  ({p:.0f} %)".format(t=m.target_path, p=100.0 * done / size),
+                            )
+                        )
+                        if progress is not None
+                        else None
+                    ),
+                )
                 moved.append(move)
                 result.files_moved += 1
                 result.bytes_moved += move.size_bytes
@@ -342,7 +359,10 @@ def _run(
                     result.sidecars_moved += 1
 
                 journal.write("move-done", file_id=move.file_id)
-                if progress is not None and (index % 25 == 0 or index == total):
+                if progress is not None:
+                    # Every file, not every twenty-fifth (O-11). Twenty-five
+                    # renames pass in a blink; twenty-five cross-volume copies
+                    # are minutes of a bar that does not move.
                     progress(index, total, move.target_path)
 
             step("Moved %d file(s) and %d sidecar(s)", result.files_moved, result.sidecars_moved)
@@ -485,7 +505,44 @@ def _ensure_directory(path: Path, journal: Journal, created: List[Path]) -> None
         log.debug("Created directory %s", directory)
 
 
-def _move_file(source: str, target: str, cross_volume: bool) -> None:
+#: How much of a file is copied between two reports of how it is going. Large
+#: enough that the reporting costs nothing, small enough that a 400 MB raw on
+#: a slow drive moves the bar several times rather than once at the end.
+COPY_CHUNK = 4 * 1024 * 1024
+
+#: Below this a file copies faster than anybody can read a number, so it is
+#: copied in one go and reported once.
+WORTH_WATCHING = 8 * 1024 * 1024
+
+
+def _copy_watched(source: Path, target: Path, watch: Optional[Callable]) -> None:
+    """Copy one file, saying how far it has got while it goes.
+
+    ``shutil.copy2`` is one call that returns when it is done, which for a
+    400 MB raw over USB is half a minute of a progress bar not moving --
+    indistinguishable, from the outside, from a program that has hung. This
+    copies in pieces and says so, then puts the timestamps back the way
+    ``copy2`` would have.
+    """
+    size = source.stat().st_size
+    if watch is None or size < WORTH_WATCHING:
+        shutil.copy2(str(source), str(target))
+        return
+    done = 0
+    with open(source, "rb") as reading, open(target, "wb") as writing:
+        while True:
+            piece = reading.read(COPY_CHUNK)
+            if not piece:
+                break
+            writing.write(piece)
+            done += len(piece)
+            watch(done, size)
+    shutil.copystat(str(source), str(target))
+
+
+def _move_file(
+    source: str, target: str, cross_volume: bool, watch: Optional[Callable] = None
+) -> None:
     """Move one file, using a verified copy when volumes differ."""
     source_path = Path(source)
     target_path = Path(target)
@@ -495,7 +552,7 @@ def _move_file(source: str, target: str, cross_volume: bool) -> None:
     if not cross_volume:
         os.replace(str(source_path), str(target_path))
         return
-    shutil.copy2(str(source_path), str(target_path))
+    _copy_watched(source_path, target_path, watch)
     if _digest(source_path) != _digest(target_path):
         target_path.unlink(missing_ok=True)
         raise ExecutionError(

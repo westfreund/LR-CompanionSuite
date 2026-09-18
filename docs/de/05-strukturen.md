@@ -1,6 +1,6 @@
 # Ordnerstrukturen und Platzhalter
 
-**Revision r33.0.1 · Build-Datum 2026-09-18**
+**Revision r34.0.0 · Build-Datum 2026-09-18**
 
 Eine **Struktur** ist eine geordnete Liste von **Ebenen**. Jede Ebene wird zu
 einem Verzeichnis, und jede Ebene ist ein **Template** aus festem Text und
@@ -88,6 +88,10 @@ in [04-bedienung.md](04-bedienung.md#fotos-ohne-aufnahmedatum)).
 | `{ext_lower}` | `cr2` | Dateiendung, klein |
 | `{orig_folder}` | `raw2019` | Name des heutigen Ordners |
 | `{folder_label}` | `Makro Blume im Garten` | Text hinter dem Datum in diesem Ordnernamen, sonst leer |
+| `{rating}` | `3` | Bewertung, 0 bis 5 Sterne. Keine Sterne ist `0`, denn genau das bedeutet es |
+| `{label}` | `Rot` | Farbmarkierung, geschrieben wie Lightroom sie schreibt; `no-label`, wenn keine |
+| `{iso}` | `800-1599` | ISO-Bereich in den Verdopplungsschritten, in denen man denkt; `unknown`, wenn der Katalog schweigt |
+| `{focal}` | `24-34` | Brennweitenbereich in mm; `unknown`, wenn der Katalog schweigt |
 
 `lrfc tokens --lang de` gibt dieselbe Referenz aus.
 
@@ -183,6 +187,21 @@ lrfc apply KATALOG -s '{yyyy}/{quarter}/{mm}'
 Immer zuerst `plan` laufen lassen und die Zielordnerliste lesen.
 
 
+
+### Gruppieren nach dem, was du über das Foto entschieden hast
+
+`{rating}`, `{label}`, `{iso}` und `{focal}` sortieren nach dem Foto selbst
+statt nach seinem Aufnahmezeitpunkt: `{rating}/{yyyy}-{mm}` legt alle
+Fünf-Sterne-Aufnahmen eines Monats zusammen, `{iso}` trennt die sauberen
+Aufnahmen von denen, bei denen sich Entrauschen lohnt.
+
+Die beiden Bereiche sind dieselben, die LR-MetaSearch zum Suchen anbietet —
+aus einer Tabelle, die beide Werkzeuge lesen. Eine nach `800-1599` einsortierte
+Bibliothek findet unter genau diesem Bereich wieder ihren Ordner.
+
+Wo der Katalog nichts sagt, sagt es der Ordner: `no-label` und `unknown` statt
+eines leeren Namens. Die Bewertung ist die Ausnahme: Keine Sterne ist `0`, denn
+genau das bedeutet es.
 
 ### ASCII-Namen
 

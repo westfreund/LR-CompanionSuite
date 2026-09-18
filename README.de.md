@@ -9,7 +9,7 @@
 
 **Zwei Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r33.0.1-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r34.0.0-blue)](CHANGELOG.md)
 [![Build-Datum](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
@@ -284,6 +284,7 @@ stillschweigend.
 
 ```bash
 lrcheck report --statistics      # Stände, Flags, Sterne, Farben
+lrcheck report --health          # fehlende Dateien, doppelte Namen, seltsame Daten
 lrcheck upgrade                  # die veralteten der Reihe nach durch Lightroom
 ```
 
@@ -292,6 +293,12 @@ lrcheck upgrade                  # die veralteten der Reihe nach durch Lightroom
 - Und was sonst wissenswert ist: Laufwerk nicht angeschlossen, von Lightroom
   geöffnet, ungeschriebene Änderungen daneben, Maskendaten. Noch nicht gelesene
   Flags werden als *unbekannt* gemeldet, nie als null.
+- **Zustandsprüfung** auf Wunsch: nicht erreichbare Stammordner, Dateien nicht
+  am verzeichneten Ort, Fotos ohne Ordner im Katalog, doppelte Namen innerhalb
+  eines Ordners, Aufnahmezeiten in der Zukunft oder gar keine, Ordner ohne
+  Fotos. Ein Laufwerk im Schrank wird von verlorenen Dateien unterschieden,
+  denn „Laufwerk anschließen“ ist eine andere Antwort. Zahlen statt Listen —
+  *welche* Fotos, dafür ist LR-MetaSearch da.
 - Liest aus dem Index von LR-MetaSearch — oder von einem Laufwerk, das der
   Index nie gesehen hat.
 - **Liest nur.** Die einzige Handlung übergibt eine Bibliothek an Lightroom,

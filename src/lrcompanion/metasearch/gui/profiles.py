@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional
 
 from ...config import config_dir
 from ...logging_setup import get_logger
+from ...version import REVISION
 from ..query import Filter, restore
 from ..subset import DEFAULT_SUFFIX
 
@@ -141,6 +142,71 @@ def list_profiles(directory: Optional[Path] = None) -> List[str]:
         except (OSError, json.JSONDecodeError) as exc:
             log.warning("Could not read profile %s: %s", path, exc)
     return sorted(names)
+
+
+#: What marks a handed-over file as one of ours. Plain JSON is what a dozen
+#: other programs write too; the marker is what lets an import say "that is
+#: not a profile" rather than build an empty search out of something else.
+PROFILE_MARKER = "lrms_profile"
+
+#: The suffix an exported profile gets by default, so a folder of them reads
+#: as what it is.
+PROFILE_SUFFIX = ".lrms-profile.json"
+
+
+def export_profile(
+    name: str, target: Path, directory: Optional[Path] = None, overwrite: bool = False
+) -> Path:
+    """Write a saved profile to *target*, ready to hand to somebody else (O-19).
+
+    Library folders travel with it. They are paths on the machine that saved
+    it and will usually be wrong on the machine that opens it -- but a search
+    profile whose roots were stripped would arrive unable to say what it was
+    ever meant to look at, and a wrong path is visible where a missing one is
+    not.
+    """
+    profile = load_profile(name, directory)
+    payload = profile.to_dict()
+    payload[PROFILE_MARKER] = REVISION
+    path = Path(target).expanduser()
+    if path.is_dir():
+        path = path / "{n}{s}".format(n=_safe_name(name), s=PROFILE_SUFFIX)
+    if path.exists() and not overwrite:
+        raise ProfileError("already there: {p}".format(p=path))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+    log.info("Exported LR-MetaSearch profile %r to %s", name, path)
+    return path
+
+
+def read_profile_file(source: Path) -> SearchProfile:
+    """Read an exported profile without saving it, name and all."""
+    path = Path(source).expanduser()
+    if not path.is_file():
+        raise ProfileError("no file at {p}".format(p=path))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ProfileError("{p} cannot be read: {e}".format(p=path, e=exc)) from exc
+    if not isinstance(data, dict) or PROFILE_MARKER not in data:
+        raise ProfileError("{p} is not an exported profile".format(p=path))
+    name = str(data.get("name") or path.stem.split(".")[0])
+    return SearchProfile.from_dict(name, data)
+
+
+def import_profile(
+    source: Path,
+    name: str = "",
+    directory: Optional[Path] = None,
+    overwrite: bool = False,
+) -> Path:
+    """Save an exported profile under *name*, or under the one it carries."""
+    profile = read_profile_file(source)
+    if name:
+        profile.name = name
+    if profile.name in list_profiles(directory) and not overwrite:
+        raise ProfileError("a profile called {n!r} is already saved".format(n=profile.name))
+    return save_profile(profile, directory)
 
 
 def delete_profile(name: str, directory: Optional[Path] = None) -> Path:
