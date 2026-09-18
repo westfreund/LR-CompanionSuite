@@ -36,7 +36,7 @@ from .duplicates import catalog_copies, identical, near, summary
 from .facets import FIELDS as facet_fields
 from .facets import UnknownField, choose
 from .facets import values as facet_values
-from .merge import MergeError
+from .merge import MaskLossRefused, MergeError
 from .merge import merge as merge_catalogs
 from .query import Filter, by_ids, cameras, count, keywords, search
 from .scan import known_catalogs, refresh, scan
@@ -907,6 +907,14 @@ def _merge(args, language: str) -> int:
         )
     except MergeError as exc:
         print(str(exc))
+        if isinstance(exc, MaskLossRefused):
+            print(
+                _(
+                    language,
+                    "Add --accept-mask-loss to merge anyway, keeping {k}'s masks.",
+                    "Mit --accept-mask-loss trotzdem zusammenführen; die Masken aus {k} bleiben.",
+                ).format(k=exc.keeping.name)
+            )
         return ERROR
     _say_merged(merged, language)
     return OK
@@ -1158,6 +1166,17 @@ def _export(args, language: str) -> int:
         # The reduced copies are still there and still usable the old way, so
         # this is a disappointment rather than a failure.
         print(str(exc))
+        if isinstance(exc, MaskLossRefused):
+            print(
+                _(
+                    language,
+                    "Run it again with --accept-mask-loss to merge anyway, keeping {k}'s "
+                    "masks and losing the rest.",
+                    "Mit --accept-mask-loss erneut aufrufen, um trotzdem "
+                    "zusammenzuführen: Die Masken aus {k} bleiben, die übrigen gehen "
+                    "verloren.",
+                ).format(k=exc.keeping.name)
+            )
         print(
             _(
                 language,

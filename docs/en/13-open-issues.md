@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r34.0.0 · Build date 2026-09-18**
+**Revision r35.0.0 · Build date 2026-09-18**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -706,6 +706,34 @@ anybody has chosen, and on macOS that means reading
 `LANG=C.UTF-8` and `locale.getdefaultlocale()` reported `en_US` on a machine
 whose System Settings, and every other application on it, are German. A
 graphical application gets no `LANG` at all.
+
+### O-40 · One catalog instead of several ✔ r31.0.0, corrected in r35.0.0
+Andreas, on being handed one reduced copy per library: could they not be put
+into one catalog, so Lightroom has one thing to open instead of several to
+import by hand? They can, as an **optional last step** of the export — it is
+the riskiest thing this project does, rows from one catalog transplanted into
+another, and it only ever touches copies the export made itself. Every id is
+shifted into its own high range, including the base's, so a reference column
+this code has not been told about leads nowhere rather than somewhere wrong.
+The equivalence test in `tests/test_merge.py` is what turns the named list of
+reference columns from a guess into something measured.
+
+**Masking data is the one thing that cannot be combined.** `.lrcat-data` is a
+RocksDB store; two of them in one directory are not a store. One comes along
+whole — the largest — and where more than one library has one, the merge
+refuses rather than hand over a catalog that opens and has quietly lost the
+rest.
+
+**What r35.0.0 corrected.** That refusal was right and invisible. It went into
+the export log and the window then said "export finished", so Andreas ticked
+the step, ran his export across four libraries that all keep masking data, and
+got four copies and no explanation. The window now says plainly that the
+catalogs were not put together, says why, and — for the mask case, which is
+the one refusal a person can overturn — asks whether to merge anyway, naming
+whose masks survive, what it costs and how much data has to be copied. Saying
+yes takes the last step again on the copies already written, without redoing
+the export. The command line already had `--accept-mask-loss` and now points
+at it when it refuses.
 
 ### O-41 · Which libraries are behind, and walking them up ✔ r32.0.0
 Andreas's own design, raised on 18 September 2026 once r31.0.0 had to refuse a

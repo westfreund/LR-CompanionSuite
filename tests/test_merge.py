@@ -391,6 +391,19 @@ def test_masking_data_from_two_libraries_is_refused_not_lost(library, tmp_path):
     assert "masking data" in str(raised.value)
     assert not (tmp_path / "merged.lrcat").exists()
 
+    # The one refusal a person can overturn, so it is its own class rather
+    # than a message an interface has to recognise by its words.
+    from lrcompanion.metasearch.merge import MaskLossRefused
+
+    assert isinstance(raised.value, MaskLossRefused)
+    assert set(raised.value.carrying) == {one, two}
+    assert raised.value.keeping in (one, two)
+
+    # Said deliberately, it goes ahead and keeps the larger store.
+    merged = merge([one, two], tmp_path / "anyway.lrcat", accept_mask_loss=True)
+    assert merged.target.exists()
+    assert merged.data_bytes > 0
+
 
 def test_the_library_that_has_the_masks_becomes_the_base(library, tmp_path):
     """One store can come along, so it is the one worth keeping."""

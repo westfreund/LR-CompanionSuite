@@ -16,6 +16,41 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [35.0.0] — 2026-09-18 — "Nachgefragt"
+
+Andreas set his "lila" export running with the merge ticked and got four
+reduced copies and no merged catalog, with nothing on screen to say why.
+
+### Fixed
+
+- **A merge that did not happen was reported as a finished export.** The
+  refusal — four of his libraries keep masking data, and only one such store
+  can come along — went into the export log, and the window's last line then
+  said "export finished". The step somebody ticked looked as though it had
+  simply not run. The window now says plainly that the catalogs were not put
+  together, and why: several libraries with masking data, only one library
+  contributing, or whatever else the merge reported.
+
+### Added
+
+- **An offer to merge anyway.** Losing one library's masks may be perfectly
+  acceptable — the photographs, develop settings, keywords and collections
+  come across either way — but it is not a decision that can be taken on
+  somebody's behalf. The window asks, naming whose masks survive, what is
+  lost, where the result goes and how much masking data has to be copied.
+  Saying yes takes the last step again on the copies already written, so
+  nothing is exported twice.
+- **`MaskLossRefused`**, a class of its own rather than a message an interface
+  has to recognise by its words. It is the one refusal a person can overturn,
+  and an interface that cannot tell it apart can only report it — which is
+  exactly what the window did. `lrms export` and `lrms merge` now point at
+  `--accept-mask-loss` when they refuse for this reason.
+- **O-40 written into the backlog.** The merge shipped in r31.0.0 with its
+  number only in a code comment, so the entry that would have described this
+  limitation did not exist. It does now.
+
+---
+
 ## [34.0.0] — 2026-09-18 — "Nachgereicht"
 
 Andreas went through the backlog and asked for the rest of it: O-16 corrected,

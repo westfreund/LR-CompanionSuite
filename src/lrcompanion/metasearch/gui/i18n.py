@@ -366,6 +366,46 @@ TEXT = {
         "Open it in Lightroom. Your libraries were only read.",
         "In Lightroom öffnen. Deine Bibliotheken wurden nur gelesen.",
     ),
+    # -- when the last step was asked for and did not happen. It used to end
+    #    on "export finished" with the reason buried in the log above.
+    "merge_not_done": (
+        "The catalogs were not put together.",
+        "Die Kataloge wurden nicht zusammengeführt.",
+    ),
+    "merge_only_one": (
+        "Only one library had anything to contribute, so there is nothing to put "
+        "together. The reduced copy is ready to open.",
+        "Nur eine Bibliothek hat etwas beigetragen — da gibt es nichts "
+        "zusammenzuführen. Die verkleinerte Kopie kann geöffnet werden.",
+    ),
+    "merge_masks_refused": (
+        "{n} of the copies keep masking data beside them, and only one such store "
+        "can come along. Merging would keep {k}'s and quietly lose the rest.",
+        "{n} der Kopien führen Maskendaten mit sich, und nur einer dieser Speicher "
+        "kann mitkommen. Beim Zusammenführen bliebe der von {k}, die übrigen gingen "
+        "stillschweigend verloren.",
+    ),
+    "merge_masks_question": (
+        "{n} of the copies keep masking data, and only one store can come along.\n\n"
+        "Merge anyway? The masks from {k} survive; every other library's are lost — "
+        "the photographs, develop settings, keywords and collections all come "
+        "across either way. Your libraries are not touched, and the reduced copies "
+        "stay where they are.\n\nThe result would be {t}, and {m:.0f} MB of masking "
+        "data has to be copied into it.",
+        "{n} der Kopien führen Maskendaten mit sich, und nur ein Speicher kann "
+        "mitkommen.\n\nTrotzdem zusammenführen? Die Masken aus {k} bleiben, die "
+        "aller anderen Bibliotheken gehen verloren — Fotos, Entwicklungseinstellungen, "
+        "Stichwörter und Sammlungen kommen so oder so mit. Deine Bibliotheken werden "
+        "nicht angefasst, und die verkleinerten Kopien bleiben liegen.\n\n"
+        "Das Ergebnis wäre {t}; dabei sind {m:.0f} MB Maskendaten zu kopieren.",
+    ),
+    "merge_masks_declined": (
+        "Left as separate copies. Import them into Lightroom one by one, or export "
+        "in groups where only one library keeps masking data.",
+        "Als einzelne Kopien belassen. Sie lassen sich der Reihe nach in Lightroom "
+        "importieren — oder in Gruppen exportieren, in denen nur eine Bibliothek "
+        "Maskendaten mitführt.",
+    ),
     # -- CheckVersion, in the tab (O-41)
     "checkversion_intro": (
         "Read from the index this window already keeps — no library is opened. "

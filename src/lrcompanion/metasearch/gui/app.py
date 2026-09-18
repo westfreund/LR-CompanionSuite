@@ -84,6 +84,7 @@ from .workers import (
     DiscardWorker,
     DuplicateWorker,
     ExportWorker,
+    MergeWorker,
     RefreshWorker,
     ScanWorker,
     SearchWorker,
@@ -1871,7 +1872,7 @@ class MetaSearchWindow(QMainWindow):
             self.merged_name_edit.setText(tr("merged_default_name", self.language))
 
     def _export_done(self, outcome) -> None:
-        results, merged = outcome
+        results, merged, unmerged = outcome
         self._busy(False)
         for result in results:
             if not str(result.target):
@@ -1883,10 +1884,71 @@ class MetaSearchWindow(QMainWindow):
                     n=result.target.name, k=result.kept, t=result.kept + result.removed
                 )
             )
-        if merged is None:
+        if merged is not None:
+            self._merge_done(merged)
+            return
+        if unmerged is None:
             self.export_view.appendPlainText(tr("export_done", self.language))
             self.say(tr("export_done", self.language))
             return
+        self._merge_skipped(unmerged)
+
+    def _merge_skipped(self, unmerged) -> None:
+        """Say that the step somebody ticked did not happen, and why.
+
+        It used to end on "export finished" with the reason buried in the log
+        pane above -- which is how a merge that had refused to lose four
+        libraries' masking data looked like a merge that had simply not run.
+        """
+        language = self.language
+        headline = tr("merge_not_done", language)
+        self.export_view.appendPlainText("")
+        self.export_view.appendPlainText(headline)
+        if unmerged.reason == "one":
+            said = tr("merge_only_one", language)
+        elif unmerged.reason == "masks":
+            said = tr("merge_masks_refused", language).format(
+                n=len(unmerged.sources), k=unmerged.keeping
+            )
+        else:
+            said = unmerged.message
+        self.export_view.appendPlainText(said)
+        self.say(headline + " " + said)
+        if unmerged.reason != "masks":
+            QMessageBox.information(self, METASEARCH_NAME, headline + "\n\n" + said)
+            return
+        answer = QMessageBox.question(
+            self,
+            METASEARCH_NAME,
+            tr("merge_masks_question", language).format(
+                n=len(unmerged.sources),
+                k=unmerged.keeping,
+                t=unmerged.target.name,
+                m=unmerged.keeping_bytes / 1e6,
+            ),
+            QMessageBox.Yes | QMessageBox.Cancel,
+            QMessageBox.Cancel,
+        )
+        if answer != QMessageBox.Yes:
+            self.export_view.appendPlainText(tr("merge_masks_declined", language))
+            return
+        self._busy(True, tr("working", language))
+        worker = MergeWorker(
+            unmerged.sources,
+            unmerged.target,
+            with_data=self.with_data_check.isChecked(),
+            accept_mask_loss=True,
+        )
+        worker.progress.connect(self.export_view.appendPlainText)
+        worker.finished.connect(self._merge_finished)
+        worker.failed.connect(self._failed)
+        self._start(worker)
+
+    def _merge_finished(self, merged) -> None:
+        self._busy(False)
+        self._merge_done(merged)
+
+    def _merge_done(self, merged) -> None:
         self.export_view.appendPlainText("")
         self.export_view.appendPlainText(
             tr("merge_done", self.language).format(

@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r34.0.0 · Build-Datum 2026-09-18**
+**Revision r35.0.0 · Build-Datum 2026-09-18**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -755,6 +755,36 @@ Rechnereinstellung geraten, bevor jemand gewählt hat — und auf macOS heißt d
 `LANG=C.UTF-8` und `locale.getdefaultlocale()` meldete `en_US` auf einem
 Rechner, dessen Systemeinstellungen und jede andere Anwendung darauf deutsch
 sind. Eine grafische Anwendung bekommt gar kein `LANG`.
+
+### O-40 · Ein Katalog statt vieler ✔ r31.0.0, korrigiert in r35.0.0
+Andreas, als er je Bibliothek eine verkleinerte Kopie bekam: Ließen die sich
+nicht zu einem Katalog zusammenlegen, damit Lightroom eines zu öffnen hat
+statt mehrerer zum Von-Hand-Importieren? Sie lassen sich — als **optionaler
+letzter Schritt** des Exports. Es ist das Riskanteste, was dieses Projekt tut:
+Zeilen aus einem Katalog in einen anderen verpflanzt, und es fasst
+ausschließlich Kopien an, die der Export selbst angelegt hat. Jede ID wandert
+in ihren eigenen hohen Bereich, auch die der Basis, sodass eine
+Referenzspalte, von der dieser Code nichts weiß, ins Leere führt statt
+irgendwohin. Der Äquivalenztest in `tests/test_merge.py` macht aus der
+benannten Spaltenliste eine gemessene statt einer geratenen.
+
+**Maskendaten sind das Einzige, was sich nicht vereinen lässt.**
+`.lrcat-data` ist ein RocksDB-Speicher; zwei davon in einem Verzeichnis sind
+kein Speicher. Einer kommt ganz mit — der größte —, und wo mehr als eine
+Bibliothek einen hat, verweigert das Zusammenführen, statt einen Katalog
+herauszugeben, der sich öffnet und den Rest stillschweigend verloren hat.
+
+**Was r35.0.0 korrigiert hat.** Diese Verweigerung war richtig und unsichtbar.
+Sie landete im Export-Protokoll, und das Fenster sagte anschließend „Export
+fertig“ — also kreuzte Andreas den Schritt an, exportierte über vier
+Bibliotheken, die alle Maskendaten mitführen, und bekam vier Kopien ohne jede
+Erklärung. Das Fenster sagt jetzt deutlich, dass nicht zusammengeführt wurde,
+sagt warum, und fragt im Maskenfall — der einzigen Verweigerung, die sich
+überstimmen lässt — nach, ob trotzdem zusammengeführt werden soll: mit Namen,
+Kosten und Datenmenge. Ein Ja nimmt den letzten Schritt auf den bereits
+geschriebenen Kopien noch einmal, ohne den Export zu wiederholen. Die
+Kommandozeile hatte `--accept-mask-loss` schon und weist nun darauf hin, wenn
+sie verweigert.
 
 ### O-41 · Welche Bibliotheken zurückliegen, und sie hochziehen ✔ r32.0.0
 Andreas' eigener Entwurf, aufgebracht am 18. September 2026, nachdem r31.0.0

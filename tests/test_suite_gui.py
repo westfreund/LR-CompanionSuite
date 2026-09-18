@@ -758,6 +758,232 @@ def test_the_search_window_can_hand_a_profile_over_and_take_one_back(
     window.close()
 
 
+# -- the export's last step, when it does not happen -------------------------
+
+
+@pytest.fixture
+def index_with_two_libraries(builder, tmp_path):
+    """Two libraries, both with a photograph the same search finds."""
+    from conftest import CatalogBuilder
+
+    builder.add_photo("A0001.CR2", "2019-03-03T10:00:00", camera="Canon EOS 70D")
+    second = tmp_path / "other"
+    second.mkdir()
+    other = CatalogBuilder(second, catalog_name="second.lrcat")
+    other.add_photo("B0001.CR2", "2019-03-04T10:00:00", camera="Canon EOS 70D")
+    other.close()
+    path = tmp_path / "two.db"
+    with Index.open(path) as index:
+        scan([builder.catalog_path, other.catalog_path], index)
+    return str(path)
+
+
+def _mask_store(catalog, *names):
+    """A stand-in for Lightroom's ``.lrcat-data``, as in test_merge.py."""
+    from pathlib import Path as P
+
+    directory = P(str(catalog) + "-data")
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "CURRENT").write_text("MANIFEST-000001\n", encoding="utf-8")
+    for name in names:
+        (directory / name).write_bytes(b"mask data")
+
+
+def test_a_merge_that_did_not_happen_is_never_reported_as_a_finished_export(
+    qt_app, index_with_two_libraries, tmp_path, monkeypatch
+):
+    """Andreas ticked the merge, ran his "lila" export, and got four copies.
+
+    Four of his libraries keep masking data, only one such store can come
+    along, and the merge refused -- correctly. But the refusal went into the
+    log pane and the window then said "export finished", so the step he had
+    asked for looked as though it had simply not run.
+    """
+    from lrcompanion.metasearch.gui import app as gui_app
+
+    window = MetaSearchWindow(index_path=index_with_two_libraries)
+    window.camera_edit.setText("Canon")
+    window.do_search()
+    assert pump(lambda: window.total == 2)
+
+    out = tmp_path / "out"
+    window.export_edit.setText(str(out))
+    window.merge_check.setChecked(True)
+    window.merged_name_edit.setText("Zusammen")
+    monkeypatch.setattr(
+        gui_app.QMessageBox, "question", staticmethod(lambda *a, **k: gui_app.QMessageBox.Yes)
+    )
+    window.do_export()
+    assert pump(lambda: "Auswahl" in window.export_view.toPlainText())
+    assert pump(lambda: (out / "Zusammen.lrcat").exists())
+    window.close()
+
+
+def test_the_window_offers_to_merge_anyway_when_masks_are_in_the_way(
+    qt_app, index_with_two_libraries, tmp_path, monkeypatch
+):
+    """The one refusal a person can overturn, so the window has to ask.
+
+    Losing one library's masks may be perfectly acceptable -- the photographs,
+    develop settings, keywords and collections all come across either way --
+    but it is not a decision this can take on somebody's behalf.
+    """
+    from lrcompanion.metasearch.gui import app as gui_app
+    from lrcompanion.metasearch.gui.workers import ExportWorker, Unmerged
+
+    out = tmp_path / "out"
+    window = MetaSearchWindow(index_path=index_with_two_libraries)
+    window.export_edit.setText(str(out))
+    window.with_data_check.setChecked(True)
+
+    # Write the reduced copies the way an export would, then give both a mask
+    # store, as Andreas's libraries have.
+    ExportWorker(_every_photo(index_with_two_libraries), str(out), index_with_two_libraries).run()
+    copies = sorted(out.glob("*.lrcat"))
+    assert len(copies) == 2
+    for copy in copies:
+        _mask_store(copy, "000001.blob")
+
+    asked = []
+
+    def question(_window, _title, text, *rest):
+        asked.append(text)
+        return gui_app.QMessageBox.Yes
+
+    monkeypatch.setattr(gui_app.QMessageBox, "question", staticmethod(question))
+    window._merge_skipped(
+        Unmerged(
+            "masks",
+            "several keep masking data",
+            tuple(copies),
+            copies[0].name,
+            9,
+            out / "Zusammen.lrcat",
+        )
+    )
+    assert asked and "Zusammen.lrcat" in asked[0]
+    assert copies[0].name in asked[0]
+    assert pump(lambda: (out / "Zusammen.lrcat").exists())
+    assert tr_text("merge_not_done") in window.export_view.toPlainText()
+    window.close()
+
+
+def test_declining_the_merge_leaves_the_copies_and_says_what_to_do(
+    qt_app, index_with_two_libraries, tmp_path, monkeypatch
+):
+    from lrcompanion.metasearch.gui import app as gui_app
+    from lrcompanion.metasearch.gui.workers import Unmerged
+
+    out = tmp_path / "out"
+    out.mkdir()
+    window = MetaSearchWindow(index_path=index_with_two_libraries)
+    monkeypatch.setattr(
+        gui_app.QMessageBox, "question", staticmethod(lambda *a, **k: gui_app.QMessageBox.Cancel)
+    )
+    window._merge_skipped(
+        Unmerged("masks", "several keep masking data", (), "one.lrcat", 0, out / "Zusammen.lrcat")
+    )
+    assert not (out / "Zusammen.lrcat").exists()
+    assert tr_text("merge_masks_declined") in window.export_view.toPlainText()
+    window.close()
+
+
+def test_the_worker_reports_the_mask_refusal_rather_than_swallowing_it(
+    qt_app, index_with_two_libraries, tmp_path
+):
+    """End to end on the worker: the export finishes, the merge does not.
+
+    The export copies each library's whole ``.lrcat-data`` beside the reduced
+    copy, so two libraries with masks give two copies with masks -- which is
+    exactly Andreas's case, four times over.
+    """
+    from lrcompanion.metasearch.gui.workers import ExportWorker
+    from lrcompanion.metasearch.store import Index as OpenIndex
+
+    with OpenIndex.open(index_with_two_libraries, create=False) as index:
+        for catalog in index.catalogs():
+            _mask_store(catalog.full_path, "000001.blob")
+
+    out = tmp_path / "out"
+    worker = ExportWorker(
+        _every_photo(index_with_two_libraries),
+        str(out),
+        index_with_two_libraries,
+        merged_name="Zusammen",
+    )
+    outcome = []
+    worker.finished.connect(outcome.append)
+    worker.run()
+
+    assert outcome
+    results, merged, unmerged = outcome[0]
+    assert len([r for r in results if str(r.target)]) == 2
+    assert merged is None
+    assert not (out / "Zusammen.lrcat").exists()
+    assert unmerged is not None and unmerged.reason == "masks"
+    assert len(unmerged.sources) == 2
+    assert unmerged.target.name == "Zusammen.lrcat"
+
+
+def test_the_worker_merges_anyway_when_the_loss_is_accepted(
+    qt_app, index_with_two_libraries, tmp_path
+):
+    from lrcompanion.metasearch.gui.workers import ExportWorker
+    from lrcompanion.metasearch.store import Index as OpenIndex
+
+    with OpenIndex.open(index_with_two_libraries, create=False) as index:
+        for catalog in index.catalogs():
+            _mask_store(catalog.full_path, "000001.blob")
+
+    out = tmp_path / "out"
+    worker = ExportWorker(
+        _every_photo(index_with_two_libraries),
+        str(out),
+        index_with_two_libraries,
+        merged_name="Zusammen",
+        accept_mask_loss=True,
+    )
+    outcome = []
+    worker.finished.connect(outcome.append)
+    worker.run()
+
+    _results, merged, unmerged = outcome[0]
+    assert unmerged is None
+    assert merged is not None and merged.photographs == 2
+    assert (out / "Zusammen.lrcat").exists()
+
+
+def test_a_merge_of_one_library_says_so_rather_than_nothing(
+    qt_app, index_with_a_library, tmp_path, monkeypatch
+):
+    from lrcompanion.metasearch.gui import app as gui_app
+
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    seen = []
+    monkeypatch.setattr(
+        gui_app.QMessageBox, "information", staticmethod(lambda *a, **k: seen.append(a[-1]))
+    )
+    from lrcompanion.metasearch.gui.workers import Unmerged
+
+    window._merge_skipped(Unmerged("one"))
+    assert seen and tr_text("merge_only_one") in seen[0]
+    assert tr_text("merge_not_done") in window.export_view.toPlainText()
+    window.close()
+
+
+def _every_photo(index_path):
+    from lrcompanion.metasearch.query import Filter, search
+
+    with Index.open(index_path, create=False) as index:
+        return [hit.photo_id for hit in search(index, Filter(cameras=("Canon EOS 70D",)))]
+
+
+def tr_text(key, language="en"):
+    from lrcompanion.metasearch.gui.i18n import tr
+
+    return tr(key, language)
+
+
 def test_a_finding_without_words_is_left_out_rather_than_shown_raw(qt_app):
     """The list of findings the tab has words for used to be kept by hand.
 

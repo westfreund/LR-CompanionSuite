@@ -52,6 +52,24 @@ class MergeError(Exception):
     """The catalogs could not be merged, and nothing was handed over."""
 
 
+class MaskLossRefused(MergeError):
+    """Several sources keep masking data, and only one store can come along.
+
+    Its own class rather than a message an interface has to recognise by its
+    words: this is the one refusal a person can overturn, by saying that the
+    loss is acceptable. An interface that cannot tell it apart can only
+    report it -- which is exactly what the window did, in a log pane, under a
+    line saying the export had finished.
+    """
+
+    def __init__(self, message: str, carrying: Sequence[Path], keeping: Path):
+        super().__init__(message)
+        #: Every source with a store of its own, largest first.
+        self.carrying = tuple(carrying)
+        #: The one whose masks would survive.
+        self.keeping = keeping
+
+
 class Merged(NamedTuple):
     """What came out of a merge."""
 
@@ -585,7 +603,7 @@ def merge(
         paths.sort(key=mask_store_size, reverse=True)
         carrying = with_masks(paths)
         if len(carrying) > 1 and not accept_mask_loss:
-            raise MergeError(
+            raise MaskLossRefused(
                 "{n} of these libraries keep masking data beside them, and only one "
                 "store can come along: {c}. Merging anyway would hand over a catalog "
                 "that opens and has quietly lost every AI mask but {k}'s. Say so "
@@ -594,7 +612,9 @@ def merge(
                     n=len(carrying),
                     c=", ".join(source.name for source in carrying),
                     k=carrying[0].name,
-                )
+                ),
+                carrying,
+                carrying[0],
             )
     target = Path(target)
     if target.exists():
@@ -738,6 +758,7 @@ def _copy_mask_store(base: Path, target: Path) -> int:
 
 __all__ = [
     "DATA_DIRECTORY_SUFFIX",
+    "MaskLossRefused",
     "MergeError",
     "Merged",
     "REFERENCE_COLUMNS",

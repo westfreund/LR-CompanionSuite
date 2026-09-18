@@ -12,12 +12,13 @@ from __future__ import annotations
 
 import traceback
 from pathlib import Path
+from typing import NamedTuple, Optional, Tuple
 
 from PySide6.QtCore import QObject, Signal
 
 from ...logging_setup import get_logger
 from ..duplicates import identical, near, summary
-from ..merge import MergeError, merge
+from ..merge import MaskLossRefused, MergeError, mask_store_size, merge
 from ..query import search
 from ..scan import known_catalogs, refresh, scan
 from ..store import Index
@@ -159,11 +160,40 @@ class DuplicateWorker(QObject):
             self.failed.emit(str(exc))
 
 
+class Unmerged(NamedTuple):
+    """Why the last step did not happen, so the window can say so.
+
+    The reduced copies are written either way, which is what makes this a
+    disappointment rather than a loss -- but a window that ends on "export
+    finished" after silently skipping the step somebody ticked has told them
+    the wrong thing.
+    """
+
+    #: ``"one"`` (only one library contributed), ``"masks"`` (several keep
+    #: masking data and only one store can come along) or ``"failed"``.
+    reason: str
+    #: What went wrong, in the merge's own words. Empty for ``"one"``.
+    message: str = ""
+    #: For ``"masks"``: the copies that could still be merged on request, the
+    #: one whose masks would survive, and where the result would go.
+    sources: Tuple[Path, ...] = ()
+    keeping: str = ""
+    #: How large that store is. Carrying it across is a file copy, and five
+    #: gigabytes over a cable is a wait somebody should be told about before
+    #: they say yes, not after.
+    keeping_bytes: int = 0
+    target: Optional[Path] = None
+
+
+def _merged_file_name(name: str) -> str:
+    return name if name.lower().endswith(".lrcat") else name + ".lrcat"
+
+
 class ExportWorker(QObject):
     """Copies each library and reduces the copy to the selection."""
 
     progress = Signal(str)
-    finished = Signal(object)  # (reduced results, merged or None)
+    finished = Signal(object)  # (reduced results, merged or None, Unmerged or None)
     failed = Signal(str)
 
     def __init__(
@@ -174,6 +204,7 @@ class ExportWorker(QObject):
         with_data: bool = True,
         suffix: str = DEFAULT_SUFFIX,
         merged_name: str = "",
+        accept_mask_loss: bool = False,
     ):
         super().__init__()
         self.photo_ids = list(photo_ids)
@@ -182,6 +213,7 @@ class ExportWorker(QObject):
         self.with_data = with_data
         self.suffix = suffix
         self.merged_name = merged_name
+        self.accept_mask_loss = accept_mask_loss
 
     def run(self) -> None:
         try:
@@ -195,24 +227,75 @@ class ExportWorker(QObject):
                     suffix=self.suffix,
                 )
             merged = None
+            unmerged = None
             made = [result.target for result in results if str(result.target)]
-            if self.merged_name and len(made) > 1:
+            if self.merged_name and len(made) < 2:
+                unmerged = Unmerged("one")
+            elif self.merged_name:
                 # The last step, and the only optional one. A failure here is a
                 # disappointment rather than a loss: the reduced copies are
                 # written, and Lightroom can still import them one by one.
-                name = self.merged_name
-                if not name.lower().endswith(".lrcat"):
-                    name += ".lrcat"
+                target = Path(self.target) / _merged_file_name(self.merged_name)
                 try:
                     merged = merge(
                         made,
-                        Path(self.target) / name,
+                        target,
                         progress=self.progress.emit,
                         with_data=self.with_data,
+                        accept_mask_loss=self.accept_mask_loss,
+                    )
+                except MaskLossRefused as exc:
+                    self.progress.emit(str(exc))
+                    unmerged = Unmerged(
+                        "masks",
+                        str(exc),
+                        tuple(made),
+                        exc.keeping.name,
+                        mask_store_size(exc.keeping),
+                        target,
                     )
                 except MergeError as exc:
                     self.progress.emit(str(exc))
-            self.finished.emit((results, merged))
+                    unmerged = Unmerged("failed", str(exc))
+            self.finished.emit((results, merged, unmerged))
         except Exception as exc:  # noqa: BLE001 - reported in the window
             log.error("Export failed: %s", traceback.format_exc())
             self.failed.emit(str(exc))
+
+
+class MergeWorker(QObject):
+    """Puts reduced copies that are already written into one catalog.
+
+    Its own worker because the export's last step can be taken a second time:
+    refused over masking data, answered, and then done -- without copying and
+    reducing forty libraries again.
+    """
+
+    progress = Signal(str)
+    finished = Signal(object)  # Merged
+    failed = Signal(str)
+
+    def __init__(self, sources, target, with_data: bool = True, accept_mask_loss: bool = False):
+        super().__init__()
+        self.sources = [Path(source) for source in sources]
+        self.target = Path(target)
+        self.with_data = with_data
+        self.accept_mask_loss = accept_mask_loss
+
+    def run(self) -> None:
+        try:
+            merged = merge(
+                self.sources,
+                self.target,
+                progress=self.progress.emit,
+                with_data=self.with_data,
+                accept_mask_loss=self.accept_mask_loss,
+            )
+        except MergeError as exc:
+            self.failed.emit(str(exc))
+            return
+        except Exception as exc:  # noqa: BLE001 - reported in the window
+            log.error("Merge failed: %s", traceback.format_exc())
+            self.failed.emit(str(exc))
+            return
+        self.finished.emit(merged)

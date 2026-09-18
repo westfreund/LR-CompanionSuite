@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r34.0.0 · Build date 2026-09-18**
+**Revision r35.0.0 · Build date 2026-09-18**
 
 This document preserves the request that created LR-FolderCraft, a generic
 prompt for regenerating a comparable tool from scratch, and the context needed
@@ -629,6 +629,22 @@ pre-flight checks, execute with a progress callback. Then:
   small. Chunk a copy that is worth chunking -- a few megabytes -- and leave
   the rest alone: a percentage on a file that is gone before it is read is
   noise, and a rename has no middle to report.
+* **A step that was asked for and did not happen has to be said out loud.**
+  The export's optional last step refused -- correctly -- to merge four
+  libraries that each keep masking data, wrote the reason into the log pane,
+  and the window then ended on "export finished". The person had ticked the
+  step, got the copies and no explanation, and reported it as the step not
+  working. Report the *absence* of an expected outcome as prominently as the
+  outcome, and never let a summary line say a job finished when a part of it
+  was skipped.
+* **Give the one refusal a person can overturn its own class.** Most refusals
+  are final; this one -- losing all but one library's masking data -- may be
+  perfectly acceptable, because everything else comes across either way. An
+  interface that can only match the message text can do nothing but print it,
+  which is precisely what happened. A class the caller can catch turns the
+  refusal into a question: name what survives, what is lost, where the result
+  goes and what it costs, and let the answer take the step again on what is
+  already written rather than redoing the work before it.
 * **When a test stubs out a function, let the stub take what it does not
   know.** Adding an argument to the real function broke three stubs and with
   them the single most important test in the suite. `**rest` in a stub costs
@@ -713,7 +729,7 @@ already taken and the questions still open.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # expect 912 passing
+python -m pip install -e '.[dev]' && pytest        # expect 918 passing
 ```
 
 Then read, in this order:

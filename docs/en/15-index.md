@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r34.0.0 · Build date 2026-09-18**
+**Revision r35.0.0 · Build date 2026-09-18**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -372,6 +372,21 @@ itself and leaves the copies to be imported the old way.
   database, so a second store's files add nothing beside the first's. One
   store comes along whole — the largest — and where that would lose another
   library's masks, the merge stops and says which.
+
+  This is the one refusal you can overturn. Losing the masks of libraries you
+  are merging *into* another one may be perfectly acceptable — the
+  photographs, develop settings, keywords and collections come across either
+  way. The window asks: it names whose masks survive, what is lost, where the
+  result goes and how much masking data has to be copied, and a yes takes the
+  last step again on the copies that are already written, without exporting
+  anything twice. On the command line it is `--accept-mask-loss`, on `export`
+  and on `merge` alike.
+
+**When the step does not happen, the window says so.** A merge that was ticked
+and skipped — because only one library had anything to contribute, because of
+the masking data, or because it failed its checks — is reported as what it is.
+It is not a lost export: the reduced copies are written and can still be
+imported one at a time.
 
 ### When the catalog names a drive that is gone
 

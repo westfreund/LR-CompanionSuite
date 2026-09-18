@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r34.0.0 · Build-Datum 2026-09-18**
+**Revision r35.0.0 · Build-Datum 2026-09-18**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -389,6 +389,22 @@ einzelnen Importieren.
   daneben also nichts. Ein Speicher kommt ganz mit, der größte, und wo dabei
   die Masken einer anderen Bibliothek verloren gingen, hält das Zusammenführen
   an und sagt, welche.
+
+  Dies ist die einzige Verweigerung, die sich überstimmen lässt. Die Masken
+  der Bibliotheken zu verlieren, die man *in* eine andere hineinführt, kann
+  völlig in Ordnung sein — Fotos, Entwicklungseinstellungen, Stichwörter und
+  Sammlungen kommen so oder so mit. Das Fenster fragt nach: Es nennt, wessen
+  Masken bleiben, was verloren geht, wohin das Ergebnis kommt und wie viel
+  Maskendaten zu kopieren sind; ein Ja nimmt den letzten Schritt auf den
+  bereits geschriebenen Kopien noch einmal, ohne irgendetwas doppelt zu
+  exportieren. Auf der Kommandozeile heißt das `--accept-mask-loss`, bei
+  `export` wie bei `merge`.
+
+**Findet der Schritt nicht statt, sagt es das Fenster.** Ein angekreuztes und
+übersprungenes Zusammenführen — weil nur eine Bibliothek etwas beizutragen
+hatte, wegen der Maskendaten oder weil es seine Prüfungen nicht bestand — wird
+als das gemeldet, was es ist. Verloren ist dabei nichts: Die verkleinerten
+Kopien liegen geschrieben da und lassen sich weiter einzeln importieren.
 
 ### Wenn der Katalog auf ein Laufwerk zeigt, das es nicht mehr gibt
 

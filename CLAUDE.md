@@ -122,10 +122,10 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
 
 ## Where things stand
 
-At the time this file was last touched: **r34.0.0 "Nachgereicht"**, four tools
+At the time this file was last touched: **r35.0.0 "Nachgefragt"**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-912 tests, all green. Check `src/lrcompanion/version.py` and
+918 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 
@@ -140,7 +140,16 @@ decided and why.
 
 **A backlog entry that is built and not struck out stops being read.** Two of
 the six items in r34 had been finished in r20 and were still listed as open.
-When something is done, close its entry in the same revision.
+When something is done, close its entry in the same revision — and give it an
+entry at all: the merge shipped in r31 with its O-40 number living only in a
+code comment, so the entry that would have described its one real limitation
+did not exist until r35.
+
+**A step that was asked for and skipped must be reported as prominently as one
+that ran.** The export's merge refused four of Andreas's libraries over their
+masking data, put the reason in the log pane, and the window then said "export
+finished". Any summary line that claims a job finished while a part of it was
+skipped is a lie the interface tells for free.
 
 Two things Andreas verified in Lightroom himself, because nothing else can:
 the merged catalog from r31, and a second one built around AI-masked
