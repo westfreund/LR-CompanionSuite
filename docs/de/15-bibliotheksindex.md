@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r30.2.0 · Build-Datum 2026-09-17**
+**Revision r31.0.0 · Build-Datum 2026-09-18**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -351,6 +351,44 @@ Stichwörter, Sammlungen, Bewertungen, alles.
 Jeden in Lightroom öffnen und über Datei > Aus anderem Katalog importieren
 in den gewünschten Katalog zusammenführen.
 ```
+
+### Ein Katalog statt vieler
+
+Jede von der Suche berührte Bibliothek wird zu ihrer eigenen verkleinerten
+Kopie, benannt wie sie selbst, mit angehängtem **`-Auswahl`**, damit sie nicht
+mit der Bibliothek verwechselt wird (`--suffix` ändert das, ein leeres gibt den
+schlichten Namen zurück). Lightrooms *Aus anderem Katalog importieren* führt
+sie dann zusammen, einmal je Kopie.
+
+Der letzte Schritt macht das stattdessen hier:
+
+```bash
+lrms export --keyword Hochzeit --to ~/Desktop/Hochzeit --merge-into "Hochzeit 2026"
+lrms merge A.lrcat B.lrcat --to zusammen.lrcat     # für schon vorhandene Kopien
+```
+
+Im Fenster ist es ein Haken im Reiter „Export", mit einem Feld für den Namen.
+
+**Er entsteht aus den Kopien, nie aus einer Bibliothek** — und er wird nur
+herausgegeben, wenn er seine Prüfungen besteht: Unversehrtheit des Katalogs,
+jedes hineingegebene Foto vorhanden, jedes Foto erreicht eine Datei, und der
+ID-Zähler liegt über allem darin. Ein Zusammenführen, das sich nicht als
+einwandfrei zeigen lässt, löscht sich selbst und überlässt die Kopien dem
+einzelnen Importieren.
+
+**Zwei Dinge verweigert es, statt zu raten:**
+
+- **Kataloge verschiedener Lightroom-Versionen.** Spalten werden über den Namen
+  zugeordnet; was ein neueres Schema hat und ein älteres nicht, verschwände
+  stillschweigend — und zwar nur für die Fotos der falschen Seite. `lrms
+  status` zeigt die Version je Bibliothek. Die älteren einmal in Lightroom
+  öffnen (das aktualisiert sie) und erneut einlesen.
+- **Mehr als eine Bibliothek mit Maskendaten.** `.lrcat-data` ist ein
+  RocksDB-Speicher: `CURRENT` benennt ein `MANIFEST`, das die zur Datenbank
+  gehörenden Dateien auflistet — die Dateien eines zweiten Speichers bringen
+  daneben also nichts. Ein Speicher kommt ganz mit, der größte, und wo dabei
+  die Masken einer anderen Bibliothek verloren gingen, hält das Zusammenführen
+  an und sagt, welche.
 
 ### Wenn der Katalog auf ein Laufwerk zeigt, das es nicht mehr gibt
 

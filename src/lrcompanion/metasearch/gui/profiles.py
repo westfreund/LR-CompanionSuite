@@ -20,6 +20,7 @@ from typing import Any, Dict, List, Optional
 from ...config import config_dir
 from ...logging_setup import get_logger
 from ..query import Filter, restore
+from ..subset import DEFAULT_SUFFIX
 
 log = get_logger("metasearch.gui.profiles")
 
@@ -48,6 +49,13 @@ class SearchProfile:
     filter: Filter = field(default_factory=Filter)
     export_target: str = ""
     export_with_data: bool = True
+    #: What is appended to each reduced copy's name, so it cannot be taken for
+    #: the library it came from.
+    export_suffix: str = DEFAULT_SUFFIX
+    #: Whether the last step puts the copies into one catalog, and what to
+    #: call it.
+    export_merge: bool = False
+    export_merged_name: str = ""
     duplicates_across_only: bool = False
     duplicates_near: bool = False
     show_copies: bool = False
@@ -59,6 +67,9 @@ class SearchProfile:
             "filter": self.filter._asdict(),
             "export_target": self.export_target,
             "export_with_data": self.export_with_data,
+            "export_suffix": self.export_suffix,
+            "export_merge": self.export_merge,
+            "export_merged_name": self.export_merged_name,
             "duplicates_across_only": self.duplicates_across_only,
             "duplicates_near": self.duplicates_near,
             "show_copies": self.show_copies,
@@ -80,6 +91,9 @@ class SearchProfile:
             filter=criteria,
             export_target=str(data.get("export_target") or ""),
             export_with_data=bool(data.get("export_with_data", True)),
+            export_suffix=str(data.get("export_suffix", DEFAULT_SUFFIX)),
+            export_merge=bool(data.get("export_merge", False)),
+            export_merged_name=str(data.get("export_merged_name") or ""),
             duplicates_across_only=bool(data.get("duplicates_across_only", False)),
             duplicates_near=bool(data.get("duplicates_near", False)),
             show_copies=bool(data.get("show_copies", False)),

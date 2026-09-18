@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r30.2.0 · Build date 2026-09-17**
+**Revision r31.0.0 · Build date 2026-09-18**
 
 ## Guiding rule
 
@@ -73,6 +73,7 @@ LR-FolderCraft/
 │   │   ├── curation.py             marks, saved filter sets, free groups
 │   │   ├── duplicates.py           sameness and nearness
 │   │   ├── subset.py               copying and reducing catalogs
+│   │   ├── merge.py                the reduced copies, put into one
 │   │   ├── volumes.py              drive identity, per operating system
 │   │   ├── relink.py               proving where a moved library really is
 │   │   ├── main.py                 the `lrms` command
@@ -95,7 +96,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           820 tests, synthetic catalog fixture
+├── tests/                           839 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```

@@ -36,10 +36,12 @@ from .duplicates import catalog_copies, identical, near, summary
 from .facets import FIELDS as facet_fields
 from .facets import UnknownField, choose
 from .facets import values as facet_values
+from .merge import MergeError
+from .merge import merge as merge_catalogs
 from .query import Filter, by_ids, cameras, count, keywords, search
 from .scan import known_catalogs, refresh, scan
 from .store import Index, IndexError_
-from .subset import SubsetError, build
+from .subset import DEFAULT_SUFFIX, SubsetError, build
 
 log = get_logger("metasearch.cli")
 
@@ -300,6 +302,23 @@ def add_subcommands(inner, add_global_flags) -> None:
     add_filter_flags(p_values)
     add_global_flags(p_values)
 
+    p_merge = inner.add_parser(
+        "merge", help="put reduced catalogs into one, so Lightroom has one to open"
+    )
+    p_merge.add_argument("catalogs", nargs="+", help="the reduced copies to put together")
+    p_merge.add_argument("--to", required=True, help="the catalog to write")
+    p_merge.add_argument(
+        "--without-data",
+        action="store_true",
+        help="leave the masking data behind",
+    )
+    p_merge.add_argument(
+        "--accept-mask-loss",
+        action="store_true",
+        help="accept losing every masking store but the largest",
+    )
+    add_global_flags(p_merge)
+
     p_dupes = inner.add_parser("duplicates", help="the same photograph more than once")
     p_dupes.add_argument("--index", default="")
     p_dupes.add_argument("--limit", type=int, default=20)
@@ -334,6 +353,25 @@ def add_subcommands(inner, add_global_flags) -> None:
         "--without-data",
         action="store_true",
         help="leave the .lrcat-data directory behind (smaller, loses masking data)",
+    )
+    p_export.add_argument(
+        "--suffix",
+        default=DEFAULT_SUFFIX,
+        help="appended to each copy's name so it cannot be taken for the original"
+        " (default: {d}); empty for the plain name".format(d=DEFAULT_SUFFIX),
+    )
+    p_export.add_argument(
+        "--merge-into",
+        default="",
+        metavar="NAME",
+        help="last step: put the reduced copies into one catalog of this name,"
+        " so Lightroom has one to open instead of several to import",
+    )
+    p_export.add_argument(
+        "--accept-mask-loss",
+        action="store_true",
+        help="merge even where more than one library keeps masking data, losing"
+        " all but the largest store",
     )
     add_id_flag(p_export)
     add_filter_flags(p_export)
@@ -672,15 +710,34 @@ def _status(args, language: str) -> int:
         print("  " + _(language, "* attached right now", "* gerade angeschlossen"))
         print()
         print(_(language, "Catalogs:", "Kataloge:"))
+        schemas = {
+            row[0]: row[1] for row in index.db.execute("select id, schema_version from catalogs")
+        }
+        if len({v for v in schemas.values() if v}) > 1:
+            # Worth saying before somebody tries to merge them: a catalog is
+            # upgraded when Lightroom first opens it, and one not opened since
+            # stays where it was.
+            print(
+                _(
+                    language,
+                    "  ! not all of these were written by the same Lightroom version."
+                    " Merging across versions is refused; open the older ones once"
+                    " in Lightroom and read them in again.",
+                    "  ! nicht alle wurden von derselben Lightroom-Version geschrieben."
+                    " Über Versionen hinweg wird nicht zusammengeführt; die älteren"
+                    " einmal in Lightroom öffnen und erneut einlesen.",
+                )
+            )
         for catalog in index.catalogs(include_superseded=args.all):
             mark = " " if catalog.superseded_by is None else "="
             print(
-                "  {m} {n:<40} {i:>9} {ph}  {v:<18} {when}".format(
+                "  {m} {n:<34} {i:>9} {ph}  {v:<16} {s:<9} {when}".format(
                     m=mark,
-                    n=catalog.name[:40],
+                    n=catalog.name[:34],
                     i=_n(catalog.images, language),
                     ph=_(language, "photos", "Fotos"),
-                    v=catalog.volume_label[:18],
+                    v=catalog.volume_label[:16],
+                    s=str(schemas.get(catalog.id) or "?")[:9],
                     when=catalog.last_read[:16].replace("T", "  "),
                 )
             )
@@ -787,6 +844,71 @@ def _values(args, language: str) -> int:
         for value in rows:
             shown = value.label or _(language, "(none)", "(keine)")
             print("  {v:<44} {c:>9}".format(v=shown[:44], c=_n(value.count, language)))
+    return OK
+
+
+def _say_merged(merged, language: str) -> None:
+    print()
+    print(
+        _(
+            language,
+            "  {n} photograph(s) in {t}",
+            "  {n} Foto(s) in {t}",
+        ).format(n=_n(merged.photographs, language), t=merged.target.name)
+    )
+    for name, contributed in merged.contributed:
+        print("    {n:<40} {c:>8}".format(n=name[:40], c=_n(contributed, language)))
+    if merged.folded:
+        print(
+            _(
+                language,
+                "  {n} row(s) folded together: the same folder, keyword or collection"
+                " in more than one library.",
+                "  {n} Zeile(n) zusammengefaltet: derselbe Ordner, dasselbe Stichwort"
+                " oder dieselbe Sammlung in mehreren Bibliotheken.",
+            ).format(n=_n(merged.folded, language))
+        )
+    if merged.data_bytes:
+        print(
+            _(
+                language,
+                "  Masking data carried across: {m:.0f} MB, from {s}.",
+                "  Mitgenommene Maskendaten: {m:.0f} MB, aus {s}.",
+            ).format(m=merged.data_bytes / 1e6, s=merged.sources[0].name)
+        )
+    print()
+    print(
+        _(
+            language,
+            "  Open it in Lightroom. Nothing here has touched your libraries.",
+            "  In Lightroom öffnen. Deine Bibliotheken wurden dabei nicht angefasst.",
+        )
+    )
+
+
+def _merge(args, language: str) -> int:
+    sources = [Path(p).expanduser() for p in args.catalogs]
+    if len(sources) < 2:
+        print(
+            _(
+                language,
+                "Name at least two catalogs to put together.",
+                "Bitte mindestens zwei Kataloge zum Zusammenführen angeben.",
+            )
+        )
+        return USAGE
+    try:
+        merged = merge_catalogs(
+            sources,
+            Path(args.to).expanduser(),
+            progress=lambda message: print("    {m}".format(m=message), flush=True),
+            with_data=not args.without_data,
+            accept_mask_loss=args.accept_mask_loss,
+        )
+    except MergeError as exc:
+        print(str(exc))
+        return ERROR
+    _say_merged(merged, language)
     return OK
 
 
@@ -951,6 +1073,7 @@ def _export(args, language: str) -> int:
                 progress=lambda message: print("    {m}".format(m=message), flush=True),
                 with_data=not args.without_data,
                 repoint=not args.no_relink,
+                suffix=args.suffix,
             )
         except SubsetError as exc:
             print(str(exc))
@@ -989,16 +1112,62 @@ def _export(args, language: str) -> int:
                 else "",
             )
         )
-    print()
-    print(
-        _(
-            language,
-            "Open each in Lightroom, then use File > Import from Another Catalog "
-            "to merge them into the catalog you want.",
-            "Jeden in Lightroom öffnen und über Datei > Aus anderem Katalog importieren "
-            "in den gewünschten Katalog zusammenführen.",
+    made = [result.target for result in results if str(result.target)]
+    if not args.merge_into:
+        print()
+        print(
+            _(
+                language,
+                "Open each in Lightroom, then use File > Import from Another Catalog "
+                "to merge them into the catalog you want. Or run this again with "
+                "--merge-into NAME and get one catalog instead of several.",
+                "Jeden in Lightroom öffnen und über Datei > Aus anderem Katalog "
+                "importieren in den gewünschten Katalog zusammenführen. Oder erneut "
+                "mit --merge-into NAME aufrufen und einen einzigen Katalog erhalten.",
+            )
         )
-    )
+        return OK
+
+    if len(made) < 2:
+        # One library in, one catalog out: there is nothing to put together,
+        # and saying so beats writing a second identical file.
+        print()
+        print(
+            _(
+                language,
+                "Only one library was exported, so there is nothing to merge.",
+                "Es wurde nur eine Bibliothek exportiert, da gibt es nichts zusammenzuführen.",
+            )
+        )
+        return OK
+
+    name = args.merge_into
+    if not name.lower().endswith(".lrcat"):
+        name += ".lrcat"
+    print()
+    print(_(language, "Putting them together:", "Zusammenführen:"))
+    try:
+        merged = merge_catalogs(
+            made,
+            target / name,
+            progress=lambda message: print("    {m}".format(m=message), flush=True),
+            with_data=not args.without_data,
+            accept_mask_loss=args.accept_mask_loss,
+        )
+    except MergeError as exc:
+        # The reduced copies are still there and still usable the old way, so
+        # this is a disappointment rather than a failure.
+        print(str(exc))
+        print(
+            _(
+                language,
+                "The reduced catalogs above are untouched and can still be imported one by one.",
+                "Die verkleinerten Kataloge oben sind unberührt und lassen sich weiter "
+                "einzeln importieren.",
+            )
+        )
+        return ERROR
+    _say_merged(merged, language)
     return OK
 
 
@@ -1217,6 +1386,7 @@ HANDLERS = {
     "rebuild": _rebuild,
     "values": _values,
     "duplicates": _duplicates,
+    "merge": _merge,
     "export": _export,
     "mark": _mark,
     "unmark": _unmark,

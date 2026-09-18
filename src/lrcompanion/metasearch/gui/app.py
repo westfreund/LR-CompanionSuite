@@ -70,6 +70,7 @@ from ..facets import values as facet_values
 from ..query import Filter, cameras, lenses
 from ..scan import known_catalogs
 from ..store import DETAIL, Index, IndexError_
+from ..subset import DEFAULT_SUFFIX
 from .facets import pick as pick_values
 from .i18n import tr
 from .profiles import ProfileError, SearchProfile
@@ -783,6 +784,19 @@ class MetaSearchWindow(QMainWindow):
         row.addWidget(self.export_browse)
         column.addLayout(row)
 
+        suffix_row = QHBoxLayout()
+        self.suffix_label = QLabel()
+        self.suffix_edit = QLineEdit(DEFAULT_SUFFIX)
+        self.suffix_edit.setMaximumWidth(180)
+        suffix_row.addWidget(self.suffix_label)
+        suffix_row.addWidget(self.suffix_edit)
+        suffix_row.addStretch(1)
+        column.addLayout(suffix_row)
+        self.suffix_hint = QLabel()
+        self.suffix_hint.setWordWrap(True)
+        self.suffix_hint.setEnabled(False)
+        column.addWidget(self.suffix_hint)
+
         self.with_data_check = QCheckBox()
         self.with_data_check.setChecked(True)
         column.addWidget(self.with_data_check)
@@ -790,6 +804,23 @@ class MetaSearchWindow(QMainWindow):
         self.with_data_hint.setWordWrap(True)
         self.with_data_hint.setEnabled(False)
         column.addWidget(self.with_data_hint)
+
+        # The last step, and the only optional one: one catalog instead of
+        # several to import by hand.
+        self.merge_check = QCheckBox()
+        self.merge_check.stateChanged.connect(self._merge_toggled)
+        column.addWidget(self.merge_check)
+        merge_row = QHBoxLayout()
+        self.merged_name_label = QLabel()
+        self.merged_name_edit = QLineEdit()
+        self.merged_name_edit.setEnabled(False)
+        merge_row.addWidget(self.merged_name_label)
+        merge_row.addWidget(self.merged_name_edit, 1)
+        column.addLayout(merge_row)
+        self.merge_hint = QLabel()
+        self.merge_hint.setWordWrap(True)
+        self.merge_hint.setEnabled(False)
+        column.addWidget(self.merge_hint)
 
         self.export_button = QPushButton()
         self.export_button.clicked.connect(self.do_export)
@@ -939,6 +970,11 @@ class MetaSearchWindow(QMainWindow):
         self.export_button.setText(tr("export", language))
         self.with_data_check.setText(tr("with_data", language))
         self.with_data_hint.setText(tr("with_data_hint", language))
+        self.suffix_label.setText(tr("export_suffix", language))
+        self.suffix_hint.setText(tr("export_suffix_hint", language))
+        self.merge_check.setText(tr("merge_into_one", language))
+        self.merged_name_label.setText(tr("merged_name", language))
+        self.merge_hint.setText(tr("merge_hint", language))
         self.search_button.setText(tr("search", language))
         self.clear_button.setText(tr("clear", language))
         self.status_label.setText(tr("ready", language))
@@ -1354,6 +1390,10 @@ class MetaSearchWindow(QMainWindow):
         self._apply_filter(profile.filter)
         self.export_edit.setText(profile.export_target)
         self.with_data_check.setChecked(profile.export_with_data)
+        self.suffix_edit.setText(profile.export_suffix)
+        self.merge_check.setChecked(profile.export_merge)
+        self.merged_name_edit.setText(profile.export_merged_name)
+        self._merge_toggled()
         self.across_check.setChecked(profile.duplicates_across_only)
         self.near_check.setChecked(profile.duplicates_near)
         self.copies_toggle.setChecked(profile.show_copies)
@@ -1375,6 +1415,9 @@ class MetaSearchWindow(QMainWindow):
             filter=self.current_filter(),
             export_target=self.export_edit.text().strip(),
             export_with_data=self.with_data_check.isChecked(),
+            export_suffix=self.suffix_edit.text().strip(),
+            export_merge=self.merge_check.isChecked(),
+            export_merged_name=self.merged_name_edit.text().strip(),
             duplicates_across_only=self.across_check.isChecked(),
             duplicates_near=self.near_check.isChecked(),
             show_copies=self.copies_toggle.isChecked(),
@@ -1544,6 +1587,10 @@ class MetaSearchWindow(QMainWindow):
             str(path),
             self.index_path,
             with_data=self.with_data_check.isChecked(),
+            suffix=self.suffix_edit.text().strip(),
+            merged_name=(
+                self.merged_name_edit.text().strip() if self.merge_check.isChecked() else ""
+            ),
         )
         worker.progress.connect(self.export_view.appendPlainText)
         worker.finished.connect(self._export_done)
@@ -1556,7 +1603,14 @@ class MetaSearchWindow(QMainWindow):
         with Index.open(self.index_path or None, create=False) as index:
             return [hit.photo_id for hit in search(index, self.current_filter())]
 
-    def _export_done(self, results) -> None:
+    def _merge_toggled(self) -> None:
+        wanted = self.merge_check.isChecked()
+        self.merged_name_edit.setEnabled(wanted)
+        if wanted and not self.merged_name_edit.text().strip():
+            self.merged_name_edit.setText(tr("merged_default_name", self.language))
+
+    def _export_done(self, outcome) -> None:
+        results, merged = outcome
         self._busy(False)
         for result in results:
             if not str(result.target):
@@ -1568,8 +1622,32 @@ class MetaSearchWindow(QMainWindow):
                     n=result.target.name, k=result.kept, t=result.kept + result.removed
                 )
             )
-        self.export_view.appendPlainText(tr("export_done", self.language))
-        self.say(tr("export_done", self.language))
+        if merged is None:
+            self.export_view.appendPlainText(tr("export_done", self.language))
+            self.say(tr("export_done", self.language))
+            return
+        self.export_view.appendPlainText("")
+        self.export_view.appendPlainText(
+            tr("merge_done", self.language).format(
+                n=self._n(merged.photographs), t=merged.target.name
+            )
+        )
+        for name, contributed in merged.contributed:
+            self.export_view.appendPlainText(
+                "    {n:<38} {c}".format(n=name[:38], c=self._n(contributed))
+            )
+        if merged.data_bytes:
+            self.export_view.appendPlainText(
+                tr("merge_masks", self.language).format(
+                    m=merged.data_bytes / 1e6, s=merged.sources[0].name
+                )
+            )
+        self.export_view.appendPlainText(tr("merge_open_it", self.language))
+        self.say(
+            tr("merge_done", self.language).format(
+                n=self._n(merged.photographs), t=merged.target.name
+            )
+        )
 
     def _failed(self, message: str) -> None:
         self._busy(False)

@@ -615,7 +615,23 @@ def test_a_reduced_catalog_is_one_file_and_not_three(filled, tmp_path):
     hits = query.search(filled, query.Filter(keywords=("Portrait",)))
     target = tmp_path / "out"
     subset.build(filled, [h.photo_id for h in hits], target)
-    assert sorted(p.name for p in target.iterdir()) == ["test.lrcat"]
+    assert sorted(p.name for p in target.iterdir()) == ["test-Auswahl.lrcat"]
+
+
+def test_a_copy_is_named_so_it_cannot_be_taken_for_the_original(filled, tmp_path):
+    """They are otherwise identical in name.
+
+    One of them is a whole photographic archive and the other is the handful
+    of photographs a search found, and the only thing telling them apart was
+    which folder they were in.
+    """
+    hits = query.search(filled, query.Filter(keywords=("Portrait",)))
+    target = tmp_path / "out"
+    results = subset.build(filled, [h.photo_id for h in hits], target, suffix="-Auslese")
+    assert [r.target.name for r in results] == ["test-Auslese.lrcat"]
+    # ... and it can be turned off for somebody who wants the plain name back.
+    plain = subset.build(filled, [h.photo_id for h in hits], tmp_path / "plain", suffix="")
+    assert [r.target.name for r in plain] == ["test.lrcat"]
 
 
 def test_reducing_refuses_to_overwrite(filled, tmp_path):
@@ -1536,3 +1552,24 @@ def test_discarding_from_the_command_line_needs_saying_so_twice(curated, capsys)
     assert "--yes" in capsys.readouterr().out
     # Nothing was touched by the refusal.
     assert curated.db.execute("select count(*) from photos").fetchone()[0] == 3
+
+
+def test_every_copy_gets_the_suffix_not_only_the_first(filled, library, tmp_path):
+    """The collision counter used to be called ``suffix`` as well.
+
+    The parameter of that name was therefore overwritten after the first
+    catalog, and the second came out as ``bottom_up2.lrcat`` -- carrying
+    neither the suffix nor a name anybody would recognise.
+    """
+    from conftest import CatalogBuilder
+
+    second = CatalogBuilder(tmp_path / "second", "other.lrcat")
+    holiday = second.add_keyword("Urlaub")
+    photo = second.add_photo("B0001.CR2")
+    second.tag(photo, holiday)
+    with Index.open(tmp_path / "two.db") as index:
+        scan([library.catalog_path, second.catalog_path], index)
+        hits = query.search(index, query.Filter(keywords=("Urlaub",)))
+        results = subset.build(index, [h.photo_id for h in hits], tmp_path / "out")
+    assert sorted(r.target.name for r in results) == ["other-Auswahl.lrcat", "test-Auswahl.lrcat"]
+    second.close()

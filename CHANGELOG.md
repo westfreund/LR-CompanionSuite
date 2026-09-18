@@ -16,6 +16,66 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [31.0.0] — 2026-09-18 — "Zusammengelegt"
+
+The export made one reduced catalog per source library and left Lightroom's
+*Import from Another Catalog* to put them together, once per library. Andreas
+asked for that last step to be done here, and for the copies to be named so
+they cannot be taken for the originals.
+
+Verified in Lightroom by Andreas, twice: once on 50 photographs from two
+libraries, and once on a selection built around AI-masked photographs.
+
+### Added
+
+- **A last, optional step: one catalog instead of several.** `lrms export
+  --merge-into NAME`, or the tick on the Export tab. Built from the reduced
+  copies, never from a library, and never handed over unless it passes its
+  checks — a merge that cannot be shown to be sound deletes itself and leaves
+  the copies to be imported the old way.
+- **`lrms merge A.lrcat B.lrcat --to one.lrcat`** for copies that already
+  exist.
+- **A suffix on every copy** (`-Auswahl` by default, and changeable). A
+  reduced export was called exactly what the library is called, and one of
+  them is a whole archive while the other is what a search found.
+- **The suffix and the merge settings travel in a profile**, beside the search
+  criteria and the export target.
+
+### How a merge is made survivable
+
+- **Every id moves, the base catalog's included.** A catalog declares no
+  foreign keys at all, and which columns hold references cannot be worked out
+  from the values: 88 integer columns of a real library hold nothing but
+  numbers that are also valid ids, among them `rating`, `fileHeight` and
+  `dateYear`. So the list of reference columns is named, a named list can be
+  incomplete, and moving *everything* means a column that was missed points at
+  nothing rather than at the wrong row. A photograph missing a keyword is a
+  nuisance; a photograph carrying somebody else's keyword is a lie.
+- **Proven against the trusted path.** Reducing one catalog to A ∪ B and
+  merging the reductions of A and B must produce the same library, table by
+  table. On a real 51,496-photograph catalog that holds for 126 of 135 tables;
+  the rest differ only in rows the reduction already leaves orphaned.
+- **Refused rather than guessed** where catalogs come from different Lightroom
+  versions — Andreas's nine libraries stand at three — or where more than one
+  of them keeps masking data.
+
+### Fixed
+
+- **`.lrcat-data` cannot be merged by copying files.** It is a RocksDB store:
+  `CURRENT` names a `MANIFEST` that lists the files belonging to the database,
+  so another store's files add nothing beside them, and the names collide
+  anyway. The first cut did exactly that and would have handed over a catalog
+  that opens, shows every photograph and has silently lost every AI mask but
+  the first library's. One store now comes along whole, the largest, and a
+  merge where a second library would lose masks is refused.
+- **Every copy gets the suffix, not only the first.** The collision counter
+  was called `suffix` too, so the parameter of that name was overwritten after
+  the first catalog and the second came out as `bottom_up2.lrcat`.
+- **`lrms status` shows each library's Lightroom version** and says so when
+  they differ.
+
+---
+
 ## [30.2.0] — 2026-09-17
 
 ### Changed

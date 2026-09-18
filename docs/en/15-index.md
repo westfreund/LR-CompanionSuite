@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r30.2.0 · Build date 2026-09-17**
+**Revision r31.0.0 · Build date 2026-09-18**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -337,6 +337,41 @@ collections, ratings, all of it.
 Open each in Lightroom, then use File > Import from Another Catalog to merge
 them into the catalog you want.
 ```
+
+### One catalog instead of several
+
+Each library the search touched becomes its own reduced copy, named after it
+with **`-Auswahl`** appended so it cannot be taken for the library itself
+(`--suffix` changes it, an empty one gives the plain name back). Lightroom's
+*Import from Another Catalog* then merges them, once per copy.
+
+The last step does that here instead:
+
+```bash
+lrms export --keyword Wedding --to ~/Desktop/Wedding --merge-into "Wedding 2026"
+lrms merge A.lrcat B.lrcat --to together.lrcat     # for copies that already exist
+```
+
+In the window it is a tick on the Export tab, with a box for the name.
+
+**It is built from the copies, never from a library**, and it is not handed
+over unless it passes its checks: the catalog's integrity, every photograph
+that went in present, every photograph reaching a file, and an id counter
+above everything in it. A merge that cannot be shown to be sound deletes
+itself and leaves the copies to be imported the old way.
+
+**Two things it refuses rather than guesses:**
+
+- **Catalogs from different Lightroom versions.** Columns are matched by name,
+  so whatever a newer schema has and an older one lacks would be dropped in
+  silence, and only for the photographs from the wrong side. `lrms status`
+  shows each library's version. Open the older ones in Lightroom once — that
+  upgrades them — and read them in again.
+- **More than one library with masking data.** `.lrcat-data` is a RocksDB
+  store: `CURRENT` names a `MANIFEST` listing the files that belong to the
+  database, so a second store's files add nothing beside the first's. One
+  store comes along whole — the largest — and where that would lose another
+  library's masks, the merge stops and says which.
 
 ### When the catalog names a drive that is gone
 

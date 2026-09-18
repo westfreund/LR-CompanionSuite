@@ -11,15 +11,17 @@ SPDX-License-Identifier: MIT OR GPL-3.0-or-later
 from __future__ import annotations
 
 import traceback
+from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
 
 from ...logging_setup import get_logger
 from ..duplicates import identical, near, summary
+from ..merge import MergeError, merge
 from ..query import search
 from ..scan import known_catalogs, refresh, scan
 from ..store import Index
-from ..subset import build
+from ..subset import DEFAULT_SUFFIX, build
 
 log = get_logger("metasearch.gui.workers")
 
@@ -161,15 +163,25 @@ class ExportWorker(QObject):
     """Copies each library and reduces the copy to the selection."""
 
     progress = Signal(str)
-    finished = Signal(object)
+    finished = Signal(object)  # (reduced results, merged or None)
     failed = Signal(str)
 
-    def __init__(self, photo_ids, target: str, index_path: str, with_data: bool = True):
+    def __init__(
+        self,
+        photo_ids,
+        target: str,
+        index_path: str,
+        with_data: bool = True,
+        suffix: str = DEFAULT_SUFFIX,
+        merged_name: str = "",
+    ):
         super().__init__()
         self.photo_ids = list(photo_ids)
         self.target = target
         self.index_path = index_path
         self.with_data = with_data
+        self.suffix = suffix
+        self.merged_name = merged_name
 
     def run(self) -> None:
         try:
@@ -180,8 +192,27 @@ class ExportWorker(QObject):
                     self.target,
                     progress=self.progress.emit,
                     with_data=self.with_data,
+                    suffix=self.suffix,
                 )
-            self.finished.emit(results)
+            merged = None
+            made = [result.target for result in results if str(result.target)]
+            if self.merged_name and len(made) > 1:
+                # The last step, and the only optional one. A failure here is a
+                # disappointment rather than a loss: the reduced copies are
+                # written, and Lightroom can still import them one by one.
+                name = self.merged_name
+                if not name.lower().endswith(".lrcat"):
+                    name += ".lrcat"
+                try:
+                    merged = merge(
+                        made,
+                        Path(self.target) / name,
+                        progress=self.progress.emit,
+                        with_data=self.with_data,
+                    )
+                except MergeError as exc:
+                    self.progress.emit(str(exc))
+            self.finished.emit((results, merged))
         except Exception as exc:  # noqa: BLE001 - reported in the window
             log.error("Export failed: %s", traceback.format_exc())
             self.failed.emit(str(exc))

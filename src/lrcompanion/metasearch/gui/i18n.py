@@ -319,6 +319,38 @@ TEXT = {
         "neben dem Katalog ab. Es lässt sich nicht verkleinern und ist oft ein "
         "Vielfaches des Katalogs groß — ohne es verweigert Lightroom das Ergebnis.",
     ),
+    # -- the export's naming, and the optional last step (O-40)
+    "export_suffix": ("Add to each name", "An jeden Namen anhängen"),
+    "export_suffix_hint": (
+        "A copy is otherwise called exactly what the library is called, and one of "
+        "them is a whole archive while the other is what a search found.",
+        "Eine Kopie heißt sonst genau wie die Bibliothek — und die eine ist ein ganzes "
+        "Archiv, die andere das, was eine Suche gefunden hat.",
+    ),
+    "merge_into_one": (
+        "Finally: put the copies into one catalog",
+        "Zum Schluss: die Kopien in einen Katalog zusammenführen",
+    ),
+    "merged_name": ("Call it", "Nennen"),
+    "merged_default_name": ("Auswahl", "Auswahl"),
+    "merge_hint": (
+        "One catalog to open instead of several to import by hand. It is built from "
+        "the copies, never from your libraries — and if it cannot be built soundly it "
+        "is not handed over, leaving the copies to import the old way.",
+        "Ein Katalog zum Öffnen statt mehrerer zum Von-Hand-Importieren. Er entsteht "
+        "aus den Kopien, nie aus deinen Bibliotheken — und lässt er sich nicht "
+        "einwandfrei bauen, wird er nicht herausgegeben; dann bleiben die Kopien zum "
+        "einzelnen Importieren.",
+    ),
+    "merge_done": ("{n} photograph(s) in {t}.", "{n} Foto(s) in {t}."),
+    "merge_masks": (
+        "    Masking data carried across: {m:.0f} MB, from {s}.",
+        "    Mitgenommene Maskendaten: {m:.0f} MB, aus {s}.",
+    ),
+    "merge_open_it": (
+        "Open it in Lightroom. Your libraries were only read.",
+        "In Lightroom öffnen. Deine Bibliotheken wurden nur gelesen.",
+    ),
     "browse": ("Browse…", "Durchsuchen…"),
     "export": ("Export…", "Exportieren…"),
     "export_nothing": (

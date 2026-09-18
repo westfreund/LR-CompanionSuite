@@ -9,7 +9,7 @@
 
 **Zwei Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r30.2.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r31.0.0-blue)](CHANGELOG.md)
 [![Build-Datum](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
@@ -205,8 +205,11 @@ Stichwörter, eingelesen in 26 Sekunden** — ohne eine einzige Bilddatei zu
   bei abgestecktem Laufwerk. Visuelle Ähnlichkeit gibt es bewusst nicht —
   [die Doku sagt, warum](docs/de/15-bibliotheksindex.md).
 - Der Export kopiert jede Bibliothek und verkleinert die Kopie; alles, was
-  übrig bleibt, hat Lightroom selbst geschrieben. Das Zusammenführen macht
-  Lightrooms eigenes *Aus anderem Katalog importieren*.
+  übrig bleibt, hat Lightroom selbst geschrieben — jede Kopie so benannt, dass
+  sie nicht mit ihrer Bibliothek verwechselt wird. Ein letzter, freiwilliger
+  Schritt legt die Kopien in **einen** Katalog zusammen, damit Lightroom einen
+  zum Öffnen hat statt mehrerer zum Importieren; er entsteht nur aus den Kopien
+  und wird nur herausgegeben, wenn er seine Prüfungen besteht.
 - Suche nach Stichwort, Kamera, Objektiv, Bibliothek, Laufwerk, Ordnername,
   Teil eines Dateinamens, Dateiendung, Format, ISO, Brennweite, Blende,
   Aufnahmedatum, Jahr, Monat, Bewertung, Farbmarkierung, GPS-Position und

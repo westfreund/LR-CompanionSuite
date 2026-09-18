@@ -261,6 +261,13 @@ def selection_by_catalog(index: Index, photo_ids: list[int]) -> dict[int, set[in
     return grouped
 
 
+#: Appended to every copy's name, so a reduced export cannot be mistaken for
+#: the library it came from. They are otherwise identical in name, sit in a
+#: folder of their own, and one of them is a whole photographic archive while
+#: the other is fifty photographs.
+DEFAULT_SUFFIX = "-Auswahl"
+
+
 def build(
     index: Index,
     photo_ids: list[int],
@@ -268,6 +275,7 @@ def build(
     progress: Optional[Callable[[str], None]] = None,
     with_data: bool = True,
     repoint: bool = True,
+    suffix: str = DEFAULT_SUFFIX,
 ) -> list[Reduced]:
     """Reduce every catalog the selection touches, into *target_directory*."""
     directory = Path(target_directory).expanduser()
@@ -289,13 +297,15 @@ def build(
             results.append(Reduced(source, Path(""), 0, 0, 0, 0))
             continue
         # Two libraries may be called the same thing; the file names must not
-        # collide in the target directory.
-        stem = row[1]
+        # collide in the target directory. The counter is not called `suffix`:
+        # it was, and the parameter of that name then applied to the first
+        # catalog and to no other, which came out as "bottom_up2.lrcat".
+        stem = "{n}{s}".format(n=row[1], s=suffix or "")
         candidate = stem
-        suffix = 2
+        attempt = 2
         while candidate in used:
-            candidate = "{s}-{n}".format(s=stem, n=suffix)
-            suffix += 1
+            candidate = "{s}-{n}".format(s=stem, n=attempt)
+            attempt += 1
         used.add(candidate)
         results.append(
             reduce_catalog(

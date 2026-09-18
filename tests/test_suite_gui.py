@@ -549,3 +549,45 @@ def test_every_window_shows_the_revision_in_its_masthead(qt_app):
         # program it came from.
         assert "LR-CompanionSuite" in window.statusBar().currentMessage()
         window.close()
+
+
+# -- the export's last step: one catalog instead of several (O-40) ----------
+
+
+def test_the_merge_step_is_off_until_it_is_asked_for(qt_app, index_with_a_library):
+    window = MetaSearchWindow(language="de", index_path=index_with_a_library)
+    assert not window.merge_check.isChecked()
+    assert not window.merged_name_edit.isEnabled()
+    window.merge_check.setChecked(True)
+    # Enabled, and pre-filled -- a name is required and an empty box is a trap.
+    assert window.merged_name_edit.isEnabled()
+    assert window.merged_name_edit.text() == "Auswahl"
+    window.close()
+
+
+def test_the_export_settings_travel_in_a_profile(qt_app, index_with_a_library, tmp_path):
+    """Retyping the suffix and the target name every time is the chore a
+    profile exists to remove."""
+    from lrcompanion.metasearch.gui.profiles import SearchProfile, load_profile, save_profile
+
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.suffix_edit.setText("-Auslese")
+    window.merge_check.setChecked(True)
+    window.merged_name_edit.setText("Island")
+    saved = SearchProfile(
+        name="test",
+        filter=window.current_filter(),
+        export_target=window.export_edit.text(),
+        export_with_data=window.with_data_check.isChecked(),
+        export_suffix=window.suffix_edit.text(),
+        export_merge=window.merge_check.isChecked(),
+        export_merged_name=window.merged_name_edit.text(),
+    )
+    save_profile(saved, tmp_path)
+    back = load_profile("test", tmp_path)
+    assert (back.export_suffix, back.export_merge, back.export_merged_name) == (
+        "-Auslese",
+        True,
+        "Island",
+    )
+    window.close()

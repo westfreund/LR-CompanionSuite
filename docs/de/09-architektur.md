@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r30.2.0 · Build-Datum 2026-09-17**
+**Revision r31.0.0 · Build-Datum 2026-09-18**
 
 ## Leitregel
 
@@ -75,6 +75,7 @@ LR-FolderCraft/
 │   │   ├── curation.py             Markierungen, Filter-Sets, freie Gruppen
 │   │   ├── duplicates.py           Gleichheit und Nähe
 │   │   ├── subset.py               Kataloge kopieren und verkleinern
+│   │   ├── merge.py                die verkleinerten Kopien in einen Katalog
 │   │   ├── volumes.py              Laufwerkskennung je Betriebssystem
 │   │   ├── relink.py               beweisen, wo eine verschobene Bibliothek wirklich liegt
 │   │   ├── main.py                 der Befehl `lrms`
@@ -97,7 +98,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           820 Tests, synthetischer Katalog als Fixture
+├── tests/                           839 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```

@@ -9,7 +9,7 @@
 
 **Three tools that sit beside Adobe Lightroom Classic rather than replacing it.**
 
-[![Revision](https://img.shields.io/badge/revision-r30.2.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r31.0.0-blue)](CHANGELOG.md)
 [![Build date](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20GPL--3.0--or--later-green)](LICENSE)
@@ -196,8 +196,11 @@ because Lightroom already harvested the EXIF at import.
   disconnected. Visual similarity is deliberately not offered —
   [the documentation says why](docs/en/15-index.md).
 - Export copies each library and reduces the copy, so everything that survives
-  was written by Lightroom itself. Merging is Lightroom's own *Import from
-  Another Catalog*.
+  was written by Lightroom itself — each copy named so it cannot be taken for
+  the library it came from. A last, optional step puts the copies into **one**
+  catalog, so Lightroom has one to open instead of several to import; it is
+  built only from the copies and is never handed over unless it passes its
+  checks.
 - Search by keyword, camera, lens, library, drive, folder name, part of a file
   name, extension, format, ISO, focal length, aperture, capture date, year,
   month, rating, colour label, GPS presence and originals/copies, in any
