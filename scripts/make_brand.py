@@ -57,7 +57,7 @@ def check_well_formed(path: Path) -> None:
 def main() -> int:
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtCore import QByteArray, QRectF, Qt
-    from PySide6.QtGui import QGuiApplication, QImage, QPainter
+    from PySide6.QtGui import QGuiApplication, QImage, QImageWriter, QPainter
     from PySide6.QtSvg import QSvgRenderer
 
     # One family per tool, plus the suite's own roof.
@@ -94,6 +94,13 @@ def main() -> int:
                 written += 1
                 print("  {p}  ({src})".format(p=target.relative_to(ROOT), src=source.name))
 
+    # What an operating system wants for an application icon: one file holding
+    # every size. Qt writes both formats itself, so no iconutil and no
+    # third-party converter -- and the installers only have to copy them.
+    written += write_desktop_icons(
+        families["suite"], QByteArray, QRectF, Qt, QImage, QImageWriter, QPainter, QSvgRenderer
+    )
+
     # The repository wears the suite's mark, not one tool's.
     written += write_avatar(
         families["suite"][1], QByteArray, QRectF, Qt, QImage, QPainter, QSvgRenderer
@@ -103,6 +110,58 @@ def main() -> int:
     )
     print("{n} file(s) written".format(n=written))
     return 0
+
+
+#: What macOS and Windows expect inside an icon file. The small cut is used
+#: below 32 px for the same reason it exists at all.
+DESKTOP_SIZES = (16, 24, 32, 48, 64, 128, 256, 512, 1024)
+
+
+def write_desktop_icons(
+    pair, QByteArray, QRectF, Qt, QImage, QImageWriter, QPainter, QSvgRenderer
+) -> int:
+    """One ``.icns`` and one ``.ico``, each holding every size at once.
+
+    Drawn in the ink the platform expects to see on its own background: an
+    application icon is not tinted by the surrounding text colour the way the
+    marks inside the windows are.
+    """
+    full, small = pair
+    written = 0
+    for name, ink in (("suite", "#1b1b1b"),):
+        images = []
+        for size in DESKTOP_SIZES:
+            source = small if size <= SMALL_CUT_UP_TO else full
+            renderer = _render(
+                source.read_text(encoding="utf-8").replace("currentColor", ink),
+                QByteArray,
+                QSvgRenderer,
+            )
+            image = QImage(size, size, QImage.Format_ARGB32)
+            image.fill(Qt.transparent)
+            painter = QPainter(image)
+            painter.setRenderHint(QPainter.Antialiasing, True)
+            renderer.render(painter, QRectF(0, 0, size, size))
+            painter.end()
+            images.append(image)
+        for suffix in ("icns", "ico"):
+            target = BRAND / "{n}.{s}".format(n=name, s=suffix)
+            writer = QImageWriter(str(target), suffix.encode())
+            # The largest cut. Both platforms scale an application icon down
+            # themselves, and Qt's writers take one image.
+            if not writer.write(images[-1]):
+                # Not fatal: the installers fall back to no custom icon, and
+                # an installation without a pretty icon beats no installation.
+                print(
+                    "  could not write {p}: {e}".format(
+                        p=target.relative_to(ROOT), e=writer.errorString()
+                    ),
+                    file=sys.stderr,
+                )
+                continue
+            written += 1
+            print("  {p}  (application icon)".format(p=target.relative_to(ROOT)))
+    return written
 
 
 def _render(source_text, QByteArray, QSvgRenderer):

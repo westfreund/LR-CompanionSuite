@@ -16,6 +16,39 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [33.0.0] — 2026-09-18 — "Angedockt"
+
+Three things from Andreas opening the launcher and looking at it properly.
+
+### Fixed
+
+- **LR-CheckVersion's tile did nothing when clicked.** The launcher matched
+  the tool's key in a chain of `elif`, the fourth tool was added to `TOOLS`
+  and not to the chain, and the chain ended in a bare `return` — so the tile
+  was silent as well as inert. A tool now names its own window
+  (`"module:class"`), which makes `TOOLS` what it always claimed to be: the
+  only place a tool is added. A tile that still cannot open something now says
+  so.
+- **The tiles cut their descriptions off.** They had a fixed height of 190 px,
+  and LR-CheckVersion's three-line description got two and a half: it needed
+  75 px and had 64. A wrapped label reports the height of one line unless
+  somebody asks it for a height at a given width, so it is asked — on every
+  resize, because the width changes with the window.
+
+### Added
+
+- **An entry where the operating system keeps its programs**, with the suite's
+  mark: an application bundle under `~/Applications` on macOS, a `.desktop`
+  file on Linux, a Start menu shortcut on Windows. It points at the launcher
+  inside the virtual environment, so there is still exactly one installation
+  and this is a way in rather than a copy. `--no-app` / `-NoApp` skips it, and
+  uninstalling takes it away again.
+- **`suite.icns` and `suite.ico`**, written by `scripts/make_brand.py` from
+  the same SVG as everything else — Qt writes both formats itself, so no
+  `iconutil` and no third-party converter.
+
+---
+
 ## [32.1.0] — 2026-09-18
 
 ### Changed

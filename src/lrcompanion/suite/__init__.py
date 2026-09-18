@@ -15,14 +15,45 @@ class Tool(NamedTuple):
     name: str
     family: str  # which cut of the mark to draw
     command: str  # what to type instead, for people who prefer typing
+    #: The window this tool opens, as "module:class". Named here rather than
+    #: matched in the launcher: a chain of ``elif key ==`` there fell out of
+    #: step with this list the moment a fourth tool was added, and its tile
+    #: did nothing at all when clicked -- silently, because the chain ended in
+    #: a bare ``return``.
+    window: str = ""
     available: bool = True
 
 
 #: The tools, in the order a newcomer meets them. A tool is added here and the
-#: launcher grows a tile; there is deliberately nothing else to change.
+#: launcher grows a tile that opens it; there is deliberately nothing else to
+#: change, and a test holds that promise.
 TOOLS = [
-    Tool("foldercraft", "LR-FolderCraft", "foldercraft", "lrfc gui"),
-    Tool("metasearch", "LR-MetaSearch", "metasearch", "lrms gui"),
-    Tool("linkrepair", "LR-LinkRepair", "linkrepair", "lrlink gui"),
-    Tool("checkversion", "LR-CheckVersion", "checkversion", "lrcheck gui"),
+    Tool(
+        "foldercraft",
+        "LR-FolderCraft",
+        "foldercraft",
+        "lrfc gui",
+        "lrcompanion.gui.app:MainWindow",
+    ),
+    Tool(
+        "metasearch",
+        "LR-MetaSearch",
+        "metasearch",
+        "lrms gui",
+        "lrcompanion.metasearch.gui.app:MetaSearchWindow",
+    ),
+    Tool(
+        "linkrepair",
+        "LR-LinkRepair",
+        "linkrepair",
+        "lrlink gui",
+        "lrcompanion.linkrepair.gui.app:LinkRepairWindow",
+    ),
+    Tool(
+        "checkversion",
+        "LR-CheckVersion",
+        "checkversion",
+        "lrcheck gui",
+        "lrcompanion.checkversion.gui.app:CheckVersionWindow",
+    ),
 ]

@@ -1,6 +1,6 @@
 # Folder structures and tokens
 
-**Revision r32.1.0 · Build date 2026-09-18**
+**Revision r33.0.0 · Build date 2026-09-18**
 
 A **structure** is an ordered list of **levels**. Each level becomes one
 directory, and each level is a **template** made of literal text and

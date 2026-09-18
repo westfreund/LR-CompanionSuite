@@ -47,6 +47,7 @@ param(
     [switch]$NoGui,
     [switch]$Recreate,
     [switch]$Check,
+    [switch]$NoApp,
     [switch]$Uninstall
 )
 
@@ -139,6 +140,11 @@ if ($Uninstall) {
         $launcher = Join-Path $BinDir $name
         if (Test-Path $launcher) { Remove-Item -Force $launcher }
     }
+    $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) "$AppName.lnk"
+    if (Test-Path $shortcut) { Remove-Item -Force $shortcut }
+    $iconFile = Join-Path $Prefix 'suite.ico'
+    if (Test-Path $iconFile) { Remove-Item -Force $iconFile }
+
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
     if ($userPath -and $userPath.Split(';') -contains $BinDir) {
         $kept = ($userPath.Split(';') | Where-Object { $_ -ne $BinDir }) -join ';'
@@ -148,6 +154,40 @@ if ($Uninstall) {
     Write-Info 'Removed. Your catalogs, photos, logs and profiles were not touched.'
     Write-Host "    Config and profiles remain in: $env:APPDATA\LR-CompanionSuite"
     exit 0
+}
+
+# -- an entry in the Start menu ------------------------------------------------
+#
+# Typing `lrcs` works and always did, but a suite that can only be started from
+# a terminal is one that half the people who want it will never open. The
+# shortcut points at the launcher inside the virtual environment, so there is
+# one installation and this is a way in rather than a copy.
+
+function New-StartMenuShortcut {
+    try {
+        $target = Join-Path $Prefix 'venv\Scripts\lrcs.exe'
+        if (-not (Test-Path $target)) {
+            Write-Warn 'No lrcs.exe to point a shortcut at; skipping the Start menu entry.'
+            return
+        }
+        $programs = [Environment]::GetFolderPath('Programs')
+        $linkPath = Join-Path $programs "$AppName.lnk"
+        $iconSource = Join-Path $PSScriptRoot '..\docs\images\brand\suite.ico'
+        $iconFile = Join-Path $Prefix 'suite.ico'
+        if (Test-Path $iconSource) { Copy-Item -Force $iconSource $iconFile }
+
+        $shell = New-Object -ComObject WScript.Shell
+        $link = $shell.CreateShortcut($linkPath)
+        $link.TargetPath = $target
+        $link.WorkingDirectory = $Prefix
+        $link.Description = 'Tools that stand beside Adobe Lightroom Classic'
+        if (Test-Path $iconFile) { $link.IconLocation = $iconFile }
+        $link.Save()
+        Write-Info "Added a Start menu entry: $AppName"
+    } catch {
+        # Never fatal: an installation without a shortcut is an installation.
+        Write-Warn "Could not create the Start menu entry: $_"
+    }
 }
 
 # -- 1. find a suitable Python ------------------------------------------------
@@ -340,7 +380,8 @@ Write-Host '    lrcheck report --statistics                versions, flags, star
 if (Test-Component 'tui') { Write-Host '    lrfc tui                                   interactive text interface' }
 if (Test-Component 'gui') {
     Write-Host '    lrfc gui                                   graphical interface'
-    Write-Host '    lrcs                                       a launcher offering all three'
+    Write-Host '    lrcs                                       a launcher offering all four'
+    if (-not $NoApp) { New-StartMenuShortcut }
 } else {
     Write-Host ''
     Write-Host 'The graphical interface is not installed. To add it:'

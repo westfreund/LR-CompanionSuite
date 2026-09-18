@@ -1,6 +1,6 @@
 # Installation
 
-**Revision r32.1.0 · Build-Datum 2026-09-18**
+**Revision r33.0.0 · Build-Datum 2026-09-18**
 
 LR-FolderCraft ist ein Python-Paket. Die Installationsskripte legen eine
 isolierte virtuelle Umgebung an, sodass am System-Python nichts verändert wird.
@@ -187,6 +187,25 @@ legen:
 ```bash
 export LRFC_BACKUP_DIR=/Volumes/Backup/lrfc
 ```
+
+## Start über „Programme“ oder das Menü
+
+Das Installationsskript legt zusätzlich einen Eintrag dort an, wo das
+Betriebssystem seine Programme führt — mit der Marke der Suite:
+
+| | Wo |
+| --- | --- |
+| macOS | `~/Applications/LR-CompanionSuite.app` — auch über Spotlight zu finden |
+| Linux | im Anwendungsmenü unter Grafik |
+| Windows | im Startmenü |
+
+Er zeigt auf den Starter innerhalb der virtuellen Umgebung; es gibt also
+weiterhin genau eine Installation, und der Eintrag ist ein Zugang, keine
+Kopie. Beim Deinstallieren verschwindet er wieder.
+
+Überspringen mit `--no-app` (macOS, Linux) oder `-NoApp` (Windows). Angelegt
+wird er nur, wenn die grafische Oberfläche installiert ist — ein Symbol, das
+nichts öffnet, ist schlimmer als keines.
 
 ## Die Sprache
 

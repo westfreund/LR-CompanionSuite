@@ -39,6 +39,10 @@ TEXT = {
         "Lightroom heute schreibt. Liest nur; das Aktualisieren bleibt deine "
         "Bestätigung in Lightroom.",
     ),
+    "cannot_open": (
+        "{n} could not be opened. The log says why.",
+        "{n} ließ sich nicht öffnen. Das Protokoll sagt, warum.",
+    ),
     "open": ("Open", "Öffnen"),
     "or_type": ("or type: {c}", "oder tippen: {c}"),
     "more": ("More to come", "Weitere folgen"),

@@ -12,6 +12,7 @@
 #   ./install/install-macos.sh --with-gui      # add the Qt graphical interface
 #   ./install/install-macos.sh --no-gui        # never ask about the Qt interface
 #   ./install/install-macos.sh --no-path       # do not touch the shell startup file
+#   ./install/install-macos.sh --no-app        # no entry under Applications / in the menu
 #   ./install/install-macos.sh --check         # verify an installation and repair it
 #   ./install/install-macos.sh --recreate      # build the environment from scratch
 #   ./install/install-macos.sh --prefix DIR    # choose the install location
@@ -32,11 +33,16 @@ WITH_TUI=1
 WITH_GUI=-1          # -1 = ask when interactive, 0 = no, 1 = yes
 UNINSTALL=0
 EDIT_PATH=1
+MAKE_ENTRY=1        # an entry under Applications / in the menu
 RECREATE=0
 CHECK_ONLY=0
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# From the single source of truth, so the bundle cannot claim its own number.
+VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' \
+    "$PROJECT_DIR/src/lrcompanion/version.py" 2>/dev/null || true)"
+VERSION="${VERSION:-0.0.0}"
 
 
 # -- components ----------------------------------------------------------------
@@ -231,6 +237,7 @@ while [ $# -gt 0 ]; do
         --with-gui)  WITH_GUI=1; shift ;;
         --no-gui)    WITH_GUI=0; shift ;;
         --no-path)   EDIT_PATH=0; shift ;;
+        --no-app)    MAKE_ENTRY=0; shift ;;
         --recreate)  RECREATE=1; shift ;;
         --check)     CHECK_ONLY=1; shift ;;
         --prefix)    PREFIX="${2:?--prefix needs a directory}"; shift 2 ;;
@@ -241,10 +248,86 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+# -- an entry where the operating system keeps its programs ---------------------
+#
+# Typing `lrcs` works and always did, but a suite that can only be started from
+# a terminal is a suite half the people who want it will never open. On macOS
+# that means a real application bundle (a folder with an Info.plist and an
+# icon); on Linux a .desktop file, which is the same idea with fewer nouns.
+#
+# Both point at the launcher inside the virtual environment, so there is
+# exactly one installation and the entry is a way in rather than a copy.
+
+make_macos_app() {
+    app_dir="$HOME/Applications/$APP_NAME.app"
+    rm -rf "$app_dir"
+    mkdir -p "$app_dir/Contents/MacOS" "$app_dir/Contents/Resources"
+
+    cat > "$app_dir/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>$APP_NAME</string>
+    <key>CFBundleDisplayName</key><string>$APP_NAME</string>
+    <key>CFBundleIdentifier</key><string>de.andy-freund.lr-companion-suite</string>
+    <key>CFBundleExecutable</key><string>$APP_NAME</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>$VERSION</string>
+    <key>CFBundleVersion</key><string>$VERSION</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>LSMinimumSystemVersion</key><string>11.0</string>
+</dict>
+</plist>
+PLIST
+
+    cat > "$app_dir/Contents/MacOS/$APP_NAME" <<LAUNCHER
+#!/bin/sh
+# Opens the launcher out of the virtual environment this installer made.
+# Not a copy of it: there is one installation, and this is a way in.
+exec "$PREFIX/venv/bin/lrcs" "\$@"
+LAUNCHER
+    chmod +x "$app_dir/Contents/MacOS/$APP_NAME"
+
+    if [ -f "$PROJECT_DIR/docs/images/brand/suite.icns" ]; then
+        cp "$PROJECT_DIR/docs/images/brand/suite.icns" "$app_dir/Contents/Resources/AppIcon.icns"
+    fi
+    # Ask the Finder to notice it now rather than at the next login.
+    touch "$app_dir"
+    /usr/bin/touch "$app_dir/Contents/Info.plist" 2>/dev/null || true
+    info "Added $app_dir"
+    info "Find it in Applications, or with Spotlight: $APP_NAME"
+}
+
+make_linux_entry() {
+    entry_dir="$HOME/.local/share/applications"
+    icon_dir="$HOME/.local/share/icons/hicolor/256x256/apps"
+    mkdir -p "$entry_dir" "$icon_dir"
+    if [ -f "$PROJECT_DIR/docs/images/brand/suite-256-dark.png" ]; then
+        cp "$PROJECT_DIR/docs/images/brand/suite-256-dark.png" \
+           "$icon_dir/lr-companion-suite.png"
+    fi
+    cat > "$entry_dir/lr-companion-suite.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=$APP_NAME
+Comment=Tools that stand beside Adobe Lightroom Classic
+Exec=$PREFIX/venv/bin/lrcs
+Icon=lr-companion-suite
+Terminal=false
+Categories=Graphics;Photography;
+DESKTOP
+    info "Added $entry_dir/lr-companion-suite.desktop"
+}
+
 if [ "$UNINSTALL" -eq 1 ]; then
     info "Removing $APP_NAME"
     rm -rf "$PREFIX"
     rm -f "$BIN_DIR/lrcs" "$BIN_DIR/lrfc" "$BIN_DIR/lrms" "$BIN_DIR/lrlink" "$BIN_DIR/lrcheck" "$BIN_DIR/lr-companion-suite"
+    rm -rf "$HOME/Applications/$APP_NAME.app"
+    rm -f "$HOME/.local/share/applications/lr-companion-suite.desktop"
+    rm -f "$HOME/.local/share/icons/hicolor/256x256/apps/lr-companion-suite.png"
     rc="$(shell_startup_file)"
     if [ -f "$rc" ] && grep -Fq "Added by the $APP_NAME installer" "$rc"; then
         # Remove the marker comment and the line after it, nothing else.
@@ -396,6 +479,17 @@ fi
 echo
 ensure_on_path
 
+# An entry where the operating system keeps its programs. Only where the
+# graphical extra is actually installed: an icon that opens nothing is worse
+# than no icon.
+if [ "$MAKE_ENTRY" -eq 1 ] && [ "$WITH_GUI" -eq 1 ]; then
+    case "$(uname -s)" in
+        Darwin) make_macos_app ;;
+        Linux)  make_linux_entry ;;
+        *)      : ;;
+    esac
+fi
+
 cat <<'NEXT'
 
 Next steps:
@@ -423,13 +517,16 @@ fi
 if component_works gui; then
     printf '    lrfc gui                               # the folder window\n'
     printf '    lrms gui                               # the search window\n'
-    printf '    lrcs                                   # a launcher offering all three\n'
+    printf '    lrcs                                   # a launcher offering all four\n'
 else
     printf '\n'
     printf 'The graphical interface is not installed. To add it:\n'
     printf '    %s --with-gui\n' "$0"
 fi
 cat <<'NEXT'
+
+Or open it from Applications: LR-CompanionSuite (macOS), or from the menu
+(Linux). Skip that with --no-app.
 
 Quit Lightroom Classic before running 'lrfc apply'.
 NEXT

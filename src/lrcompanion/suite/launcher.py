@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -67,7 +68,12 @@ class Tile(QFrame):
         self.tool = tool
         self.language = language
         self.setFrameShape(QFrame.StyledPanel)
-        self.setMinimumSize(300, 190)
+        # A minimum *width* so the wrapping is predictable, and no minimum
+        # height at all: a fixed 190 px was what cut the fourth tool's
+        # description off after two and a half of its three lines. The tile is
+        # as tall as what is in it.
+        self.setMinimumWidth(300)
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.MinimumExpanding)
 
         column = QVBoxLayout(self)
         head = QHBoxLayout()
@@ -81,6 +87,10 @@ class Tile(QFrame):
 
         self.what = QLabel()
         self.what.setWordWrap(True)
+        # A wrapped label reports the height of one line until it is asked for
+        # a height at a given width, so it is asked -- see `retranslate`.
+        self.what.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.MinimumExpanding)
+        self.what.setAlignment(Qt.AlignTop)
         column.addWidget(self.what, 1)
 
         self.hint = QLabel()
@@ -96,6 +106,23 @@ class Tile(QFrame):
         self.what.setText(tr("{k}_what".format(k=self.tool.key), language))
         self.hint.setText(tr("or_type", language).format(c=self.tool.command))
         self.open_button.setText(tr("open", language))
+        self._fit_description()
+
+    def _fit_description(self) -> None:
+        """Give the description the height its text actually needs.
+
+        Qt asks a wrapped label for a height *for a width* and the label is
+        happy to answer -- but only if somebody asks. Left alone it reports
+        one line, the layout believes it, and the rest is simply not drawn.
+        """
+        width = max(self.what.width(), self.minimumWidth() - 40)
+        self.what.setMinimumHeight(self.what.heightForWidth(width))
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt naming
+        super().resizeEvent(event)
+        # The width changes as the window does, and so does the number of
+        # lines the text needs.
+        self._fit_description()
 
 
 class ComingTile(QFrame):
@@ -206,25 +233,32 @@ class Launcher(QMainWindow):
         return open_it
 
     def open_tool(self, key: str) -> None:
-        """Open a tool's window, keeping a reference so it is not collected."""
+        """Open a tool's window, keeping a reference so it is not collected.
+
+        The window is named by the tool itself. This used to be a chain of
+        ``elif key ==`` here, which fell out of step with ``TOOLS`` the moment
+        a fourth tool was added: its tile did nothing when clicked, and said
+        nothing either, because the chain ended in a bare ``return``.
+        """
+        import importlib
+
+        wanted = next((tool for tool in TOOLS if tool.key == key), None)
+        if wanted is None or not wanted.window:
+            log.error("No window is named for %s", key)
+            QMessageBox.warning(self, SUITE_NAME, tr("cannot_open", self.language).format(n=key))
+            return
+        module_name, _, class_name = wanted.window.partition(":")
         try:
-            if key == "foldercraft":
-                from ..gui.app import MainWindow
-
-                window = MainWindow(language=self.language)
-            elif key == "metasearch":
-                from ..metasearch.gui.app import MetaSearchWindow
-
-                window = MetaSearchWindow(language=self.language)
-            elif key == "linkrepair":
-                from ..linkrepair.gui.app import LinkRepairWindow
-
-                window = LinkRepairWindow(language=self.language)
-            else:  # pragma: no cover - TOOLS is the only source of keys
-                return
+            window = getattr(importlib.import_module(module_name), class_name)(
+                language=self.language
+            )
         except ImportError as exc:
             log.warning("Cannot open %s: %s", key, exc)
             QMessageBox.warning(self, SUITE_NAME, tr("needs_gui", self.language))
+            return
+        except Exception as exc:  # noqa: BLE001 - a tile that does nothing is worse
+            log.error("Opening %s failed: %s", key, exc)
+            QMessageBox.warning(self, SUITE_NAME, tr("cannot_open", self.language).format(n=key))
             return
         # Without this the window is garbage collected the moment this method
         # returns, and it vanishes as soon as it appears.

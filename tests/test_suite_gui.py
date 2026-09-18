@@ -606,3 +606,65 @@ def test_the_export_settings_travel_in_a_profile(qt_app, index_with_a_library, t
         "Island",
     )
     window.close()
+
+
+# -- every tile opens its tool, and every description fits (O-42) ------------
+
+
+def test_every_tool_in_the_list_can_actually_be_opened(qt_app):
+    """The launcher used to match on the key in a chain of elif.
+
+    A fourth tool was added to TOOLS, the chain was not, and its tile did
+    nothing at all when clicked -- silently, because the chain ended in a bare
+    return. The tool names its own window now, and this checks that every one
+    of them resolves.
+    """
+    import importlib
+
+    from lrcompanion.suite import TOOLS
+
+    for tool in TOOLS:
+        assert tool.window, tool.key
+        module_name, _, class_name = tool.window.partition(":")
+        assert hasattr(importlib.import_module(module_name), class_name), tool.key
+
+
+def test_clicking_a_tile_opens_a_window(qt_app):
+    window = Launcher()
+    for tile in window.tiles:
+        window.open_tool(tile.tool.key)
+    assert len(window.windows) == len(window.tiles)
+    for opened in window.windows:
+        opened.close()
+    window.close()
+
+
+def test_a_tool_whose_window_is_missing_says_so_rather_than_nothing(qt_app, monkeypatch):
+    """A tile that does nothing is the worst of both worlds."""
+    from PySide6.QtWidgets import QMessageBox
+
+    warned = []
+    monkeypatch.setattr(
+        QMessageBox,
+        "warning",
+        staticmethod(lambda *a, **k: warned.append(a[2] if len(a) > 2 else "")),
+    )
+    window = Launcher()
+    window.open_tool("no-such-tool")
+    assert warned
+    assert window.windows == []
+    window.close()
+
+
+def test_every_tile_shows_its_whole_description(qt_app):
+    """The tiles had a fixed height, and the fourth tool's description was the
+    one that no longer fitted -- cut off after two and a half of three lines."""
+    window = Launcher()
+    window.show()
+    for _ in range(30):
+        QCoreApplication.processEvents()
+    for tile in window.tiles:
+        label = tile.what
+        needed = label.heightForWidth(label.width())
+        assert label.height() >= needed, tile.tool.name
+    window.close()
