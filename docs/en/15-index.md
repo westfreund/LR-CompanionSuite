@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r32.0.0 · Build date 2026-09-18**
+**Revision r32.1.0 · Build date 2026-09-18**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -458,10 +458,16 @@ lrms gui            # or through the launcher: lrcs
 
 ![The LR-MetaSearch window](../images/metasearch-en.png)
 
-Four tabs, one per step of the work: **Search**, **Libraries** (drives and
-catalogs, saying which are attached), **Duplicates** and **Export**. The log
+Six tabs, in the order the work happens in: **Settings** (a saved bundle of
+everything below, loadable before anything else), **Libraries** (drives and
+catalogs, saying which are attached), **CheckVersion** (what state each one is
+in, and which are behind), **Search**, **Duplicates** and **Export**. The log
 sits below the tabs because that is where errors appear — and an error behind a
 tab is an error nobody sees. The same lesson the folder window learned in r18.
+
+CheckVersion sits third rather than last for a reason that is not tidiness: a
+library that is behind cannot be merged with one that is not, and finding that
+out at the export is finding it out too late.
 
 The keyword branch opens as a **tree**: every level can be ticked, and ticking
 a branch does not tick what is below it, because a branch already means "here

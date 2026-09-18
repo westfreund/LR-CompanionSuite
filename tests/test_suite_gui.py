@@ -122,17 +122,25 @@ def test_every_tool_has_a_description_in_both_languages():
 
 def test_the_tabs_follow_the_workflow_not_the_alphabet(qt_app):
     """Settings first (loadable before anything else), then libraries, then
-    search -- read the library before searching it, not the other way round."""
+    what state they are in, then search.
+
+    CheckVersion sits third rather than last for a reason that is not tidiness:
+    a library that is behind cannot be merged with one that is not, and finding
+    that out at the export is finding it out too late.
+    """
     window = MetaSearchWindow()
     keys = [key for key, _hint, _page in window.tab_pages]
     assert keys == [
         "tab_settings",
         "tab_libraries",
+        "tab_checkversion",
         "tab_search",
         "tab_duplicates",
         "tab_export",
-        "tab_checkversion",
     ]
+    # The numbers in the labels follow the order, or they are worse than none.
+    numbers = [window.tabs.tabText(i).split(" ")[0] for i in range(window.tabs.count())]
+    assert numbers == ["1", "2", "3", "4", "5", "6"]
     window.close()
 
 

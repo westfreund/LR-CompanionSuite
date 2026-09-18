@@ -19,10 +19,10 @@ TEXT = {
     ),
     "tab_settings": ("1 · Settings", "1 · Einstellungen"),
     "tab_libraries": ("2 · Libraries", "2 · Bibliotheken"),
-    "tab_search": ("3 · Search", "3 · Suche"),
-    "tab_duplicates": ("4 · Duplicates", "4 · Dubletten"),
-    "tab_export": ("5 · Export", "5 · Export"),
-    "tab_checkversion": ("6 · CheckVersion", "6 · CheckVersion"),
+    "tab_search": ("4 · Search", "4 · Suche"),
+    "tab_duplicates": ("5 · Duplicates", "5 · Dubletten"),
+    "tab_export": ("6 · Export", "6 · Export"),
+    "tab_checkversion": ("3 · CheckVersion", "3 · CheckVersion"),
     "tab_checkversion_hint": (
         "What state each library is in, and which are behind the version Lightroom writes today.",
         "In welchem Zustand jede Bibliothek ist, und welche hinter dem Stand "

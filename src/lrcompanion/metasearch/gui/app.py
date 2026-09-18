@@ -211,10 +211,13 @@ class MetaSearchWindow(QMainWindow):
         self.tab_pages = [
             ("tab_settings", "tab_settings_hint", self._settings_page()),
             ("tab_libraries", "tab_libraries_hint", self._libraries_page()),
+            # Third, not last: what state the libraries are in is worth knowing
+            # *before* searching them and long before exporting, because a
+            # library that is behind cannot be merged with one that is not.
+            ("tab_checkversion", "tab_checkversion_hint", self._checkversion_page()),
             ("tab_search", "tab_search_hint", self._search_page()),
             ("tab_duplicates", "tab_duplicates_hint", self._duplicates_page()),
             ("tab_export", "tab_export_hint", self._export_page()),
-            ("tab_checkversion", "tab_checkversion_hint", self._checkversion_page()),
         ]
         for _key, _hint, page in self.tab_pages:
             self.tabs.addTab(page, "")

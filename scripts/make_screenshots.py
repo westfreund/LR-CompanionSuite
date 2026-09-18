@@ -110,6 +110,14 @@ def shoot_gui(catalog: Path) -> None:
         app.processEvents()
 
 
+def _tab(window, key: str) -> int:
+    """Which tab carries *key*, by name rather than by position."""
+    for position, (name, _hint, _page) in enumerate(window.tab_pages):
+        if name == key:
+            return position
+    raise SystemExit("no tab called {k}".format(k=key))
+
+
 def shoot_checkversion(catalog: Path) -> None:
     """The LR-CheckVersion window, looking over a folder of libraries."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -162,7 +170,9 @@ def shoot_metasearch(catalog: Path) -> None:
             app.processEvents()
         # The window opens on the Settings tab -- loadable before anything else
         # -- but the picture that has always illustrated the docs is the search.
-        window.tabs.setCurrentIndex(2)
+        # Chosen by name: the tab order has changed twice, and a number here
+        # silently photographs whatever moved into that position.
+        window.tabs.setCurrentIndex(_tab(window, "tab_search"))
         window.keywords_edit.setText("Urlaub")
         window.do_search()
         for _ in range(400):
@@ -177,7 +187,7 @@ def shoot_metasearch(catalog: Path) -> None:
         # And the Libraries tab, where the index is kept current (O-39): four
         # buttons that are the answer to "how do I update this thing?", and
         # invisible in a picture of the search.
-        window.tabs.setCurrentIndex(1)
+        window.tabs.setCurrentIndex(_tab(window, "tab_libraries"))
         for _ in range(60):
             app.processEvents()
         libraries = IMAGES / "metasearch-{lang}-libraries.png".format(lang=language)

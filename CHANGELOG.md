@@ -16,6 +16,26 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [32.1.0] — 2026-09-18
+
+### Changed
+
+- **CheckVersion is the third tab of LR-MetaSearch, not the last.** Settings,
+  Libraries, **CheckVersion**, Search, Duplicates, Export. Andreas asked for
+  it, and the reason is not tidiness: the tab says which libraries are behind,
+  and a library that is behind cannot be merged with one that is not — so
+  finding that out at the export is finding it out too late. The same lesson
+  as r27.0.0, which put the tabs in the order the work happens in.
+
+### Fixed
+
+- **The screenshot script picks tabs by name, not by number.** It photographed
+  whatever sat in position 2, which after this reordering was the wrong tab.
+  The order has now changed twice; a number there is a trap that springs
+  quietly.
+
+---
+
 ## [32.0.0] — 2026-09-18 — "Gleichstand"
 
 O-41, Andreas's own design: a tool that finds out which libraries are behind

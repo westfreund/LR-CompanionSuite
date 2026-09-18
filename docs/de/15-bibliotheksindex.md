@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r32.0.0 · Build-Datum 2026-09-18**
+**Revision r32.1.0 · Build-Datum 2026-09-18**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -477,11 +477,18 @@ lrms --lang de gui
 
 ![Das LR-MetaSearch-Fenster](../images/metasearch-de.png)
 
-Vier Reiter, einer je Arbeitsschritt: **Suche**, **Bibliotheken** (Laufwerke
-und Kataloge, mit dem Hinweis, was gerade angeschlossen ist), **Dubletten** und
-**Export**. Das Protokoll liegt unter den Reitern, weil dort die Fehler
-erscheinen — und ein Fehler hinter einem Reiter ist ein Fehler, den niemand
-sieht. Dieselbe Lehre wie beim Ordnerfenster in r18.
+Sechs Reiter, in der Reihenfolge der Arbeit: **Einstellungen** (ein
+gespeichertes Bündel aus allem Folgenden, vor allem anderen ladbar),
+**Bibliotheken** (Laufwerke und Kataloge, mit dem Hinweis, was gerade
+angeschlossen ist), **CheckVersion** (in welchem Zustand jede ist und welche
+zurückliegen), **Suche**, **Dubletten** und **Export**. Das Protokoll liegt
+unter den Reitern, weil dort die Fehler erscheinen — und ein Fehler hinter
+einem Reiter ist ein Fehler, den niemand sieht. Dieselbe Lehre wie beim
+Ordnerfenster in r18.
+
+CheckVersion steht an dritter statt an letzter Stelle, und das ist keine
+Ordnungsliebe: Eine zurückliegende Bibliothek lässt sich nicht mit einer
+aktuellen zusammenführen — beim Export erfährt man es zu spät.
 
 Der Stichwort-Ast öffnet sich als **Baum**: Jede Ebene lässt sich anhaken, und
 einen Ast anzuhaken hakt die Unterpunkte nicht mit an — ein Ast bedeutet
