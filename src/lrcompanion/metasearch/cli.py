@@ -249,6 +249,14 @@ def add_subcommands(inner, add_global_flags) -> None:
     p_scan.add_argument("paths", nargs="*", help="folders or .lrcat files to look in")
     p_scan.add_argument("--index", default="", help="where the index file lives")
     p_scan.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="a folder to walk past, by path or shell pattern; repeatable."
+        " Folders holding an export of this tool's own are walked past anyway",
+    )
+    p_scan.add_argument(
         "--include-locked", action="store_true", help="read catalogs Lightroom has open"
     )
     add_global_flags(p_scan)
@@ -283,6 +291,19 @@ def add_subcommands(inner, add_global_flags) -> None:
     p_status.add_argument("--index", default="")
     p_status.add_argument("--all", action="store_true", help="list copies too")
     add_global_flags(p_status)
+
+    p_forget = inner.add_parser(
+        "forget", help="take libraries back out of the index (no file is touched)"
+    )
+    p_forget.add_argument("--index", default="")
+    p_forget.add_argument("names", nargs="*", help="library names, as 'status' lists them")
+    p_forget.add_argument(
+        "--exports",
+        action="store_true",
+        help="every library the index holds that is this tool's own export output",
+    )
+    p_forget.add_argument("-y", "--yes", action="store_true", help="do not ask")
+    add_global_flags(p_forget)
 
     p_find = inner.add_parser("find", help="search across every library")
     p_find.add_argument("--index", default="")
@@ -518,6 +539,7 @@ def _scan(args, language: str) -> int:
                 "  [{n}/{t}] {name}".format(n=n, t=total, name=name), flush=True
             ),
             include_locked=args.include_locked,
+            exclude=args.exclude,
         )
         counts = index.counts()
 
@@ -1035,6 +1057,18 @@ def _report_data_size(index, hits, args, language: str) -> None:
     )
 
 
+#: Why a library contributed nothing, in one line. Keyed by what
+#: ``subset.Planned.why`` says, so a reason added there cannot be dropped here
+#: without a test noticing.
+SKIPPED = {
+    "unreachable": ("the drive is not attached", "das Laufwerk ist nicht angeschlossen"),
+    "inside_the_target": (
+        "it lives in the folder this export writes into",
+        "sie liegt in dem Ordner, in den dieser Export schreibt",
+    ),
+}
+
+
 def _export(args, language: str) -> int:
     # A folder that merely holds *something* is no longer refused: what
     # matters is whether a name this export would write is already taken, and
@@ -1143,13 +1177,13 @@ def _export(args, language: str) -> int:
 
     print()
     for result in results:
-        if not str(result.target):
+        if not result.written:
             print(
-                _(
-                    language,
-                    "  skipped {n}: the drive is not attached",
-                    "  übersprungen: {n} — das Laufwerk ist nicht angeschlossen",
-                ).format(n=result.source.name)
+                "  {s} {n}: {w}".format(
+                    s=_(language, "skipped", "übersprungen"),
+                    n=result.source.name,
+                    w=_(language, *SKIPPED[result.skipped]),
+                )
             )
             continue
         for was, now in result.relinked:
@@ -1174,7 +1208,7 @@ def _export(args, language: str) -> int:
                 else "",
             )
         )
-    made = [result.target for result in results if str(result.target)]
+    made = [result.target for result in results if result.written]
     if not args.merge_into:
         print()
         print(
@@ -1448,11 +1482,73 @@ def _tui(args, language: str) -> int:
     return run_tui(index_path=args.index or "", language=language)
 
 
+def _forget(args, language: str) -> int:
+    """Take libraries out of the index. Their files are never touched.
+
+    An index that can take a library in but not let it go turns every mistake
+    into a permanent one -- and an export folder read in by accident is a
+    mistake that shows up as every photograph being found twice.
+    """
+    from .scan import exports_in_the_index, forget
+
+    with Index.open(args.index or None, create=False) as index:
+        if args.exports:
+            chosen = exports_in_the_index(index)
+        else:
+            wanted = set(args.names)
+            if not wanted:
+                print(
+                    _(
+                        language,
+                        "Name a library, or use --exports.",
+                        "Bitte eine Bibliothek nennen oder --exports benutzen.",
+                    )
+                )
+                return USAGE
+            chosen = [c for c in index.catalogs(include_superseded=True) if c.name in wanted]
+            missing = wanted - {c.name for c in chosen}
+            if missing:
+                print(
+                    _(language, "Not in the index: {n}", "Nicht im Index: {n}").format(
+                        n=", ".join(sorted(missing))
+                    )
+                )
+                return ERROR
+        if not chosen:
+            print(_(language, "Nothing to forget.", "Nichts zu vergessen."))
+            return OK
+        print(
+            _(
+                language,
+                "{n} librar(ies) would be taken out of the index:",
+                "{n} Bibliothek(en) würden aus dem Index entfernt:",
+            ).format(n=len(chosen))
+        )
+        for catalog in chosen:
+            print("  {n:<30} {p}".format(n=catalog.name[:30], p=catalog.full_path))
+        print(
+            _(
+                language,
+                "No file is touched. Reading them in again brings them back.",
+                "Es wird keine Datei angefasst. Erneutes Einlesen holt sie zurück.",
+            )
+        )
+        if not args.yes:
+            answer = input(_(language, "Go ahead? [y/N] ", "Fortfahren? [j/N] ")).strip().lower()
+            if answer not in ("y", "yes", "j", "ja"):
+                print(_(language, "Nothing was done.", "Es wurde nichts getan."))
+                return OK
+        gone = forget(index, chosen)
+    print(_(language, "{n} removed.", "{n} entfernt.").format(n=gone))
+    return OK
+
+
 HANDLERS = {
     "gui": _gui,
     "tui": _tui,
     "scan": _scan,
     "status": _status,
+    "forget": _forget,
     "find": _find,
     "keywords": _keywords,
     "refresh": _refresh,

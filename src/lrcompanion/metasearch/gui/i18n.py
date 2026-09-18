@@ -84,6 +84,51 @@ TEXT = {
     ),
     "no_profile_selected": ("Choose a profile first.", "Bitte zuerst ein Profil wählen."),
     "roots_group": ("Library folders in this profile", "Bibliotheksordner in diesem Profil"),
+    "excludes_group": ("Folders to walk past", "Ordner, die übergangen werden"),
+    # -- taking a library back out of the index
+    "forget_selected": ("Remove from index", "Aus dem Index entfernen"),
+    "forget_exports": ("Remove export copies", "Exportkopien entfernen"),
+    "pick_a_library": ("Choose a library first.", "Bitte zuerst eine Bibliothek wählen."),
+    "forget_confirm": (
+        "Remove {n} librar(ies) from the index?\n  {l}\n\nOnly the index forgets "
+        "them; not one file is touched. Read them in again and they come back.",
+        "{n} Bibliothek(en) aus dem Index entfernen?\n  {l}\n\nNur der Index "
+        "vergisst sie; keine einzige Datei wird angefasst. Erneutes Einlesen holt "
+        "sie zurück.",
+    ),
+    "forget_exports_confirm": (
+        "{n} librar(ies) in the index are copies this tool exported:\n  {l}\n\n"
+        "They make every photograph in them turn up twice in a search. Remove them "
+        "from the index? No file is touched.",
+        "{n} Bibliothek(en) im Index sind Kopien, die dieses Werkzeug exportiert "
+        "hat:\n  {l}\n\nDadurch taucht jedes Foto darin doppelt in der Suche auf. "
+        "Aus dem Index entfernen? Es wird keine Datei angefasst.",
+    ),
+    "forget_no_exports": (
+        "No export copies in the index.",
+        "Keine Exportkopien im Index.",
+    ),
+    "forget_done": ("{n} librar(ies) removed from the index.", "{n} Bibliothek(en) entfernt."),
+    "excludes_hint": (
+        "Anything inside the folders above that a scan should not look at. A folder "
+        "this tool has written an export into is walked past anyway — it says so "
+        "itself — so this is for the rest. A pattern may use * and ?.",
+        "Alles innerhalb der Ordner oben, was beim Einlesen nicht betrachtet werden "
+        "soll. Ein Ordner, in den dieses Werkzeug einen Export geschrieben hat, wird "
+        "ohnehin übergangen — er sagt es selbst —, dies ist für den Rest. Ein Muster "
+        "darf * und ? enthalten.",
+    ),
+    "exclude_add": ("Add folder…", "Ordner hinzufügen…"),
+    "exclude_add_pattern": ("Add pattern…", "Muster hinzufügen…"),
+    "exclude_remove": ("Remove", "Entfernen"),
+    "exclude_where": (
+        "Which folder should be walked past?",
+        "Welcher Ordner soll übergangen werden?",
+    ),
+    "exclude_pattern_prompt": (
+        "A name or pattern to walk past, for example “_TEST” or “*-Auswahl”:",
+        "Name oder Muster zum Übergehen, zum Beispiel „_TEST“ oder „*-Auswahl“:",
+    ),
     "add_root": ("Add folder…", "Ordner hinzufügen…"),
     "remove_root": ("Remove selected", "Ausgewählte entfernen"),
     "scan_all_roots": ("Scan all of these now", "Alle jetzt einlesen"),
@@ -514,6 +559,12 @@ TEXT = {
         "wird im Ordner nichts angefasst.",
     ),
     "export_overwrite": ("Replace", "Ersetzen"),
+    "export_skipped": ("{n}: left out — {w}", "{n}: ausgelassen — {w}"),
+    "skip_unreachable": ("the drive is not attached", "das Laufwerk ist nicht angeschlossen"),
+    "skip_inside_the_target": (
+        "it lives in the folder this export writes into",
+        "sie liegt in dem Ordner, in den dieser Export schreibt",
+    ),
     "export_other_folder": ("Another folder…", "Anderer Ordner…"),
     "export_other_name": ("Another name…", "Anderer Name…"),
     "export_suffix_prompt": (

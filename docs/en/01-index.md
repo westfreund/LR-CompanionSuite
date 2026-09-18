@@ -1,6 +1,6 @@
 # LR-FolderCraft — Overview
 
-**Revision r36.0.1 · Build date 2026-09-18**
+**Revision r37.0.0 · Build date 2026-09-18**
 
 LR-FolderCraft reorganises the folder tree of an Adobe Lightroom Classic
 library. It moves the image files on disk and rewrites the catalog in the same

@@ -47,6 +47,11 @@ class SearchProfile:
 
     name: str = ""
     scan_roots: List[str] = field(default_factory=list)
+    #: Folders inside those roots that a scan walks past, by path or by shell
+    #: pattern. An export folder is walked past without being listed here --
+    #: it says so itself, with a marker file -- but a folder somebody simply
+    #: does not want looked at has to be nameable.
+    scan_excludes: List[str] = field(default_factory=list)
     filter: Filter = field(default_factory=Filter)
     export_target: str = ""
     export_with_data: bool = True
@@ -65,6 +70,7 @@ class SearchProfile:
         return {
             "name": self.name,
             "scan_roots": list(self.scan_roots),
+            "scan_excludes": list(self.scan_excludes),
             "filter": self.filter._asdict(),
             "export_target": self.export_target,
             "export_with_data": self.export_with_data,
@@ -89,6 +95,7 @@ class SearchProfile:
         return cls(
             name=name,
             scan_roots=[str(r) for r in (data.get("scan_roots") or [])],
+            scan_excludes=[str(r) for r in (data.get("scan_excludes") or [])],
             filter=criteria,
             export_target=str(data.get("export_target") or ""),
             export_with_data=bool(data.get("export_with_data", True)),

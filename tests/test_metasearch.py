@@ -690,7 +690,9 @@ def test_a_reduced_catalog_is_one_file_and_not_three(filled, tmp_path):
     hits = query.search(filled, query.Filter(keywords=("Portrait",)))
     target = tmp_path / "out"
     subset.build(filled, [h.photo_id for h in hits], target)
-    assert sorted(p.name for p in target.iterdir()) == ["test-Auswahl.lrcat"]
+    # The export marker is not a journal; everything else has to be the one file.
+    written = sorted(p.name for p in target.iterdir() if p.name != subset.EXPORT_MARKER)
+    assert written == ["test-Auswahl.lrcat"]
 
 
 def test_a_copy_is_named_so_it_cannot_be_taken_for_the_original(filled, tmp_path):
@@ -862,6 +864,116 @@ def test_an_export_can_replace_what_is_there_when_told_to(filled, tmp_path):
     assert again[0].kept == first[0].kept
 
 
+def test_a_library_a_scan_would_reach_through_its_own_export_is_left_alone(filled, tmp_path):
+    """Andreas's 83 lila photographs came back as 164.
+
+    His scan root is the whole drive, and the export folder is on it -- so the
+    reduced copies were read in as libraries of their own, every photograph in
+    them counted a second time, and the next export then tried to reduce its
+    own output back into the folder it was in. The folder says what it is now,
+    and the scan walks past it.
+    """
+    from lrcompanion.metasearch.scan import find_catalogs
+    from lrcompanion.metasearch.subset import EXPORT_MARKER, is_export_folder
+
+    hits = query.search(filled, query.Filter(keywords=("Portrait",)))
+    target = tmp_path / "out"
+    subset.build(filled, [h.photo_id for h in hits], target)
+
+    assert (target / EXPORT_MARKER).is_file()
+    assert is_export_folder(target)
+    assert find_catalogs([target]) == []
+
+    # Delete the marker and it is an ordinary folder again, which is the right
+    # way round: the tool never decides a folder is off limits for ever.
+    (target / EXPORT_MARKER).unlink()
+    assert [p.name for p in find_catalogs([target])] == ["test-Auswahl.lrcat"]
+
+
+def test_folders_can_be_excluded_by_path_and_by_pattern(tmp_path):
+    from lrcompanion.metasearch.scan import find_catalogs
+
+    for folder in ("keep", "_TEST", "Archiv-Auswahl"):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / "Lib.lrcat").write_bytes(b"")
+
+    assert len(find_catalogs([tmp_path])) == 3
+    assert len(find_catalogs([tmp_path], [str(tmp_path / "_TEST")])) == 2
+    assert len(find_catalogs([tmp_path], ["_TEST", "*-Auswahl"])) == 1
+    assert find_catalogs([tmp_path], ["*"]) == []
+
+
+def test_an_export_never_reduces_a_library_out_of_its_own_target(filled, tmp_path):
+    """Which is how a run came to delete the file it was about to read.
+
+    With "Replace" the target of one library was the source of another, and
+    the second one found its own catalog gone: "unable to open database file".
+    """
+    hits = query.search(filled, query.Filter(keywords=("Portrait",)))
+    ids = [h.photo_id for h in hits]
+    target = tmp_path / "out"
+    subset.build(filled, ids, target)
+
+    # Read the copy in as a library of its own, as an older index would hold it.
+    (target / subset.EXPORT_MARKER).unlink()
+    from lrcompanion.metasearch.scan import scan as read_in
+
+    read_in([target], filled)
+    # A *reduced* copy is usually not recognised as a copy of its source: the
+    # fingerprint is a sample of the oldest photographs, and a reduction that
+    # kept twenty out of six thousand overlaps it hardly at all. That is why
+    # Andreas's export copies came into the index as libraries in their own
+    # right, and why 83 photographs came back as 164. Here the library is
+    # small enough to still be recognised, so the search is asked for both.
+    again = query.search(filled, query.Filter(keywords=("Portrait",), include_superseded=True))
+    assert len(again) > len(hits)
+
+    steps = subset.planned(filled, [h.photo_id for h in again], target)
+    inside = [s for s in steps if not s.reachable]
+    assert inside and all(s.why == "inside_the_target" for s in inside)
+    assert all(s.target == subset.NOWHERE for s in inside)
+
+    results = subset.build(filled, [h.photo_id for h in again], target, overwrite=True)
+    skipped = [r for r in results if not r.written]
+    assert skipped and skipped[0].skipped == "inside_the_target"
+    # And what was skipped never reaches a merge as a path. It used to arrive
+    # as Path(""), which is Path("."), which is truthy and exists.
+    assert all(r.target == subset.NOWHERE for r in skipped)
+
+
+def test_nothing_written_is_never_the_working_directory(filled, tmp_path):
+    """``Path("")`` is ``Path(".")``: truthy, existing, and a database to open.
+
+    Every ``if str(result.target)`` let a skipped library through, and the
+    merge was handed the working directory -- "unable to open database file".
+    """
+    from pathlib import Path as P
+
+    assert subset.NOWHERE != P("")
+    assert str(P("")) == "."
+    assert not subset.NOWHERE.exists()
+    assert subset.in_the_way([subset.NOWHERE]) == []
+
+
+def test_export_copies_already_in_the_index_can_be_found_and_forgotten(filled, tmp_path):
+    from lrcompanion.metasearch.scan import exports_in_the_index, forget
+    from lrcompanion.metasearch.scan import scan as read_in
+
+    hits = query.search(filled, query.Filter(keywords=("Portrait",)))
+    target = tmp_path / "out"
+    subset.build(filled, [h.photo_id for h in hits], target)
+    (target / subset.EXPORT_MARKER).unlink()
+    read_in([target], filled)
+    subset.mark_as_export(target)
+
+    found = exports_in_the_index(filled)
+    assert [c.name for c in found] == ["test-Auswahl"]
+    assert forget(filled, found) == 1
+    assert exports_in_the_index(filled) == []
+    # The file itself is untouched; only the index forgot it.
+    assert (target / "test-Auswahl.lrcat").is_file()
+
+
 # -- drives ------------------------------------------------------------------
 
 
@@ -950,7 +1062,9 @@ def test_a_failed_reduction_leaves_no_data_directory_behind(filled, library, tmp
             subset.build(filled, [h.photo_id for h in hits], tmp_path / "out")
     finally:
         subset_module._tables_referring_to_images = original
-    assert list((tmp_path / "out").iterdir()) == []
+    # The marker saying "this is an export folder" is written before the first
+    # copy, so an interrupted run still leaves a folder a scan walks past.
+    assert [p.name for p in (tmp_path / "out").iterdir()] == [subset.EXPORT_MARKER]
 
 
 def test_the_scan_does_not_walk_into_the_blob_directory(tmp_path):
@@ -1366,6 +1480,44 @@ def test_an_unrelated_file_in_the_folder_does_not_stop_the_command_line(filled, 
     )
     assert code == 0
     assert (target / "notes.txt").exists()
+
+
+def test_the_command_line_forgets_libraries_and_finds_the_export_copies(filled, tmp_path, capsys):
+    from lrcompanion.metasearch.main import main
+    from lrcompanion.metasearch.scan import scan as read_in
+
+    hits = query.search(filled, query.Filter(keywords=("Portrait",)))
+    target = tmp_path / "out"
+    subset.build(filled, [h.photo_id for h in hits], target)
+    (target / subset.EXPORT_MARKER).unlink()
+    read_in([target], filled)
+    subset.mark_as_export(target)
+    filled.db.commit()
+    capsys.readouterr()
+
+    assert main(["forget", "--index", str(filled.path), "--exports", "-y"]) == 0
+    printed = capsys.readouterr().out
+    assert "test-Auswahl" in printed
+    assert (target / "test-Auswahl.lrcat").is_file()
+
+    assert main(["forget", "--index", str(filled.path), "nope", "-y"]) == 1
+    assert "nope" in capsys.readouterr().out
+
+    assert main(["forget", "--index", str(filled.path), "-y"]) == 2
+
+
+def test_the_command_line_can_walk_past_a_folder(filled, tmp_path, capsys):
+    from lrcompanion.metasearch.main import main
+
+    skip = tmp_path / "_TEST"
+    skip.mkdir()
+    (skip / "Whatever.lrcat").write_bytes(b"")
+    capsys.readouterr()
+
+    assert (
+        main(["scan", "--index", str(tmp_path / "i.db"), str(tmp_path), "--exclude", "_TEST"]) == 0
+    )
+    assert "Whatever" not in capsys.readouterr().out
 
 
 # -- the same lists from the command line ------------------------------------

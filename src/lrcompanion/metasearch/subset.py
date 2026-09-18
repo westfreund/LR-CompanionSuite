@@ -21,12 +21,15 @@ SPDX-License-Identifier: MIT OR GPL-3.0-or-later
 
 from __future__ import annotations
 
+import json
 import shutil
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 from typing import Callable, NamedTuple, Optional, Sequence
 
 from ..logging_setup import get_logger
+from ..version import REVISION
 from .relink import relink
 from .store import Index
 
@@ -53,6 +56,18 @@ class Reduced(NamedTuple):
     #: Root folders repointed at where the photographs really are, as
     #: (was, now) pairs. Empty when the catalog was already right.
     relinked: tuple = ()
+    #: Whether a copy was actually written. A library whose drive is in a
+    #: cupboard, or that this export would have had to read out of its own
+    #: target folder, is reported rather than dropped -- and *this* is what
+    #: says so. It used to be an empty ``target``, which is a trap:
+    #: ``Path("")`` is ``Path(".")``, which is truthy and exists, so every
+    #: ``if str(result.target)`` let the skipped ones through. That is how a
+    #: merge came to be handed the working directory and answered "unable to
+    #: open database file".
+    written: bool = True
+    #: Why nothing was written, for an interface to say: ``"unreachable"`` or
+    #: ``"inside_the_target"``. Empty when something was.
+    skipped: str = ""
 
 
 class SubsetError(Exception):
@@ -268,6 +283,61 @@ def selection_by_catalog(index: Index, photo_ids: list[int]) -> dict[int, set[in
 DEFAULT_SUFFIX = "-Auswahl"
 
 
+#: What an export leaves in its target folder to say the folder is an export.
+#: Read by the scanner, which then walks past it: the copies in there are this
+#: tool's own output, and indexing them makes every photograph in them turn up
+#: a second time -- 83 lila photographs became 164, and then the export tried
+#: to reduce its own copies back into the folder they were in.
+#:
+#: A file in the folder rather than a remembered list of paths: it travels
+#: with the folder, survives the index being rebuilt, and can be read by
+#: somebody wondering what the folder is. Deleting it makes the folder
+#: ordinary again, which is the right way round.
+EXPORT_MARKER = ".lr-companion-export"
+
+
+def mark_as_export(directory: Path, libraries: Sequence[str] = ()) -> Path:
+    """Write the marker that keeps a scan out of an export folder."""
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / EXPORT_MARKER
+    payload = {
+        "written_by": "LR-MetaSearch {r}".format(r=REVISION),
+        "written_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "libraries": sorted(libraries),
+        "note": (
+            "This folder holds reduced copies made by LR-MetaSearch. It is left "
+            "out of library scans because of this file. Delete the file and the "
+            "folder is scanned like any other."
+        ),
+    }
+    try:
+        path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    except OSError as exc:  # pragma: no cover - a full or read-only disk
+        log.warning("Could not mark %s as an export folder: %s", directory, exc)
+    return path
+
+
+def is_export_folder(directory: Path) -> bool:
+    return (Path(directory) / EXPORT_MARKER).is_file()
+
+
+#: Where a library that was not copied says its copy went. Never ``Path("")``:
+#: that is ``Path(".")``, which is truthy and exists, and it took a merge
+#: being handed the working directory to notice.
+NOWHERE = Path("/dev/null/nowhere")
+
+
+def _inside(path: Path, directory: Path) -> bool:
+    """Is *path* in *directory*, or below it? Resolved, so symlinks agree."""
+    try:
+        here = path.resolve()
+        there = directory.resolve()
+    except OSError:  # pragma: no cover - a path that cannot be resolved
+        here, there = path.absolute(), directory.absolute()
+    return there == here or there in here.parents
+
+
 class Planned(NamedTuple):
     """One catalog an export would write, before anything is written."""
 
@@ -275,9 +345,11 @@ class Planned(NamedTuple):
     target: Path
     #: Photograph ids from that library, so :func:`build` needs no second pass.
     keep_ids: set
-    #: False when the drive is not attached: named, so an interface can say
-    #: which library will be missing rather than leaving a silent gap.
+    #: False when nothing will be written for this library: named, so an
+    #: interface can say which one will be missing rather than leaving a
+    #: silent gap. ``why`` says which of the two reasons it was.
     reachable: bool
+    why: str = ""
 
 
 def planned(
@@ -308,7 +380,15 @@ def planned(
             continue
         source = Path(row[0])
         if not source.exists():
-            out.append(Planned(source, Path(""), local_ids, False))
+            out.append(Planned(source, NOWHERE, local_ids, False, "unreachable"))
+            continue
+        if _inside(source, directory):
+            # A library that lives in the folder this export writes into is
+            # this export's own output from last time. Reducing it would put
+            # a copy of a copy beside the original -- and with "Replace" the
+            # run would delete the very file it was about to read, which is
+            # what handed a merge the working directory.
+            out.append(Planned(source, NOWHERE, local_ids, False, "inside_the_target"))
             continue
         # Two libraries may be called the same thing; the file names must not
         # collide in the target directory. The counter is not called `suffix`:
@@ -335,7 +415,7 @@ def in_the_way(targets: Sequence[Path]) -> list[Path]:
     """
     there = []
     for target in targets:
-        if not str(target):
+        if Path(target) == NOWHERE:
             continue
         if Path(target).exists() or data_directory(Path(target)).exists():
             there.append(Path(target))
@@ -416,10 +496,28 @@ def build(
 ) -> list[Reduced]:
     """Reduce every catalog the selection touches, into *target_directory*."""
     results = []
-    for step in planned(index, photo_ids, target_directory, suffix):
+    steps = planned(index, photo_ids, target_directory, suffix)
+    # Marked before the first copy, not after the last: a run that is
+    # interrupted half way still leaves a folder a scan will walk past.
+    mark_as_export(
+        Path(target_directory).expanduser(),
+        [step.source.stem for step in steps if step.reachable],
+    )
+    for step in steps:
         if not step.reachable:
-            log.warning("Skipping %s: the drive is not attached", step.source)
-            results.append(Reduced(step.source, Path(""), 0, 0, 0, 0))
+            log.warning("Skipping %s: %s", step.source, step.why or "unreachable")
+            results.append(
+                Reduced(
+                    step.source,
+                    NOWHERE,
+                    0,
+                    0,
+                    0,
+                    0,
+                    written=False,
+                    skipped=step.why or "unreachable",
+                )
+            )
             continue
         if overwrite:
             clear_the_way(step.target)

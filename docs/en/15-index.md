@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r36.0.1 · Build date 2026-09-18**
+**Revision r37.0.0 · Build date 2026-09-18**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -75,6 +75,43 @@ index is for.
 own Lightroom UUIDs before a library is re-read and re-attached afterwards.
 What cannot be placed — because that drive was not attached — waits until it
 can be, rather than being thrown away.
+
+### Folders a scan walks past
+
+Lightroom's own working directories, always — a previews bundle holds no
+catalogs and costs minutes to walk.
+
+And **folders this tool has written an export into**. Each export leaves a
+`.lr-companion-export` file in its target folder, and a scan that meets one
+turns round. Without it the reduced copies come into the index as libraries in
+their own right, beside the libraries they were made from: every photograph is
+then found twice — 83 became 164 — and the next export tries to reduce its own
+output back into the folder it is in. The marker is written before the first
+copy, so an interrupted export still leaves a folder a scan walks past.
+Delete the file and the folder is scanned like any other; the tool never
+decides a folder is off limits for ever.
+
+Beyond that, **your own exclusions**, kept in the profile beside the library
+folders: a folder picked by name, or a pattern such as `_TEST` or `*-Auswahl`.
+
+```bash
+lrms scan /Volumes/Photos --exclude /Volumes/Photos/_TEST --exclude "*-Auswahl"
+```
+
+### Taking a library back out
+
+An index that can take a library in but not let it go turns every mistake into
+a permanent one:
+
+```bash
+lrms status                     # the names, as the index holds them
+lrms forget "Zoa-Auswahl"       # one, by name
+lrms forget --exports           # every export copy the index swallowed
+```
+
+In the window they are two buttons under the library list. **No file is
+touched** — only the index forgets, and reading the library in again brings it
+back, marks and groups included.
 
 ### Where the index file lives
 

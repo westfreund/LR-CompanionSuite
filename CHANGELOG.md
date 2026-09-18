@@ -16,6 +16,56 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [37.0.0] — 2026-09-18 — "Ausgenommen"
+
+Andreas: the export failed with "unable to open database file", a search for
+83 lila photographs came back with 164, and the export folder should not be
+scanned in the first place. One cause runs through all of it — the export's own
+copies were read into the index as libraries.
+
+### Fixed
+
+- **`Path("")` is `Path(".")`.** The reduction used an empty path to mean "no
+  copy was written", and every guard was `if str(result.target)` — which is
+  `"."`: truthy, and a directory that exists. So a library that contributed
+  nothing was handed on as if it had, and the merge tried to open the working
+  directory: **"unable to open database file"**. A skipped library now says so
+  with a flag of its own, and a reason an interface can print.
+- **The export could delete the file it was about to read.** With Replace, the
+  target for one library was the source of another — because the copies from
+  last time were in the index. A library that lives inside the folder the
+  export writes into is left out, and said to be.
+- **83 photographs came back as 164.** The reduced copies were in the index
+  beside the libraries they came from, so every photograph was found twice.
+
+### Added
+
+- **An export folder says what it is.** Each export leaves a
+  `.lr-companion-export` file in its target folder, written before the first
+  copy so an interrupted run still leaves a marked folder. A scan walks past
+  any folder carrying it, and a refresh no longer re-reads libraries in one.
+  Delete the file and the folder is ordinary again — the tool never decides a
+  folder is off limits for ever.
+- **Exclusions of your own**, in the profile beside the library folders: a
+  folder chosen by name, or a pattern such as `*-Auswahl`. `lrms scan
+  --exclude PATH` on the command line, repeatable.
+- **Libraries can be taken back out of the index.** *Remove from index* and
+  *Remove export copies* on the Libraries tab, `lrms forget NAME` and
+  `lrms forget --exports` on the command line. No file is touched; reading them
+  in again brings them back, marks and groups included.
+- **`Index.forget_catalog_by_id()`**, so an interface holding a listed row can
+  take it away without going back to the database for a pair of strings — and
+  a library recorded as a copy of a forgotten one stops pointing at nothing.
+
+### Verified
+
+Against Andreas's own drive, end to end: 83 lila photographs from four
+libraries, four reduced copies, and one merged `Lila.lrcat` — 83 photographs,
+83 develop settings, 149 folders, 13 collections, 159 keywords, `integrity_check`
+ok, the id counter still REAL, and 5.7 GB of masking data carried across.
+
+---
+
 ## [36.0.1] — 2026-09-18
 
 ### Fixed

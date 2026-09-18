@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r36.0.1 · Build-Datum 2026-09-18**
+**Revision r37.0.0 · Build-Datum 2026-09-18**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -78,6 +78,44 @@ zerstören, wofür der Index da ist.
 Einlesen gegen die Lightroom-eigenen Foto-UUIDs notiert und danach wieder
 angeheftet. Was sich nicht zuordnen lässt — weil jenes Laufwerk gerade nicht
 angeschlossen war — wartet, statt verworfen zu werden.
+
+### Ordner, die beim Einlesen übergangen werden
+
+Lightrooms eigene Arbeitsverzeichnisse immer — ein Vorschaubündel enthält
+keine Kataloge und kostet Minuten.
+
+Und **Ordner, in die dieses Werkzeug einen Export geschrieben hat**. Jeder
+Export hinterlässt im Zielordner eine Datei `.lr-companion-export`, und ein
+Einlesevorgang, der darauf trifft, kehrt um. Ohne sie kommen die verkleinerten
+Kopien als eigenständige Bibliotheken in den Index, neben die Bibliotheken, aus
+denen sie entstanden: Jedes Foto wird dann doppelt gefunden — aus 83 wurden
+164 — und der nächste Export versucht, seine eigene Ausgabe erneut in den
+Ordner hinein zu verkleinern. Die Markierung wird vor der ersten Kopie
+geschrieben, sodass auch ein abgebrochener Export einen übergangenen Ordner
+hinterlässt. Wird die Datei gelöscht, ist der Ordner wieder ein ganz normaler;
+das Werkzeug erklärt keinen Ordner auf Dauer für tabu.
+
+Darüber hinaus **eigene Ausnahmen**, im Profil neben den Bibliotheksordnern:
+ein per Namen gewählter Ordner oder ein Muster wie `_TEST` oder `*-Auswahl`.
+
+```bash
+lrms scan /Volumes/Fotos --exclude /Volumes/Fotos/_TEST --exclude "*-Auswahl"
+```
+
+### Eine Bibliothek wieder herausnehmen
+
+Ein Index, der eine Bibliothek aufnehmen, aber nicht wieder hergeben kann,
+macht aus jedem Versehen einen Dauerzustand:
+
+```bash
+lrms status                     # die Namen, wie der Index sie führt
+lrms forget "Zoa-Auswahl"       # eine, per Name
+lrms forget --exports           # alle Exportkopien, die der Index geschluckt hat
+```
+
+Im Fenster sind es zwei Schaltflächen unter der Bibliotheksliste. **Es wird
+keine Datei angefasst** — nur der Index vergisst; erneutes Einlesen holt die
+Bibliothek samt Markierungen und Gruppen zurück.
 
 ### Wo die Indexdatei liegt
 

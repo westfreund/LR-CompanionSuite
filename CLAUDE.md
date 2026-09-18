@@ -122,10 +122,10 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
 
 ## Where things stand
 
-At the time this file was last touched: **r36.0.1 "Platzgemacht"**, four tools
+At the time this file was last touched: **r37.0.0 "Ausgenommen"**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-930 tests, all green. Check `src/lrcompanion/version.py` and
+937 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 
@@ -144,6 +144,19 @@ When something is done, close its entry in the same revision — and give it an
 entry at all: the merge shipped in r31 with its O-40 number living only in a
 code comment, so the entry that would have described its one real limitation
 did not exist until r35.
+
+**The export's own output must never come back in as input.** An export
+folder carries `.lr-companion-export` (see `subset.mark_as_export`); scans and
+refreshes walk past it, `scan.exports_in_the_index()` finds copies an older
+index already swallowed, and `subset.planned()` refuses a source that lies
+inside the run's own target. Before r37.0.0 the copies came in as libraries:
+83 photographs were found as 164, and "Replace" deleted the file it was about
+to read.
+
+**Never use `Path("")` as a sentinel** — it is `Path(".")`: truthy, existing,
+and openable. Use `subset.NOWHERE` and the `written` flag. Every
+`if str(result.target)` guard in the project was silently always-true until
+r37.0.0.
 
 **AppleDouble bites on deletion too, not only on moving and copying.** On
 exFAT the kernel removes `._X` with `X`, and `shutil.rmtree` lists a directory

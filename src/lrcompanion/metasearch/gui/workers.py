@@ -34,15 +34,18 @@ class ScanWorker(QObject):
     finished = Signal(object, object)  # outcomes, counts
     failed = Signal(str)
 
-    def __init__(self, roots, index_path: str):
+    def __init__(self, roots, index_path: str, exclude=()):
         super().__init__()
         self.roots = list(roots)
         self.index_path = index_path
+        self.exclude = list(exclude)
 
     def run(self) -> None:
         try:
             with Index.open(self.index_path or None) as index:
-                outcomes = scan(self.roots, index, progress=self.progress.emit)
+                outcomes = scan(
+                    self.roots, index, progress=self.progress.emit, exclude=self.exclude
+                )
                 counts = index.counts()
             self.finished.emit(outcomes, counts)
         except Exception as exc:  # noqa: BLE001 - reported in the window
@@ -227,7 +230,7 @@ class ExportWorker(QObject):
                 )
             merged = None
             unmerged = None
-            made = [result.target for result in results if str(result.target)]
+            made = [result.target for result in results if result.written]
             if self.merged_name and len(made) < 2:
                 unmerged = Unmerged("one")
             elif self.merged_name:

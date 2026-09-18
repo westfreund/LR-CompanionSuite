@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r36.0.1 · Build date 2026-09-18**
+**Revision r37.0.0 · Build date 2026-09-18**
 
 This document preserves the request that created LR-FolderCraft, a generic
 prompt for regenerating a comparable tool from scratch, and the context needed
@@ -629,6 +629,26 @@ pre-flight checks, execute with a progress callback. Then:
   small. Chunk a copy that is worth chunking -- a few megabytes -- and leave
   the rest alone: a percentage on a file that is gone before it is read is
   noise, and a rename has no middle to report.
+* **A tool's own output must not come back in as input.** An index built by
+  scanning a drive found the export folder on that same drive and read the
+  reduced copies in as libraries: every photograph turned up twice, and the
+  next export then tried to reduce its own output back into the folder it was
+  in -- deleting, under "replace", the very file it was about to read. Have the
+  output *say what it is*, with a marker file the scan walks past, written
+  before the first copy so an interrupted run leaves a marked folder too. A
+  marker in the folder beats a remembered list of paths: it survives the index
+  being rebuilt, it travels with the folder, and deleting it is how somebody
+  says "scan this after all". Add an explicit exclusion list beside it, because
+  not every folder somebody wants left alone is one you wrote. And, separately
+  from all of that, refuse to read a source that lies inside the run's own
+  target -- the guarantee has to hold even when the index is wrong.
+* **Never use an empty path as a sentinel.** ``Path("")`` is ``Path(".")``: it
+  is truthy, it exists, and it is a directory a database driver will try to
+  open. A record meaning "nothing was written here" said so with an empty
+  target, every caller tested it with ``if str(record.target)``, and the answer
+  was always yes -- so a library that contributed nothing was passed on as if
+  it had, and the error surfaced two layers away as "unable to open database
+  file". Say it with a boolean and a reason, or with a path that cannot exist.
 * **On a photography drive, entries move under a directory walk.** macOS keeps
   a file's metadata in an ``._X`` companion beside ``X`` on exFAT and removes
   the companion together with its partner. Anything that lists a directory once
@@ -751,7 +771,7 @@ already taken and the questions still open.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # expect 930 passing
+python -m pip install -e '.[dev]' && pytest        # expect 937 passing
 ```
 
 Then read, in this order:

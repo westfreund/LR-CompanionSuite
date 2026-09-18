@@ -143,6 +143,8 @@ class MetaSearchWindow(QMainWindow):
         #: and what "scan everything again" scans, as opposed to the one-off
         #: folder the Libraries tab's own button asks for each time.
         self.scan_roots: List[str] = []
+        #: Folders inside those roots that a scan walks past.
+        self.scan_excludes: List[str] = []
         self._build()
         self._retranslate()
         self.resize(1080, 780)
@@ -314,6 +316,31 @@ class MetaSearchWindow(QMainWindow):
         roots_actions.addWidget(self.scan_all_roots_button)
         roots_column.addLayout(roots_actions)
         column.addWidget(self.roots_group, 1)
+
+        # Folders inside those roots that a scan walks past. An export folder
+        # says so itself and needs no entry here; this is for the ones nobody
+        # can be expected to explain to a machine.
+        self.excludes_group = QGroupBox()
+        excludes_column = QVBoxLayout(self.excludes_group)
+        self.excludes_hint = QLabel()
+        self.excludes_hint.setWordWrap(True)
+        excludes_column.addWidget(self.excludes_hint)
+        self.excludes_list = QListWidget()
+        self.excludes_list.setSelectionMode(QListWidget.ExtendedSelection)
+        excludes_column.addWidget(self.excludes_list, 1)
+        excludes_actions = QHBoxLayout()
+        self.add_exclude_button = QPushButton()
+        self.add_exclude_button.clicked.connect(self.add_scan_exclude)
+        excludes_actions.addWidget(self.add_exclude_button)
+        self.add_exclude_pattern_button = QPushButton()
+        self.add_exclude_pattern_button.clicked.connect(self.add_scan_exclude_pattern)
+        excludes_actions.addWidget(self.add_exclude_pattern_button)
+        self.remove_exclude_button = QPushButton()
+        self.remove_exclude_button.clicked.connect(self.remove_selected_excludes)
+        excludes_actions.addWidget(self.remove_exclude_button)
+        excludes_actions.addStretch(1)
+        excludes_column.addLayout(excludes_actions)
+        column.addWidget(self.excludes_group)
         return page
 
     #: The fields whose typed text is a "contains", because somebody typing a
@@ -760,9 +787,79 @@ class MetaSearchWindow(QMainWindow):
         self.library_table = QTableWidget(0, 6)
         self.library_table.verticalHeader().setVisible(False)
         self.library_table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.library_table.setSelectionBehavior(QTableWidget.SelectRows)
         libraries.addWidget(self.library_table)
+        library_actions = QHBoxLayout()
+        # An index that can take a library in but not let it go turns every
+        # mistake into a permanent one -- and the copies an export leaves
+        # behind were exactly that, until the folder learnt to say what it is.
+        self.forget_button = QPushButton()
+        self.forget_button.clicked.connect(self.forget_libraries)
+        library_actions.addWidget(self.forget_button)
+        self.forget_exports_button = QPushButton()
+        self.forget_exports_button.clicked.connect(self.forget_export_libraries)
+        library_actions.addWidget(self.forget_exports_button)
+        library_actions.addStretch(1)
+        libraries.addLayout(library_actions)
         column.addWidget(self.libraries_group, 1)
         return page
+
+    def _selected_libraries(self) -> List[str]:
+        rows = sorted({item.row() for item in self.library_table.selectedItems()})
+        names = []
+        for row in rows:
+            item = self.library_table.item(row, 0)
+            if item is not None:
+                names.append(item.text())
+        return names
+
+    def forget_libraries(self) -> None:
+        """Drop the chosen libraries from the index. The files are not touched."""
+        from ..scan import forget
+
+        names = self._selected_libraries()
+        if not names:
+            QMessageBox.information(self, METASEARCH_NAME, tr("pick_a_library", self.language))
+            return
+        answer = QMessageBox.question(
+            self,
+            METASEARCH_NAME,
+            tr("forget_confirm", self.language).format(n=len(names), l="\n  ".join(names)),
+            QMessageBox.Yes | QMessageBox.Cancel,
+            QMessageBox.Cancel,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        with Index.open(self.index_path or None, create=False) as index:
+            chosen = [c for c in index.catalogs(include_superseded=True) if c.name in names]
+            gone = forget(index, chosen)
+        self._refresh_libraries()
+        self.say(tr("forget_done", self.language).format(n=gone))
+
+    def forget_export_libraries(self) -> None:
+        """Drop every library the index holds that is this tool's own output."""
+        from ..scan import exports_in_the_index, forget
+
+        with Index.open(self.index_path or None, create=False) as index:
+            found = exports_in_the_index(index, self.scan_excludes)
+            if not found:
+                QMessageBox.information(
+                    self, METASEARCH_NAME, tr("forget_no_exports", self.language)
+                )
+                return
+            names = "\n  ".join(c.name for c in found)
+            answer = QMessageBox.question(
+                self,
+                METASEARCH_NAME,
+                tr("forget_exports_confirm", self.language).format(n=len(found), l=names),
+                QMessageBox.Yes | QMessageBox.Cancel,
+                QMessageBox.Cancel,
+            )
+            if answer != QMessageBox.Yes:
+                return
+            gone = forget(index, found)
+        self._refresh_libraries()
+        self.say(tr("forget_done", self.language).format(n=gone))
 
     def _duplicates_page(self) -> QWidget:
         page = QWidget()
@@ -1065,6 +1162,11 @@ class MetaSearchWindow(QMainWindow):
         self.profile_export_button.setText(tr("profile_export", language))
         self.profile_import_button.setText(tr("profile_import", language))
         self.roots_group.setTitle(tr("roots_group", language))
+        self.excludes_group.setTitle(tr("excludes_group", language))
+        self.excludes_hint.setText(tr("excludes_hint", language))
+        self.add_exclude_button.setText(tr("exclude_add", language))
+        self.add_exclude_pattern_button.setText(tr("exclude_add_pattern", language))
+        self.remove_exclude_button.setText(tr("exclude_remove", language))
         self.add_root_button.setText(tr("add_root", language))
         self.remove_root_button.setText(tr("remove_root", language))
         self.scan_all_roots_button.setText(tr("scan_all_roots", language))
@@ -1124,6 +1226,8 @@ class MetaSearchWindow(QMainWindow):
             button.setToolTip(tr("{k}_hint".format(k=key), language))
         self.drives_group.setTitle(tr("drives", language))
         self.libraries_group.setTitle(tr("libraries", language))
+        self.forget_button.setText(tr("forget_selected", language))
+        self.forget_exports_button.setText(tr("forget_exports", language))
         self.drive_table.setHorizontalHeaderLabels(
             [
                 tr("col_drive", language),
@@ -1501,6 +1605,32 @@ class MetaSearchWindow(QMainWindow):
     def _refresh_roots_list(self) -> None:
         self.roots_list.clear()
         self.roots_list.addItems(self.scan_roots)
+        self.excludes_list.clear()
+        self.excludes_list.addItems(self.scan_excludes)
+
+    def add_scan_exclude(self) -> None:
+        directory = QFileDialog.getExistingDirectory(
+            self, tr("exclude_where", self.language), str(Path.home())
+        )
+        if directory and directory not in self.scan_excludes:
+            self.scan_excludes.append(directory)
+            self._refresh_roots_list()
+
+    def add_scan_exclude_pattern(self) -> None:
+        text, accepted = QInputDialog.getText(
+            self, METASEARCH_NAME, tr("exclude_pattern_prompt", self.language)
+        )
+        text = text.strip()
+        if accepted and text and text not in self.scan_excludes:
+            self.scan_excludes.append(text)
+            self._refresh_roots_list()
+
+    def remove_selected_excludes(self) -> None:
+        chosen = {item.text() for item in self.excludes_list.selectedItems()}
+        if not chosen:
+            return
+        self.scan_excludes = [e for e in self.scan_excludes if e not in chosen]
+        self._refresh_roots_list()
 
     def add_scan_root(self) -> None:
         directory = QFileDialog.getExistingDirectory(
@@ -1521,7 +1651,9 @@ class MetaSearchWindow(QMainWindow):
             QMessageBox.information(self, METASEARCH_NAME, tr("no_roots_yet", self.language))
             return
         self._busy(True, tr("working", self.language))
-        worker = ScanWorker(list(self.scan_roots), self.index_path)
+        worker = ScanWorker(
+            list(self.scan_roots), self.index_path, exclude=list(self.scan_excludes)
+        )
         worker.progress.connect(self._scan_progress)
         worker.finished.connect(self._scan_done)
         worker.failed.connect(self._failed)
@@ -1601,6 +1733,7 @@ class MetaSearchWindow(QMainWindow):
             self.say(str(exc))
             return
         self.scan_roots = list(profile.scan_roots)
+        self.scan_excludes = list(profile.scan_excludes)
         self._refresh_roots_list()
         self._apply_filter(profile.filter)
         self.export_edit.setText(profile.export_target)
@@ -1627,6 +1760,7 @@ class MetaSearchWindow(QMainWindow):
         profile = SearchProfile(
             name=name,
             scan_roots=list(self.scan_roots),
+            scan_excludes=list(self.scan_excludes),
             filter=self.current_filter(),
             export_target=self.export_edit.text().strip(),
             export_with_data=self.with_data_check.isChecked(),
@@ -1983,7 +2117,12 @@ class MetaSearchWindow(QMainWindow):
         results, merged, unmerged = outcome
         self._busy(False)
         for result in results:
-            if not str(result.target):
+            if not result.written:
+                self.export_view.appendPlainText(
+                    tr("export_skipped", self.language).format(
+                        n=result.source.name, w=tr("skip_" + result.skipped, self.language)
+                    )
+                )
                 continue
             for was, now in result.relinked:
                 self.export_view.appendPlainText("{w}  ->  {n}".format(w=was, n=now))

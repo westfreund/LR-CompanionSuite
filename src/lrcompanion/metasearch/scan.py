@@ -10,15 +10,17 @@ SPDX-License-Identifier: MIT OR GPL-3.0-or-later
 from __future__ import annotations
 
 import contextlib
+import fnmatch
 import hashlib
 import logging
 import os
 from pathlib import Path
-from typing import Callable, Iterator, NamedTuple, Optional
+from typing import Callable, Iterator, NamedTuple, Optional, Sequence
 
 from ..catalog.db import is_locked, open_catalog
 from ..logging_setup import get_logger
 from .store import DETAIL, Index
+from .subset import is_export_folder
 from .volumes import describe, mount_point
 
 log = get_logger("metasearch.scan")
@@ -104,8 +106,36 @@ class Outcome(NamedTuple):
     detail: str = ""
 
 
-def find_catalogs(roots: list[str | Path]) -> list[Path]:
-    """Every ``.lrcat`` below *roots*, newest-looking name last."""
+def _excluded(directory: Path, patterns: Sequence[str]) -> bool:
+    """Does *directory* match one of the operator's own exclusions?
+
+    Matched against the whole path and against the folder's own name, with
+    shell wildcards, because both are how people describe a place they do not
+    want looked at: ``/Volumes/Extreme Pro/_TEST`` and ``_*`` alike.
+    """
+    text = str(directory)
+    name = directory.name
+    for pattern in patterns:
+        wanted = str(Path(pattern).expanduser()).rstrip("/")
+        if not wanted:
+            continue
+        if text == wanted or text.startswith(wanted + os.sep):
+            return True
+        if fnmatch.fnmatch(text, wanted) or fnmatch.fnmatch(name, wanted):
+            return True
+    return False
+
+
+def find_catalogs(roots: list[str | Path], exclude: Sequence[str] = ()) -> list[Path]:
+    """Every ``.lrcat`` below *roots*, newest-looking name last.
+
+    Two kinds of place are walked past. Lightroom's own working directories,
+    which hold no catalogs and cost minutes; and folders this tool has written
+    an export into, which hold *copies* of the libraries above them -- index
+    those and every photograph is found twice, and the next export tries to
+    reduce its own output. *exclude* adds the operator's own, by path or by
+    shell pattern.
+    """
     found: list[Path] = []
     for root in roots:
         base = Path(root).expanduser()
@@ -113,10 +143,16 @@ def find_catalogs(roots: list[str | Path]) -> list[Path]:
             found.append(base.resolve())
             continue
         for directory, subdirectories, files in os.walk(str(base), followlinks=False):
+            here = Path(directory)
+            if is_export_folder(here) or _excluded(here, exclude):
+                log.info("Walking past %s", here)
+                subdirectories[:] = []
+                continue
             subdirectories[:] = [
                 d
                 for d in subdirectories
                 if not any(d.endswith(s) or d == s for s in SKIP_DIRECTORIES)
+                and not _excluded(here / d, exclude)
             ]
             for name in files:
                 # AppleDouble companions carry the same name with a "._" prefix
@@ -409,6 +445,30 @@ def known_catalogs(index: Index, only_stale: bool = False) -> tuple:
     return here, gone
 
 
+def exports_in_the_index(index: Index, exclude: Sequence[str] = ()) -> list:
+    """Libraries the index holds that are this tool's own export output.
+
+    A folder only started saying "I am an export" in r37.0.0, and an index
+    read before that has the copies in it -- which is how 83 photographs
+    became 164. Found by asking the folder, not by the file's name: a suffix
+    is configurable and may be empty.
+    """
+    found = []
+    for catalog in index.catalogs(include_superseded=True):
+        directory = Path(catalog.full_path).parent
+        if is_export_folder(directory) or _excluded(directory, exclude):
+            found.append(catalog)
+    return found
+
+
+def forget(index: Index, catalogs: Sequence) -> int:
+    """Drop these libraries from the index. Their files are not touched."""
+    for catalog in catalogs:
+        index.forget_catalog_by_id(catalog.id)
+    index.db.commit()
+    return len(catalogs)
+
+
 def refresh(
     index: Index,
     only_stale: bool = False,
@@ -423,6 +483,9 @@ def refresh(
     for.
     """
     here, gone = known_catalogs(index, only_stale=only_stale)
+    # A library sitting in an export folder is a copy this tool made. Reading
+    # it again would put every photograph in the index twice over.
+    here = [c for c in here if not is_export_folder(Path(c.full_path).parent)]
     outcomes = scan([c.full_path for c in here], index, progress, include_locked) if here else []
     return outcomes, gone
 
@@ -432,6 +495,7 @@ def scan(
     index: Index,
     progress: Optional[Callable[[int, int, str], None]] = None,
     include_locked: bool = False,
+    exclude: Sequence[str] = (),
 ) -> list[Outcome]:
     """Read every catalog below *roots* into *index*.
 
@@ -439,7 +503,7 @@ def scan(
     were skipped -- a scan that silently omits a library is worse than one that
     fails, because the gap is invisible afterwards.
     """
-    catalogs = find_catalogs(roots)
+    catalogs = find_catalogs(roots, exclude)
     outcomes: list[Outcome] = []
 
     for number, path in enumerate(catalogs, start=1):

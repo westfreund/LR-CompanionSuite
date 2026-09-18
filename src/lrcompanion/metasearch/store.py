@@ -424,14 +424,30 @@ class Index:
         ).fetchone()
         if row is None:
             return
-        self.stash_curation("p.catalog = ?", (row[0],))
+        self.forget_catalog_by_id(int(row[0]))
+
+    def forget_catalog_by_id(self, catalog_id: int) -> None:
+        """The same, for a caller holding a row rather than a pair of strings.
+
+        A :class:`CatalogRow` carries the id and not the relative path, so
+        every interface that lists libraries had to go back to the database to
+        take one away. Marks and groups are stashed first, keyed by the
+        photograph's own UUID, so reading the library in again brings them
+        back.
+        """
+        self.stash_curation("p.catalog = ?", (catalog_id,))
         self.db.execute(
             "delete from photo_keywords where photo in (select id from photos where catalog = ?)",
-            (row[0],),
+            (catalog_id,),
         )
-        self.db.execute("delete from photos where catalog = ?", (row[0],))
-        self.db.execute("delete from catalog_sample where catalog = ?", (row[0],))
-        self.db.execute("delete from catalogs where id = ?", (row[0],))
+        self.db.execute("delete from photos where catalog = ?", (catalog_id,))
+        self.db.execute("delete from catalog_sample where catalog = ?", (catalog_id,))
+        # A library recorded as a copy of this one is no longer a copy of
+        # anything the index holds; leaving the reference behind would hide it.
+        self.db.execute(
+            "update catalogs set superseded_by = null where superseded_by = ?", (catalog_id,)
+        )
+        self.db.execute("delete from catalogs where id = ?", (catalog_id,))
 
     def add_catalog(
         self,

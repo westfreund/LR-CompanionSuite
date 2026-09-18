@@ -941,7 +941,7 @@ class MetaSearchTuiApp(App[int]):
             self.call_from_thread(
                 log_widget.write,
                 "{n}: {k} kept, {r} removed".format(
-                    n=result.target.name if str(result.target) else result.source.name,
+                    n=result.target.name if result.written else result.source.name,
                     k=result.kept,
                     r=result.removed,
                 ),
