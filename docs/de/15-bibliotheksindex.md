@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r38.0.0 · Build-Datum 2026-09-18**
+**Revision r39.0.0 · Build-Datum 2026-09-18**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -78,6 +78,52 @@ zerstören, wofür der Index da ist.
 Einlesen gegen die Lightroom-eigenen Foto-UUIDs notiert und danach wieder
 angeheftet. Was sich nicht zuordnen lässt — weil jenes Laufwerk gerade nicht
 angeschlossen war — wartet, statt verworfen zu werden.
+
+### Mehrere Laufwerke, ein Index
+
+Der Index spannt bewusst über Laufwerke. Die Frage, für die er da ist — *wo
+liegt dieses Foto?* — wird gestellt, während die Platte im Schrank liegt. Eine
+Bibliothek, deren Laufwerk fehlt, wird deshalb **behalten und markiert**, nie
+verworfen, und es gibt einen Index statt einen je Laufwerk. Ein Index je
+Laufwerk könnte immer nur durchsuchen, was gerade angeschlossen ist — dafür
+genügt Lightroom.
+
+Das Laufwerk ist darin trotzdem der Schlüssel. Jede Bibliothek hängt an der
+Kennung des Laufwerks — `VolumeUUID` unter macOS, Volume-Seriennummer unter
+Windows, Dateisystem-UUID unter Linux —, nicht an seinem Namen: Zwei Platten
+namens „Backup“ sind eine Frage der Zeit. Und der Pfad jedes Katalogs wird
+**unterhalb des Einhängepunkts** gespeichert, damit er ein Wiederanstecken
+übersteht.
+
+```bash
+lrms drives          # was angeschlossen ist, was sich bewegt hat, was neu ist
+lrms drives --mend   # den Index dorthin zeigen lassen, wo die Laufwerke sind
+```
+
+```
+  + Extreme Pro              /Volumes/Extreme Pro
+  ~ Archiv 2024              /Volumes/Archiv 2024 1   vorher: Archiv 2024 /Volumes/Archiv 2024
+  ? Neue Platte              /Volumes/Neu             noch nicht eingelesen
+  - Reise 2019               nicht angeschlossen, zuletzt gesehen 2026-08-30
+```
+
+- **Angeschlossen und bekannt** (`+`) — nichts zu tun.
+- **Verschoben oder umbenannt** (`~`) — macOS hängt eine zweite Platte
+  gleichen Namens als `/Volumes/Name 1` ein, und bis r39.0.0 sah dann jede
+  Bibliothek darauf aus, als wäre sie verschwunden. Sie werden aus der Kennung
+  des Laufwerks und dem gespeicherten Pfad unterhalb des Einhängepunkts
+  wiedergefunden, **ohne einen einzigen Katalog zu lesen** — und nur dort, wo
+  die Datei wirklich liegt. Wo die *Fotos* liegen, ist eine andere Frage mit
+  einer anderen Antwort: Das ist die Angabe des Katalogs, belegbasiert
+  korrigiert beim Export, nie per Rechnung.
+- **Noch nie eingelesen** (`?`) — wird angeboten, nie von selbst getan.
+- **Nicht angeschlossen** (`-`) — kein Fehler. Dafür ist der Index da.
+
+Im Fenster steht dasselbe im Reiter „Bibliotheken“: Beim Öffnen wird geprüft,
+Verschobenes von selbst repariert und der Rest in einer Zeile neben der
+Laufwerksliste gesagt. **Laufwerke prüfen** tut es erneut und bietet an, ein
+dem Index unbekanntes Laufwerk einzulesen. Einlesen ist eine Entscheidung,
+Reparieren nicht — deshalb fragt nur eines von beiden.
 
 ### Ordner, die beim Einlesen übergangen werden
 

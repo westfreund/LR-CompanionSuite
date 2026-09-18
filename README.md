@@ -9,7 +9,7 @@
 
 **Three tools that sit beside Adobe Lightroom Classic rather than replacing it.**
 
-[![Revision](https://img.shields.io/badge/revision-r38.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r39.0.0-blue)](CHANGELOG.md)
 [![Build date](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20GPL--3.0--or--later-green)](LICENSE)
@@ -191,7 +191,9 @@ because Lightroom already harvested the EXIF at import.
 - Copies and backups of catalogs are **recognised and counted once**, by the
   overlap of their photo UUIDs rather than by their names.
 - A drive is identified by its **VolumeUUID**, not by a name two drives can
-  share.
+  share — and a drive that comes back at a different mount point is found again
+  from that id, without reading a single catalog. `lrms drives` says what is
+  attached, what moved and what nobody has read in yet.
 - Duplicate files are found from the catalogs alone, so it works with the drive
   disconnected. Visual similarity is deliberately not offered —
   [the documentation says why](docs/en/15-index.md).

@@ -977,6 +977,124 @@ def test_export_copies_already_in_the_index_can_be_found_and_forgotten(filled, t
 # -- drives ------------------------------------------------------------------
 
 
+def test_a_drive_that_came_back_somewhere_else_is_found_again(builder, tmp_path):
+    """macOS mounts a second disk of the same name at "… 1", and everything
+    on it looked gone.
+
+    The index had all it needed: the drive's own id, and each catalog's path
+    *below* the mount point, stored for exactly this and used for nothing.
+    """
+    from lrcompanion.metasearch.drives import mend, survey
+    from lrcompanion.metasearch.scan import known_catalogs
+    from lrcompanion.metasearch.volumes import Volume
+
+    builder.add_photo("A0001.CR2", "2019-01-03T10:00:00")
+    here_now = Path(builder.catalog_path).parent
+    with Index.open(tmp_path / "i.db") as index:
+        scan([builder.catalog_path], index)
+        row = index.volumes()[0]
+
+        # Written down as if the drive had been read while mounted one place
+        # to the side. Everything under tmp_path is on the same mount here, so
+        # the move is set up rather than staged.
+        index.db.execute("update volumes set mount = ?", (str(here_now) + " 1",))
+        index.db.execute(
+            "update catalogs set relative_path = ?, full_path = ?",
+            ("test.lrcat", str(here_now) + " 1/test.lrcat"),
+        )
+        index.db.commit()
+        assert known_catalogs(index) == ([], list(index.catalogs()))
+
+        back = Volume(row.identity, row.kind, row.label, str(here_now), "exfat", 0)
+        found = survey(index, [back])
+        assert len(found.moved) == 1
+        assert found.moved[0].remounted
+        assert mend(index, found.moved) == 1
+
+        reachable, gone = known_catalogs(index)
+        assert (len(reachable), len(gone)) == (1, 0)
+        assert index.db.execute("select full_path from catalogs").fetchone()[0] == str(
+            here_now / "test.lrcat"
+        )
+
+
+def test_mending_only_believes_a_file_that_is_really_there(builder, tmp_path):
+    """Arithmetic is not evidence. A path that leads nowhere is left alone."""
+    from lrcompanion.metasearch.drives import Moved, mend
+    from lrcompanion.metasearch.volumes import Volume
+
+    builder.add_photo("A0001.CR2", "2019-01-03T10:00:00")
+    with Index.open(tmp_path / "i.db") as index:
+        scan([builder.catalog_path], index)
+        row = index.volumes()[0]
+        before = index.db.execute("select full_path from catalogs").fetchone()[0]
+        nowhere = Volume(row.identity, row.kind, row.label, str(tmp_path / "gone"), "exfat", 0)
+        assert mend(index, [Moved(row, nowhere)]) == 0
+        assert index.db.execute("select full_path from catalogs").fetchone()[0] == before
+
+
+def test_a_renamed_drive_keeps_its_libraries(builder, tmp_path):
+    """The name is not the identity -- that was the point of the UUID."""
+    from lrcompanion.metasearch.drives import mend, survey
+    from lrcompanion.metasearch.volumes import Volume
+
+    builder.add_photo("A0001.CR2", "2019-01-03T10:00:00")
+    with Index.open(tmp_path / "i.db") as index:
+        scan([builder.catalog_path], index)
+        row = index.volumes()[0]
+        renamed = Volume(row.identity, row.kind, "Neuer Name", row.mount, "exfat", 0)
+        found = survey(index, [renamed])
+        assert len(found.moved) == 1
+        assert found.moved[0].renamed and not found.moved[0].remounted
+        mend(index, found.moved)
+        assert index.volumes()[0].label == "Neuer Name"
+        assert len(list(index.volumes())) == 1
+
+
+def test_a_drive_nobody_has_read_is_reported_and_one_in_a_cupboard_too(builder, tmp_path):
+    from lrcompanion.metasearch.drives import survey
+    from lrcompanion.metasearch.volumes import Volume
+
+    builder.add_photo("A0001.CR2", "2019-01-03T10:00:00")
+    with Index.open(tmp_path / "i.db") as index:
+        scan([builder.catalog_path], index)
+        known = index.volumes()[0]
+
+        stranger = Volume("no-such-id", "uuid", "Neue Platte", "/Volumes/Neu", "exfat", 0)
+        found = survey(index, [stranger])
+        assert [v.label for v in found.unknown] == ["Neue Platte"]
+        # The known drive is not attached in this survey, which is not a fault.
+        assert [v.identity for v in found.absent] == [known.identity]
+        assert found.worth_saying
+
+
+def test_the_boot_volume_is_not_offered_as_a_new_drive(builder, tmp_path):
+    """Offering to read in somebody's whole home disk on every start is noise."""
+    import platform
+
+    from lrcompanion.metasearch.drives import is_boot, survey
+    from lrcompanion.metasearch.volumes import Volume
+
+    root = "C:\\" if platform.system() == "Windows" else "/"
+    boot = Volume("boot-id", "uuid", "Macintosh HD", root, "apfs", 0)
+    assert is_boot(boot)
+    builder.add_photo("A0001.CR2", "2019-01-03T10:00:00")
+    with Index.open(tmp_path / "i.db") as index:
+        scan([builder.catalog_path], index)
+        assert survey(index, [boot]).unknown == ()
+
+
+def test_the_command_line_says_what_is_attached(builder, tmp_path, capsys):
+    from lrcompanion.metasearch.main import main
+
+    index_path = tmp_path / "i.db"
+    with Index.open(index_path) as index:
+        scan([builder.catalog_path], index)
+    capsys.readouterr()
+    assert main(["drives", "--index", str(index_path)]) == 0
+    assert capsys.readouterr().out.strip()
+
+
 def test_a_drive_is_identified_by_something_other_than_its_name(tmp_path):
     volume = describe(tmp_path)
     assert volume.identity

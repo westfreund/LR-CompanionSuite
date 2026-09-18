@@ -83,6 +83,7 @@ from .profiles import load_profile as load_search_profile
 from .profiles import save_profile as save_search_profile
 from .workers import (
     DiscardWorker,
+    DriveWorker,
     DuplicateWorker,
     ExportWorker,
     MergeWorker,
@@ -151,6 +152,9 @@ class MetaSearchWindow(QMainWindow):
         self.setWindowIcon(self._icon())
         self._refresh_profiles()
         self._refresh_libraries()
+        # A drive that came back somewhere else is found again without anybody
+        # pressing anything; a drive nobody has read in yet is only mentioned.
+        self.do_check_drives(offer=False)
 
     # -- construction ---------------------------------------------------
 
@@ -780,6 +784,14 @@ class MetaSearchWindow(QMainWindow):
         self.drive_table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.drive_table.setMaximumHeight(160)
         drives.addWidget(self.drive_table)
+        drive_actions = QHBoxLayout()
+        self.check_drives_button = QPushButton()
+        self.check_drives_button.clicked.connect(self.do_check_drives)
+        drive_actions.addWidget(self.check_drives_button)
+        self.drives_note = QLabel()
+        self.drives_note.setWordWrap(True)
+        drive_actions.addWidget(self.drives_note, 1)
+        drives.addLayout(drive_actions)
         column.addWidget(self.drives_group)
 
         self.libraries_group = QGroupBox()
@@ -1225,6 +1237,7 @@ class MetaSearchWindow(QMainWindow):
             button.setText(tr(key, language))
             button.setToolTip(tr("{k}_hint".format(k=key), language))
         self.drives_group.setTitle(tr("drives", language))
+        self.check_drives_button.setText(tr("check_drives", language))
         self.libraries_group.setTitle(tr("libraries", language))
         self.forget_button.setText(tr("forget_selected", language))
         self.forget_exports_button.setText(tr("forget_exports", language))
@@ -1841,6 +1854,58 @@ class MetaSearchWindow(QMainWindow):
                 return
         self._refresh_profiles()
         self.say(tr("profile_imported", self.language).format(p=written))
+
+    def do_check_drives(self, mend_moved: bool = True, offer: bool = True) -> None:
+        """Ask which drives are attached, and mend the ones that moved.
+
+        Mending is not a decision anybody needs to be asked about: it only
+        rewrites where a catalog *file* is, only from the drive's own id and
+        the path stored below its mount point, and only where the file is
+        really there. Reading a drive in for the first time is a decision, so
+        that one is offered rather than done.
+        """
+        self._offer_new_drives = offer
+        worker = DriveWorker(self.index_path, mend_moved=mend_moved)
+        worker.finished.connect(self._drives_checked)
+        worker.failed.connect(lambda message: log.info("Drives: %s", message))
+        self._start(worker)
+
+    def _drives_checked(self, found, mended: int) -> None:
+        language = self.language
+        said = []
+        if mended:
+            said.append(tr("drives_mended", language).format(n=mended))
+            self._refresh_libraries()
+        if found.unknown:
+            said.append(
+                tr("drives_new", language).format(
+                    l=", ".join(volume.label for volume in found.unknown)
+                )
+            )
+        if found.absent:
+            said.append(tr("drives_absent", language).format(n=len(found.absent)))
+        self.drives_note.setText("  ".join(said))
+        self._drives_found = found
+        # Mending happens by itself; reading a drive in for the first time is
+        # a decision, and one nobody wants a dialog about the moment a window
+        # opens. So the offer is made when the button was pressed, and only
+        # reported in the line beside it otherwise.
+        if not found.unknown or not getattr(self, "_offer_new_drives", False):
+            return
+        answer = QMessageBox.question(
+            self,
+            METASEARCH_NAME,
+            tr("drives_read_in", language).format(
+                l="\n  ".join("{v.label}  ({v.mount})".format(v=volume) for volume in found.unknown)
+            ),
+            QMessageBox.Yes | QMessageBox.Cancel,
+            QMessageBox.Cancel,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        for volume in found.unknown:
+            self._remember_root(volume.mount)
+        self.tabs.setCurrentIndex(0)
 
     def _refresh_libraries(self) -> None:
         try:

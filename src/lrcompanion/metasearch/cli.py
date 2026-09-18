@@ -292,6 +292,17 @@ def add_subcommands(inner, add_global_flags) -> None:
     p_status.add_argument("--all", action="store_true", help="list copies too")
     add_global_flags(p_status)
 
+    p_drives = inner.add_parser(
+        "drives", help="which drives are attached, and what that means for the index"
+    )
+    p_drives.add_argument("--index", default="")
+    p_drives.add_argument(
+        "--mend",
+        action="store_true",
+        help="point the index at drives that came back somewhere else",
+    )
+    add_global_flags(p_drives)
+
     p_forget = inner.add_parser(
         "forget", help="take libraries back out of the index (no file is touched)"
     )
@@ -1512,6 +1523,73 @@ def _tui(args, language: str) -> int:
     return run_tui(index_path=args.index or "", language=language)
 
 
+def _drives(args, language: str) -> int:
+    """What the drives attached right now mean for the index."""
+    from .drives import mend, survey
+
+    with Index.open(args.index or None, create=False) as index:
+        found = survey(index)
+        print()
+        for volume in found.known:
+            print(
+                "  + {l:<24} {m}".format(l=volume.label[:24], m=volume.mount)
+                + ("" if volume.is_certain else _(language, "   (no id)", "   (ohne ID)"))
+            )
+        for change in found.moved:
+            print(
+                "  ~ {l:<24} {m}".format(l=change.now.label[:24], m=change.now.mount)
+                + _(language, "   was: ", "   vorher: ")
+                + "{l} {m}".format(l=change.known.label, m=change.known.mount or "?")
+            )
+        for volume in found.unknown:
+            print(
+                "  ? {l:<24} {m}".format(l=volume.label[:24], m=volume.mount)
+                + _(language, "   not read in yet", "   noch nicht eingelesen")
+            )
+        for row in found.absent:
+            print(
+                "  - {l:<24} {s}".format(
+                    l=(row.label or row.identity)[:24],
+                    s=_(language, "not attached", "nicht angeschlossen"),
+                )
+                + _(language, ", last seen {d}", ", zuletzt gesehen {d}").format(
+                    d=(row.last_seen or "?")[:10]
+                )
+            )
+        if not (found.known or found.moved or found.unknown or found.absent):
+            print(_(language, "  No drives found.", "  Keine Laufwerke gefunden."))
+        print()
+
+        if found.moved and args.mend:
+            corrected = mend(index, found.moved)
+            print(
+                _(
+                    language,
+                    "{n} librar(ies) found again where the drive actually is.",
+                    "{n} Bibliothek(en) dort wiedergefunden, wo das Laufwerk wirklich ist.",
+                ).format(n=corrected)
+            )
+        elif found.moved:
+            print(
+                _(
+                    language,
+                    "A drive came back somewhere else. Run 'lrms drives --mend' and the "
+                    "libraries on it are found again without reading anything.",
+                    "Ein Laufwerk ist an anderer Stelle zurück. „lrms drives --mend“ "
+                    "findet die Bibliotheken darauf wieder, ohne etwas einzulesen.",
+                )
+            )
+        if found.unknown:
+            print(
+                _(
+                    language,
+                    "A drive the index has never read: 'lrms scan {m}'.",
+                    "Ein vom Index nie gelesenes Laufwerk: „lrms scan {m}“.",
+                ).format(m=found.unknown[0].mount)
+            )
+    return OK
+
+
 def _forget(args, language: str) -> int:
     """Take libraries out of the index. Their files are never touched.
 
@@ -1578,6 +1656,7 @@ HANDLERS = {
     "tui": _tui,
     "scan": _scan,
     "status": _status,
+    "drives": _drives,
     "forget": _forget,
     "find": _find,
     "keywords": _keywords,

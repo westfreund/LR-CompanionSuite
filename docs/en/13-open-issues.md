@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r38.0.0 · Build date 2026-09-18**
+**Revision r39.0.0 · Build date 2026-09-18**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.

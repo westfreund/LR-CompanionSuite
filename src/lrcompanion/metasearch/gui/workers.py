@@ -109,6 +109,36 @@ class DiscardWorker(QObject):
             self.failed.emit(str(exc))
 
 
+class DriveWorker(QObject):
+    """Asks the platform which drives are attached, and mends what moved.
+
+    On a thread because each drive costs a call to ``diskutil`` or its like,
+    and a window that stops for a second every time it opens looks broken.
+    """
+
+    finished = Signal(object, int)  # survey, catalogs mended
+    failed = Signal(str)
+
+    def __init__(self, index_path: str, mend_moved: bool = True):
+        super().__init__()
+        self.index_path = index_path
+        self.mend_moved = mend_moved
+
+    def run(self) -> None:
+        from ..drives import mend, survey
+
+        try:
+            with Index.open(self.index_path or None, create=False) as index:
+                found = survey(index)
+                mended = mend(index, found.moved) if (self.mend_moved and found.moved) else 0
+                if mended:
+                    found = survey(index)
+            self.finished.emit(found, mended)
+        except Exception as exc:  # noqa: BLE001 - reported in the window
+            log.info("Could not look at the drives: %s", exc)
+            self.failed.emit(str(exc))
+
+
 class SearchWorker(QObject):
     """Answers one search."""
 

@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r38.0.0 · Build-Datum 2026-09-18**
+**Revision r39.0.0 · Build-Datum 2026-09-18**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -634,6 +634,21 @@ pre-flight checks, execute with a progress callback. Then:
   small. Chunk a copy that is worth chunking -- a few megabytes -- and leave
   the rest alone: a percentage on a file that is gone before it is read is
   noise, and a rename has no middle to report.
+* **Store what survives, then actually use it.** Each catalog was recorded with
+  its drive's identity and its path *below the mount point*, with a comment
+  saying this was "so it survives remounting" -- and every lookup went through
+  the absolute path written down at scan time. The moment the operating system
+  mounted a drive one place to the side, an index that knew exactly where
+  everything was reported all of it missing. A field stored for a purpose and
+  never read for it is worse than one that was never stored: it makes the
+  design look finished.
+* **Detect the state change, do not make the person report it.** A removable
+  drive appearing is a fact the machine can see. Compare what is mounted with
+  what is recorded, and split the answer by what it means: known and here,
+  known and moved, known and away, here and never read. Then act only on the
+  ones where acting is obviously right -- correcting a path from an id is not a
+  decision anybody wants to be asked about, while reading in a stranger's disk
+  very much is.
 * **Never transform the thing you are reading.** Merging shifted every id in
   each incoming database and folded its duplicates -- both writes, both made
   *into the source catalog* while the module's own docstring said the sources
@@ -799,7 +814,7 @@ offenen Fragen.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # 942 Tests sollten grün sein
+python -m pip install -e '.[dev]' && pytest        # 948 Tests sollten grün sein
 ```
 
 Danach in dieser Reihenfolge lesen:

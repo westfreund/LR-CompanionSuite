@@ -9,7 +9,7 @@
 
 **Zwei Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r38.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r39.0.0-blue)](CHANGELOG.md)
 [![Build-Datum](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
@@ -200,7 +200,10 @@ Stichwörter, eingelesen in 26 Sekunden** — ohne eine einzige Bilddatei zu
 - Kopien und Sicherungen von Katalogen werden **erkannt und nur einmal
   gezählt**, über die Überlappung ihrer Foto-UUIDs statt über Namen.
 - Ein Laufwerk wird über seine **VolumeUUID** erkannt, nicht über einen Namen,
-  den zwei Laufwerke tragen können.
+  den zwei Laufwerke tragen können. Und ein Laufwerk, das an anderer
+  Stelle zurückkommt, wird über diese Kennung wiedergefunden, ohne einen einzigen
+  Katalog zu lesen. `lrms drives` sagt, was angeschlossen ist, was sich bewegt hat
+  und was noch niemand eingelesen hat.
 - Doppelte Dateien werden allein aus den Katalogen gefunden, funktionieren also
   bei abgestecktem Laufwerk. Visuelle Ähnlichkeit gibt es bewusst nicht —
   [die Doku sagt, warum](docs/de/15-bibliotheksindex.md).

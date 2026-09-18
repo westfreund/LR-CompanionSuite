@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r38.0.0 · Build date 2026-09-18**
+**Revision r39.0.0 · Build date 2026-09-18**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -75,6 +75,48 @@ index is for.
 own Lightroom UUIDs before a library is re-read and re-attached afterwards.
 What cannot be placed — because that drive was not attached — waits until it
 can be, rather than being thrown away.
+
+### Several drives, one index
+
+The index spans drives on purpose. The question it exists to answer — *where is
+this photograph?* — is asked while the drive is in a cupboard, so a library
+whose drive is absent is **kept and marked**, never dropped, and there is one
+index rather than one per drive. One index per drive would only ever be able to
+search what is plugged in, which is what Lightroom already does.
+
+The drive is still the key inside it. Every library hangs on the drive's own
+identity — `VolumeUUID` on macOS, the volume serial number on Windows, the
+filesystem UUID on Linux — not on its name, because two disks called "Backup"
+are a matter of time. And each catalog's path is stored **below the mount
+point**, so it survives being mounted somewhere else.
+
+```bash
+lrms drives          # what is attached, what moved, what nobody has read yet
+lrms drives --mend   # point the index at where the drives actually are
+```
+
+```
+  + Extreme Pro              /Volumes/Extreme Pro
+  ~ Archiv 2024              /Volumes/Archiv 2024 1   was: Archiv 2024 /Volumes/Archiv 2024
+  ? Neue Platte              /Volumes/Neu             not read in yet
+  - Reise 2019               not attached, last seen 2026-08-30
+```
+
+- **Attached and known** (`+`) — nothing to do.
+- **Moved or renamed** (`~`) — macOS mounts a second disk of the same name at
+  `/Volumes/Name 1`, and until r39.0.0 every library on it then looked as
+  though it had vanished. The libraries are found again from the drive's id and
+  the stored path below the mount point, **without reading a single catalog** —
+  and only where the file is really there. Where the *photographs* are is a
+  different question with a different answer: that is the catalog's own claim,
+  mended on evidence by the export's relinking, never by arithmetic.
+- **Never read in** (`?`) — offered, never done by itself.
+- **Not attached** (`-`) — not a fault. That is what the index is for.
+
+The window does the same on the Libraries tab: it checks when it opens, mends
+what moved by itself, and says the rest in a line beside the drive list.
+**Check drives** does it again and offers to read in a drive the index has
+never seen. Reading in is a decision; mending is not, so only one of them asks.
 
 ### Folders a scan walks past
 

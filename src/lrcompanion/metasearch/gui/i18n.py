@@ -84,6 +84,24 @@ TEXT = {
     ),
     "no_profile_selected": ("Choose a profile first.", "Bitte zuerst ein Profil wählen."),
     "roots_group": ("Library folders in this profile", "Bibliotheksordner in diesem Profil"),
+    # -- drives: what is attached, and what the index should make of it
+    "check_drives": ("Check drives", "Laufwerke prüfen"),
+    "drives_mended": (
+        "{n} librar(ies) found again where their drive actually is.",
+        "{n} Bibliothek(en) dort wiedergefunden, wo ihr Laufwerk wirklich ist.",
+    ),
+    "drives_new": ("Not read in yet: {l}.", "Noch nicht eingelesen: {l}."),
+    "drives_absent": (
+        "{n} drive(s) not attached — their libraries stay searchable.",
+        "{n} Laufwerk(e) nicht angeschlossen — ihre Bibliotheken bleiben durchsuchbar.",
+    ),
+    "drives_read_in": (
+        "A drive the index has never read is attached:\n  {l}\n\nAdd it to the "
+        "library folders and read it in? Nothing on it is written to.",
+        "Ein Laufwerk, das der Index noch nie gelesen hat, ist angeschlossen:\n  {l}"
+        "\n\nZu den Bibliotheksordnern hinzufügen und einlesen? Es wird nichts "
+        "darauf geschrieben.",
+    ),
     "excludes_group": ("Folders to walk past", "Ordner, die übergangen werden"),
     # -- taking a library back out of the index
     "forget_selected": ("Remove from index", "Aus dem Index entfernen"),

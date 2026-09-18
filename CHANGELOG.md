@@ -16,6 +16,46 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [39.0.0] — 2026-09-18 — "Wiedergefunden"
+
+Andreas, on adding more external drives: should there be one index per drive,
+tied to its id? No — one index across all of them is the whole point, because
+the question is asked while the drive is in a cupboard. But his second thought
+was right: nothing noticed a drive turning up.
+
+### Added
+
+- **`lrms drives`** — what is attached, what moved, what nobody has read in
+  yet, and what is in a cupboard, with `--mend` to act on the second.
+- **The window checks when it opens.** A drive that came back somewhere else is
+  found again by itself; a drive the index has never read is mentioned beside
+  the drive list, and **Check drives** offers to read it in. Mending is not a
+  decision anybody needs to be asked about; reading a drive in is, so only one
+  of them asks.
+- **`metasearch/drives.py`**: `attached()`, `survey()`, `mend()` and the
+  distinction between a drive that moved, one that was renamed, one never read
+  and one absent.
+
+### Fixed
+
+- **A drive that came back at a different mount point looked empty.** macOS
+  mounts a second disk of the same name at `/Volumes/Name 1`, and every
+  library on it was then unreachable until a full rescan. The index had
+  everything needed to do better and used none of it: a catalog is stored with
+  its drive's identity and its path *below the mount point*, "so it survives
+  remounting" — and nothing ever read it that way. The libraries are now found
+  again from those two, without opening a catalog, and only where the file is
+  really there. Measured on Andreas's own index: 0 of 9 libraries reachable
+  before mending, 9 of 9 after.
+- **A renamed drive stays one drive.** The label is updated; the identity is
+  what the libraries hang on.
+
+The boot volume is deliberately left out of "a drive turned up": offering to
+read in somebody's whole home disk every time a window opens is noise. Scan it
+by name and it becomes an ordinary known drive.
+
+---
+
 ## [38.0.0] — 2026-09-18 — "Namentlich"
 
 Andreas asked which photographs lost their masking data. Answering it properly

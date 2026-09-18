@@ -122,10 +122,10 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
 
 ## Where things stand
 
-At the time this file was last touched: **r38.0.0 "Namentlich"**, four tools
+At the time this file was last touched: **r39.0.0 "Wiedergefunden"**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-942 tests, all green. Check `src/lrcompanion/version.py` and
+948 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 
@@ -144,6 +144,14 @@ When something is done, close its entry in the same revision — and give it an
 entry at all: the merge shipped in r31 with its O-40 number living only in a
 code comment, so the entry that would have described its one real limitation
 did not exist until r35.
+
+**One index across all drives, never one per drive.** The question it answers
+is asked while the drive is in a cupboard. `metasearch/drives.py` is where
+"which drives are attached, and what does that mean" lives: `survey()` splits
+them into known / moved / never-read / absent, and `mend()` rebuilds a
+catalog's path from the drive id plus the relative path — only where the file
+is really there. Where the *photographs* are stays a separate, evidence-based
+question (`relink.py`).
 
 **Open a catalog for reading with `catalog.db.read_only()`, never a
 hand-written `mode=ro`.** A photo drive is exFAT, exFAT has no advisory
