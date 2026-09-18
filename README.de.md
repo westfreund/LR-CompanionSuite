@@ -9,7 +9,7 @@
 
 **Zwei Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r31.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r32.0.0-blue)](CHANGELOG.md)
 [![Build-Datum](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
@@ -270,6 +270,38 @@ lrlink undo  <journal-datei>     # und zurücknehmen, wenn gewünscht
   der muss zuerst laufen.
 
 [**Mehr dazu →**](docs/de/13-offene-punkte.md#o-34-lr-linkrepair-verknüpfungen-reparieren-die-ins-leere-zeigen)
+
+# LR-CheckVersion
+
+**In welchem Zustand jede Bibliothek ist — und welche zurückliegen.**
+
+Lightroom aktualisiert einen Katalog beim ersten Öffnen. Eine seither nicht
+geöffnete Bibliothek bleibt, wo sie war: Die Sammlung, an der dies gebaut
+wurde, stand auf **drei** Ständen — und zwei Kataloge auf verschiedenen
+Ständen lassen sich nicht zusammenführen, denn Spalten werden über den Namen
+zugeordnet, und was ein neueres Schema hat und ein älteres nicht, verschwände
+stillschweigend.
+
+```bash
+lrcheck report --statistics      # Stände, Flags, Sterne, Farben
+lrcheck upgrade                  # die veralteten der Reihe nach durch Lightroom
+```
+
+- Je Bibliothek: Fotos, Ordner, virtuelle Kopien, markiert / abgelehnt /
+  unmarkiert, bearbeitet, Sterne 0 bis 5, Farbmarkierungen.
+- Und was sonst wissenswert ist: Laufwerk nicht angeschlossen, von Lightroom
+  geöffnet, ungeschriebene Änderungen daneben, Maskendaten. Noch nicht gelesene
+  Flags werden als *unbekannt* gemeldet, nie als null.
+- Liest aus dem Index von LR-MetaSearch — oder von einem Laufwerk, das der
+  Index nie gesehen hat.
+- **Liest nur.** Die einzige Handlung übergibt eine Bibliothek an Lightroom,
+  damit *du* die Aktualisierung bestätigst — Lightroom Classic bietet dafür
+  keinen Weg per Skript, und seinen Dialog nach Knopfposition wegzuklicken
+  bräche unbemerkt an einer echten Bibliothek.
+
+In LR-MetaSearch gibt es einen gleichnamigen Reiter.
+
+---
 
 ## Voraussetzungen
 

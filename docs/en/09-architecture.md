@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r31.0.0 · Build date 2026-09-18**
+**Revision r32.0.0 · Build date 2026-09-18**
 
 ## Guiding rule
 
@@ -86,7 +86,12 @@ LR-FolderCraft/
 │   │   ├── main.py                 the `lrlink` command
 │   │   ├── cli.py                  its subcommands
 │   │   └── gui/                    the LR-LinkRepair window
-│   ├── suite/                       the launcher over all three
+│   ├── checkversion/                LR-CheckVersion, which only ever reads
+│   │   ├── inspect.py               a library's version, state and contents
+│   │   ├── main.py                  the `lrcheck` command
+│   │   ├── cli.py                   its subcommands
+│   │   └── gui/                     the LR-CheckVersion window
+│   ├── suite/                       the launcher over all four
 │   │   ├── __init__.py             the list of tools
 │   │   ├── launcher.py             the window of tiles
 │   │   └── cli.py                  the `lrcs` command
@@ -96,7 +101,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           839 tests, synthetic catalog fixture
+├── tests/                           858 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```
@@ -275,6 +280,25 @@ commit-last discipline `executor.py` uses for a whole folder tree, applied here
 to a single column. `apply.undo` reverses a run by restoring the verified
 backup wholesale, which is simpler than reversing one column and exactly as
 correct, since nothing else about the catalog changed in between.
+
+### `checkversion/`
+
+The only tool that writes nothing at all -- not even to a copy. It opens a
+catalog with ``immutable=1`` and reads; the one question it cannot answer that
+way, whether Lightroom has the catalog open, it answers by looking for the
+lock file rather than by trying.
+
+Its two sources are not a preference but a consequence of where the question
+came from. Inside LR-MetaSearch the index is already open and already knows
+every library, so ``from_index`` answers at once. Pointed at a drive,
+``look_over`` reads the catalogs where they lie, which is slower and finds
+libraries the index has never seen.
+
+Its one action, ``open_in_lightroom``, hands a catalog to the operating system
+and stops. See O-41 for why the dialog that follows is deliberately not
+answered from here.
+
+See [index.md](../index.md).
 
 ### `suite/`
 

@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r31.0.0 · Build-Datum 2026-09-18**
+**Revision r32.0.0 · Build-Datum 2026-09-18**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -750,6 +750,57 @@ Rechnereinstellung geraten, bevor jemand gewählt hat — und auf macOS heißt d
 `LANG=C.UTF-8` und `locale.getdefaultlocale()` meldete `en_US` auf einem
 Rechner, dessen Systemeinstellungen und jede andere Anwendung darauf deutsch
 sind. Eine grafische Anwendung bekommt gar kein `LANG`.
+
+### O-41 · Welche Bibliotheken zurückliegen, und sie hochziehen ✔ r32.0.0
+Andreas' eigener Entwurf, aufgebracht am 18. September 2026, nachdem r31.0.0
+ein Zusammenführen über Lightroom-Versionen hinweg verweigern musste:
+
+> Ein separates Tool in der Suite. Dieses Tool checkt alle Bibliotheken eines
+> Laufwerks, öffnet diese nacheinander in Lightroom, wenn veraltet, und gibt
+> dem Bediener die Möglichkeit, diese zu aktualisieren. Und im Tool
+> LR-MetaSearch könnten wir dies als eigenen Punkt nach Auswahl der Quellen
+> einbauen.
+
+Geliefert als **LR-CheckVersion** (`lrcheck`), das vierte Werkzeug der Suite,
+mit gleichnamigem Reiter in LR-MetaSearch.
+
+**Warum das mehr ist als Ordnung.** Lightroom aktualisiert einen Katalog beim
+ersten Öffnen und legt eine neue Datei neben die alte; eine seither nicht
+geöffnete Bibliothek bleibt, wo sie war. Andreas' neun standen auf drei
+Ständen (1400000, 1500000, 1504001). Zwei Kataloge auf verschiedenen Ständen
+lassen sich nicht zusammenführen, denn Spalten werden über den Namen
+zugeordnet, und was ein neueres Schema hat und ein älteres nicht, verschwände
+stillschweigend — und zwar nur für die Fotos der falschen Seite.
+
+**Der Referenzstand wird abgeleitet, nicht erfragt.** Der höchste vorhandene
+ist der, den Lightroom heute schreibt; es muss also nichts geöffnet werden, um
+ihn zu kennen, und nach einem Lightroom-Update hebt ihn das erste geöffnete
+Katalog von selbst. Der ursprüngliche Vorschlag, dafür eigens eine Bibliothek
+zu öffnen, erwies sich als überflüssig.
+
+**Zwei Zugänge, weil die beiden Aufrufer Verschiedenes wissen.** Aus
+LR-MetaSearch kennt der Index jede Bibliothek, ihr Laufwerk und ihre
+Statistik — die Antwort kommt sofort, und kein Katalog wird geöffnet.
+`lrcheck` auf ein Laufwerk gerichtet liest die Kataloge, wo sie liegen; das
+dauert länger und findet Bibliotheken, die der Index nie gesehen hat.
+
+**Was es berichtet**, über den Stand hinaus: Fotos, Ordner, virtuelle Kopien,
+markiert / abgelehnt / unmarkiert, bearbeitet, Sterne 0 bis 5,
+Farbmarkierungen — und ob das Laufwerk angeschlossen ist, ob Lightroom den
+Katalog geöffnet hat, ob ein Write-Ahead-Log daneben Änderungen enthält, die
+die Katalogdatei noch nicht hat (eine dann gezogene Kopie entbehrt
+stillschweigend des zuletzt Getanen), und wie viele Maskendaten danebenliegen.
+Noch nicht gelesene Flags werden als *unbekannt* gemeldet, nie als null.
+
+**Was es bewusst nicht tut.** Lightroom Classic hat kein
+AppleScript-Wörterbuch — kein `OSAScriptingDefinition` in seiner Info.plist,
+es beantwortet nur die Standardbefehle jeder macOS-Anwendung — und sein
+Lua-SDK kann weder einen Katalog aktualisieren noch einen anderen
+importieren. Der Aktualisierungsdialog ließe sich nur beantworten, indem man
+die Oberfläche fernsteuert und einen Knopf nach seiner Position sucht. Das
+bricht beim nächsten Lightroom-Update, es bricht unbemerkt, und es bricht an
+der echten Bibliothek eines Menschen. Also öffnet das Werkzeug den Katalog und
+hört dort auf; die Frage beantwortet der Mensch.
 
 ## Ideen, keine Zusagen
 

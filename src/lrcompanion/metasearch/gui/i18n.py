@@ -22,6 +22,12 @@ TEXT = {
     "tab_search": ("3 · Search", "3 · Suche"),
     "tab_duplicates": ("4 · Duplicates", "4 · Dubletten"),
     "tab_export": ("5 · Export", "5 · Export"),
+    "tab_checkversion": ("6 · CheckVersion", "6 · CheckVersion"),
+    "tab_checkversion_hint": (
+        "What state each library is in, and which are behind the version Lightroom writes today.",
+        "In welchem Zustand jede Bibliothek ist, und welche hinter dem Stand "
+        "zurückliegen, den Lightroom heute schreibt.",
+    ),
     "tab_settings_hint": (
         "Load a saved bundle of libraries, search criteria and export settings "
         "before anything else — or save the current ones under a name.",
@@ -350,6 +356,34 @@ TEXT = {
     "merge_open_it": (
         "Open it in Lightroom. Your libraries were only read.",
         "In Lightroom öffnen. Deine Bibliotheken wurden nur gelesen.",
+    ),
+    # -- CheckVersion, in the tab (O-41)
+    "checkversion_intro": (
+        "Read from the index this window already keeps — no library is opened. "
+        "For a drive the index has never seen, use the LR-CheckVersion window.",
+        "Aus dem Index gelesen, den dieses Fenster ohnehin führt — es wird keine "
+        "Bibliothek geöffnet. Für ein Laufwerk, das der Index nie gesehen hat, das "
+        "Fenster LR-CheckVersion benutzen.",
+    ),
+    "cv_look": ("Look now", "Jetzt nachsehen"),
+    "col_version": ("Version", "Stand"),
+    "col_folders": ("Folders", "Ordner"),
+    "col_worth_knowing": ("Worth knowing", "Wissenswert"),
+    "note_unreachable": ("drive not attached", "Laufwerk nicht angeschlossen"),
+    "note_unreadable": ("cannot be read", "nicht lesbar"),
+    "note_in_use": ("Lightroom has it open", "von Lightroom geöffnet"),
+    "note_unwritten_changes": ("unwritten changes beside it", "ungeschriebene Änderungen daneben"),
+    "note_behind": ("behind", "zurückliegend"),
+    "note_flags_unknown": ("flags not read yet", "Flags noch nicht gelesen"),
+    "note_masks": ("masking data", "Maskendaten"),
+    "cv_upgrade": ("Upgrade the outdated ones…", "Veraltete aktualisieren…"),
+    "cv_summary": (
+        "{n} librar(ies), {p} photographs — {b} behind {v}.",
+        "{n} Bibliothek(en), {p} Fotos — {b} hinter {v} zurück.",
+    ),
+    "cv_all_current": (
+        "Every library is at {v}.",
+        "Alle Bibliotheken stehen auf {v}.",
     ),
     "browse": ("Browse…", "Durchsuchen…"),
     "export": ("Export…", "Exportieren…"),

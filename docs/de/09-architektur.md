@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r31.0.0 · Build-Datum 2026-09-18**
+**Revision r32.0.0 · Build-Datum 2026-09-18**
 
 ## Leitregel
 
@@ -88,7 +88,12 @@ LR-FolderCraft/
 │   │   ├── main.py                 der Befehl `lrlink`
 │   │   ├── cli.py                  dessen Unterbefehle
 │   │   └── gui/                    das LR-LinkRepair-Fenster
-│   ├── suite/                       der Startbildschirm über allen dreien
+│   ├── checkversion/                LR-CheckVersion, liest ausschließlich
+│   │   ├── inspect.py               Stand, Zustand und Inhalt einer Bibliothek
+│   │   ├── main.py                  der Befehl `lrcheck`
+│   │   ├── cli.py                   seine Unterbefehle
+│   │   └── gui/                     das LR-CheckVersion-Fenster
+│   ├── suite/                       der Startbildschirm über allen vieren
 │   │   ├── __init__.py             die Liste der Werkzeuge
 │   │   ├── launcher.py             das Fenster mit den Kacheln
 │   │   └── cli.py                  der Befehl `lrcs`
@@ -98,7 +103,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           839 Tests, synthetischer Katalog als Fixture
+├── tests/                           858 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```
@@ -287,6 +292,25 @@ nutzt, hier angewandt auf eine einzelne Spalte. `apply.undo` macht einen Lauf
 rückgängig, indem es die geprüfte Sicherung als Ganzes zurückspielt — einfacher
 als das Zurücknehmen einer einzelnen Spalte und genauso korrekt, weil sich am
 Katalog zwischen Sicherung und Commit sonst nichts ändert.
+
+### `checkversion/`
+
+Das einzige Werkzeug, das überhaupt nichts schreibt — nicht einmal in eine
+Kopie. Es öffnet einen Katalog mit ``immutable=1`` und liest; die eine Frage,
+die sich so nicht beantworten lässt — ob Lightroom den Katalog geöffnet hat —,
+beantwortet es über die Lock-Datei statt über einen Versuch.
+
+Seine zwei Quellen sind keine Vorliebe, sondern eine Folge dessen, woher die
+Frage kam. Innerhalb von LR-MetaSearch ist der Index ohnehin offen und kennt
+jede Bibliothek, also antwortet ``from_index`` sofort. Auf ein Laufwerk
+gerichtet liest ``look_over`` die Kataloge, wo sie liegen; das dauert länger
+und findet Bibliotheken, die der Index nie gesehen hat.
+
+Seine einzige Handlung, ``open_in_lightroom``, übergibt einen Katalog an das
+Betriebssystem und hört auf. Warum der folgende Dialog bewusst nicht von hier
+beantwortet wird, steht in O-41.
+
+Siehe [index.md](../index.md).
 
 ### `suite/`
 

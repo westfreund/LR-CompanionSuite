@@ -24,4 +24,5 @@ TOOLS = [
     Tool("foldercraft", "LR-FolderCraft", "foldercraft", "lrfc gui"),
     Tool("metasearch", "LR-MetaSearch", "metasearch", "lrms gui"),
     Tool("linkrepair", "LR-LinkRepair", "linkrepair", "lrlink gui"),
+    Tool("checkversion", "LR-CheckVersion", "checkversion", "lrcheck gui"),
 ]

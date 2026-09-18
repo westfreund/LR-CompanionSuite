@@ -135,7 +135,7 @@ $ProjectDir = Split-Path -Parent $ScriptDir
 if ($Uninstall) {
     Write-Info "Removing $AppName"
     if (Test-Path $Prefix) { Remove-Item -Recurse -Force $Prefix }
-    foreach ($name in @('lrcs.cmd', 'lrfc.cmd', 'lrms.cmd', 'lrlink.cmd', 'lr-companion-suite.cmd')) {
+    foreach ($name in @('lrcs.cmd', 'lrfc.cmd', 'lrms.cmd', 'lrlink.cmd', 'lrcheck.cmd', 'lr-companion-suite.cmd')) {
         $launcher = Join-Path $BinDir $name
         if (Test-Path $launcher) { Remove-Item -Force $launcher }
     }
@@ -281,6 +281,7 @@ foreach ($pair in @(
     @{ Cmd = 'lrfc.cmd';               Exe = 'lrfc.exe' },
     @{ Cmd = 'lrms.cmd';               Exe = 'lrms.exe' },
     @{ Cmd = 'lrlink.cmd';             Exe = 'lrlink.exe' },
+    @{ Cmd = 'lrcheck.cmd';            Exe = 'lrcheck.exe' },
     @{ Cmd = 'lr-companion-suite.cmd'; Exe = 'lrcs.exe' }
 )) {
     $exe = Join-Path $VenvDir "Scripts\$($pair.Exe)"
@@ -307,7 +308,7 @@ if ($entries -contains $BinDir) {
 # -- 6. verify -----------------------------------------------------------------------
 
 Write-Info 'Verifying the installation'
-foreach ($exeName in @('lrcs.exe', 'lrfc.exe', 'lrms.exe', 'lrlink.exe')) {
+foreach ($exeName in @('lrcs.exe', 'lrfc.exe', 'lrms.exe', 'lrlink.exe', 'lrcheck.exe')) {
     & (Join-Path $VenvDir "Scripts\$exeName") --version | Out-Null
     if ($LASTEXITCODE -ne 0) { Write-Fail "$exeName did not start." }
 }
@@ -333,6 +334,9 @@ Write-Host '    lrfc presets                               see the ready made st
 Write-Host '    lrfc plan D:\Photos\Catalog.lrcat -s day   see what would happen'
 Write-Host '    lrms scan                                  read your libraries into an index'
 Write-Host '    lrlink drives                              every drive the index knows'
+Write-Host ''
+Write-Host '  LR-CheckVersion -- what state every library is in:'
+Write-Host '    lrcheck report --statistics                versions, flags, stars, colours'
 if (Test-Component 'tui') { Write-Host '    lrfc tui                                   interactive text interface' }
 if (Test-Component 'gui') {
     Write-Host '    lrfc gui                                   graphical interface'

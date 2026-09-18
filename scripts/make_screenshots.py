@@ -110,6 +110,34 @@ def shoot_gui(catalog: Path) -> None:
         app.processEvents()
 
 
+def shoot_checkversion(catalog: Path) -> None:
+    """The LR-CheckVersion window, looking over a folder of libraries."""
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+
+    from lrcompanion.checkversion.gui.app import CheckVersionWindow
+
+    app = QApplication.instance() or QApplication([])
+    for language in LANGUAGES:
+        window = CheckVersionWindow(language=language)
+        window.resize(1000, 660)
+        window.show()
+        # The folder the demonstration catalog sits in, read now: the index is
+        # not something a screenshot should depend on.
+        window.source_combo.setCurrentIndex(1)
+        window.folder_edit.setText(str(catalog.parent))
+        for _ in range(40):
+            app.processEvents()
+        window.do_look()
+        for _ in range(40):
+            app.processEvents()
+        target = IMAGES / "checkversion-{lang}.png".format(lang=language)
+        window.grab().save(str(target))
+        print("  wrote {p}".format(p=target.relative_to(ROOT)))
+        window.close()
+        app.processEvents()
+
+
 def shoot_metasearch(catalog: Path) -> None:
     """The LR-MetaSearch window, with a small index behind it."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -193,6 +221,8 @@ def main() -> int:
         # Inside the temporary directory: the catalog it reads is in there.
         print("LR-MetaSearch:")
         shoot_metasearch(catalog)
+        print("LR-CheckVersion:")
+        shoot_checkversion(catalog)
     print("Launcher:")
     shoot_launcher()
     return 0

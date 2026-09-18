@@ -89,6 +89,20 @@ from .workers import (
 
 log = get_logger("metasearch.gui")
 
+#: The notes the CheckVersion tab has words for. A finding without one is left
+#: out rather than shown as a bare key.
+CHECK_NOTES = frozenset(
+    {
+        "note_unreachable",
+        "note_unreadable",
+        "note_in_use",
+        "note_unwritten_changes",
+        "note_behind",
+        "note_flags_unknown",
+        "note_masks",
+    }
+)
+
 #: How many hits the table shows. The count above it is the real total; drawing
 #: fifty thousand rows helps nobody and takes seconds.
 RESULT_LIMIT = 500
@@ -200,6 +214,7 @@ class MetaSearchWindow(QMainWindow):
             ("tab_search", "tab_search_hint", self._search_page()),
             ("tab_duplicates", "tab_duplicates_hint", self._duplicates_page()),
             ("tab_export", "tab_export_hint", self._export_page()),
+            ("tab_checkversion", "tab_checkversion_hint", self._checkversion_page()),
         ]
         for _key, _hint, page in self.tab_pages:
             self.tabs.addTab(page, "")
@@ -832,6 +847,114 @@ class MetaSearchWindow(QMainWindow):
         column.addWidget(self.export_view, 1)
         return page
 
+    def _checkversion_page(self) -> QWidget:
+        """What state the indexed libraries are in (O-41).
+
+        From the index, always: inside this window it is already open and
+        already knows every library. The separate LR-CheckVersion window is
+        the one that reads a drive it has never seen.
+        """
+        page = QWidget()
+        column = QVBoxLayout(page)
+        column.setContentsMargins(0, 0, 0, 0)
+        self.cv_intro = QLabel()
+        self.cv_intro.setWordWrap(True)
+        column.addWidget(self.cv_intro)
+
+        row = QHBoxLayout()
+        self.cv_look_button = QPushButton()
+        self.cv_look_button.clicked.connect(self.do_checkversion)
+        self.cv_upgrade_button = QPushButton()
+        self.cv_upgrade_button.clicked.connect(self.do_checkversion_upgrade)
+        self.cv_upgrade_button.setEnabled(False)
+        row.addWidget(self.cv_look_button)
+        row.addWidget(self.cv_upgrade_button)
+        row.addStretch(1)
+        column.addLayout(row)
+
+        self.cv_summary = QLabel()
+        self.cv_summary.setWordWrap(True)
+        column.addWidget(self.cv_summary)
+
+        self.cv_table = QTableWidget(0, 6)
+        self.cv_table.verticalHeader().setVisible(False)
+        self.cv_table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.cv_table.setSelectionBehavior(QTableWidget.SelectRows)
+        header = self.cv_table.horizontalHeader()
+        for index in range(6):
+            header.setSectionResizeMode(index, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(5, QHeaderView.Stretch)
+        column.addWidget(self.cv_table, 1)
+        self.cv_reports: list = []
+        self.cv_reference = ""
+        return page
+
+    def do_checkversion(self) -> None:
+        from ...checkversion.inspect import from_index, reference_version
+
+        try:
+            with Index.open(self.index_path or None, create=False) as index:
+                self.cv_reports = from_index(index)
+        except Exception as exc:  # noqa: BLE001 - shown in the window
+            log.info("Nothing to check: %s", exc)
+            self.say(tr("index_empty", self.language))
+            return
+        self.cv_reference = reference_version(self.cv_reports)
+        self._fill_checkversion()
+
+    def _fill_checkversion(self) -> None:
+        from ...checkversion.inspect import behind, findings, totals
+
+        language = self.language
+        summary = totals(self.cv_reports)
+        older = behind(self.cv_reports, self.cv_reference)
+        self.cv_upgrade_button.setEnabled(bool(older))
+        self.cv_summary.setText(
+            tr("cv_summary", language).format(
+                n=summary["libraries"],
+                p=self._n(summary["photographs"]),
+                b=len(older),
+                v=self.cv_reference or "?",
+            )
+            if older
+            else tr("cv_all_current", language).format(v=self.cv_reference or "?")
+        )
+        ordered = sorted(self.cv_reports, key=lambda r: (r.version, r.name))
+        self.cv_table.setRowCount(len(ordered))
+        for row, report in enumerate(ordered):
+            notes = ", ".join(
+                tr("note_{n}".format(n=note), language)
+                for note in findings(report, self.cv_reference)
+                if "note_{n}".format(n=note) in CHECK_NOTES
+            )
+            for col, value in enumerate(
+                [
+                    report.name,
+                    report.version or "?",
+                    self._n(report.counts.photographs),
+                    self._n(report.counts.folders),
+                    report.drive,
+                    notes,
+                ]
+            ):
+                self.cv_table.setItem(row, col, QTableWidgetItem(str(value)))
+        self.cv_table.resizeColumnsToContents()
+
+    def do_checkversion_upgrade(self) -> None:
+        """Hand the outdated libraries to Lightroom, one at a time.
+
+        The same walk the LR-CheckVersion window offers, so that somebody who
+        found the problem here does not have to go and open another program to
+        act on it.
+        """
+        from ...checkversion.gui.app import CheckVersionWindow
+
+        window = CheckVersionWindow(language=self.language, index_path=self.index_path)
+        window.reports = list(self.cv_reports)
+        window.reference = self.cv_reference
+        window.do_upgrade()
+        window.close()
+
     def _actions(self) -> QWidget:
         holder = QWidget()
         row = QHBoxLayout(holder)
@@ -964,6 +1087,21 @@ class MetaSearchWindow(QMainWindow):
         self.across_check.setText(tr("across_only", language))
         self.near_check.setText(tr("near_instead", language))
         self.similarity_note.setText(tr("no_similarity", language))
+        self.cv_intro.setText(tr("checkversion_intro", language))
+        self.cv_look_button.setText(tr("cv_look", language))
+        self.cv_upgrade_button.setText(tr("cv_upgrade", language))
+        self.cv_table.setHorizontalHeaderLabels(
+            [
+                tr("col_catalog", language),
+                tr("col_version", language),
+                tr("col_photos", language),
+                tr("col_folders", language),
+                tr("col_drive", language),
+                tr("col_worth_knowing", language),
+            ]
+        )
+        if self.cv_reports:
+            self._fill_checkversion()
         self.export_intro.setText(tr("export_intro", language))
         self.export_label.setText(tr("export_target", language))
         self.export_browse.setText(tr("browse", language))

@@ -16,6 +16,48 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [32.0.0] — 2026-09-18 — "Gleichstand"
+
+O-41, Andreas's own design: a tool that finds out which libraries are behind
+the version Lightroom writes today, and walks them through being upgraded —
+one at a time, with the dialog left to the person.
+
+His nine libraries stand at **three** different versions, which is what makes
+this more than tidiness: two catalogs at different versions cannot be merged
+(r31.0.0), because columns are matched by name and whatever a newer schema
+holds and an older one lacks would be dropped in silence.
+
+### Added
+
+- **LR-CheckVersion**, the suite's fourth tool: `lrcheck`, a tile in the
+  launcher, a window of its own, and a tab of the same name in LR-MetaSearch.
+- **What state each library is in**: its version, how many photographs and
+  folders, how many picked, rejected, unflagged and edited, the spread of star
+  ratings 0 to 5, and the colour labels in use.
+- **What is worth knowing besides**: a drive not attached, a catalog Lightroom
+  has open, unwritten changes beside it in a write-ahead log (a copy taken now
+  would silently lack the last thing done), masking data, and flags that have
+  not been read yet — which is said as *not known*, never as nought.
+- **Two ways in, deliberately different.** From LR-MetaSearch the index
+  already knows every library and answers at once. `lrcheck` pointed at a
+  drive reads the catalogs where they lie, which is slower and finds libraries
+  the index has never seen.
+- **`lrcheck upgrade`** hands each outdated library to Lightroom in turn. The
+  reference version is derived rather than asked for: the newest one present
+  is what Lightroom writes today, and opening any library raises it by itself
+  after a Lightroom update.
+
+### Not done, on purpose
+
+Lightroom Classic has **no scripting dictionary** (no `OSAScriptingDefinition`
+in its Info.plist) and its Lua SDK cannot upgrade a catalog or import another
+one. The upgrade dialog could only be answered by driving the interface —
+finding a button by position — which breaks on the next release, breaks
+silently, and breaks against somebody's real library. So the tool opens the
+catalog and stops there.
+
+---
+
 ## [31.0.0] — 2026-09-18 — "Zusammengelegt"
 
 The export made one reduced catalog per source library and left Lightroom's

@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r31.0.0 · Build date 2026-09-18**
+**Revision r32.0.0 · Build date 2026-09-18**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -701,6 +701,55 @@ anybody has chosen, and on macOS that means reading
 `LANG=C.UTF-8` and `locale.getdefaultlocale()` reported `en_US` on a machine
 whose System Settings, and every other application on it, are German. A
 graphical application gets no `LANG` at all.
+
+### O-41 · Which libraries are behind, and walking them up ✔ r32.0.0
+Andreas's own design, raised on 18 September 2026 once r31.0.0 had to refuse a
+merge across Lightroom versions:
+
+> A separate tool in the suite. It checks all the libraries on a drive, opens
+> the outdated ones in Lightroom one after another, and gives the operator the
+> chance to upgrade them. In LR-MetaSearch we could build this in as a tab of
+> its own after the sources have been chosen.
+
+Delivered as **LR-CheckVersion** (`lrcheck`), the suite's fourth tool, with a
+tab of the same name in LR-MetaSearch.
+
+**Why it matters more than tidiness.** Lightroom upgrades a catalog the first
+time it opens it and writes a new file beside the old one; a library not
+opened since stays where it was. Andreas's nine stood at three versions
+(1400000, 1500000, 1504001). Two catalogs at different versions cannot be
+merged, because columns are matched by name and whatever a newer schema holds
+and an older one lacks would be dropped in silence — and only for the
+photographs from the wrong side.
+
+**The reference version is derived, not asked for.** The newest one present is
+what Lightroom writes today, so nothing has to be opened to establish it, and
+opening any library raises it by itself after a Lightroom update. The original
+proposal was to open one deliberately to find out; it turned out not to be
+needed.
+
+**Two ways in, because the two callers know different things.** From
+LR-MetaSearch the index already holds every library, its drive and its
+statistics, so the answer is instant and no catalog is opened. `lrcheck`
+pointed at a drive reads the catalogs where they lie — slower, and it finds
+libraries the index has never seen.
+
+**What it reports**, beyond the version: photographs, folders, virtual copies,
+picked / rejected / unflagged, edited, star ratings 0 to 5, colour labels, and
+whether the drive is attached, whether Lightroom has the catalog open, whether
+a write-ahead log beside it holds changes the catalog file does not yet have
+(a copy taken then silently lacks the last thing done), and how much masking
+data sits beside it. Flags that have not been read yet are reported as *not
+known*, never as nought.
+
+**What it deliberately does not do.** Lightroom Classic has no scripting
+dictionary — no `OSAScriptingDefinition` in its Info.plist, and it answers
+only the standard commands every macOS application does — and its Lua SDK can
+neither upgrade a catalog nor import another one. The upgrade dialog could
+only be answered by driving the interface, finding a button by its position.
+That breaks on the next Lightroom release, breaks silently, and breaks against
+somebody's real library. So the tool opens the catalog and stops; the person
+answers Lightroom's question.
 
 ## Ideas, not commitments
 

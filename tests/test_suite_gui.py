@@ -125,7 +125,14 @@ def test_the_tabs_follow_the_workflow_not_the_alphabet(qt_app):
     search -- read the library before searching it, not the other way round."""
     window = MetaSearchWindow()
     keys = [key for key, _hint, _page in window.tab_pages]
-    assert keys == ["tab_settings", "tab_libraries", "tab_search", "tab_duplicates", "tab_export"]
+    assert keys == [
+        "tab_settings",
+        "tab_libraries",
+        "tab_search",
+        "tab_duplicates",
+        "tab_export",
+        "tab_checkversion",
+    ]
     window.close()
 
 

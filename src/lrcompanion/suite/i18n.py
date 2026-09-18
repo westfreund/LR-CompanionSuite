@@ -30,6 +30,15 @@ TEXT = {
         "Laufwerk umbenannt oder eine Bibliothek verschoben wurde — nie ohne "
         "Beweis, nie auf einem als Backup markierten Laufwerk.",
     ),
+    "checkversion_what": (
+        "See what state every library is in — how many photographs, flags, stars "
+        "and colours — and which are behind the version Lightroom writes today. "
+        "Reads only; upgrading stays your confirmation in Lightroom.",
+        "Sehen, in welchem Zustand jede Bibliothek ist — wie viele Fotos, Flags, "
+        "Sterne und Farben — und welche hinter dem Stand zurückliegen, den "
+        "Lightroom heute schreibt. Liest nur; das Aktualisieren bleibt deine "
+        "Bestätigung in Lightroom.",
+    ),
     "open": ("Open", "Öffnen"),
     "or_type": ("or type: {c}", "oder tippen: {c}"),
     "more": ("More to come", "Weitere folgen"),

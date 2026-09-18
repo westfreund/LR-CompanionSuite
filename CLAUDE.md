@@ -122,15 +122,21 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
 
 ## Where things stand
 
-At the time this file was last touched: **r30.0.0 "Aufgefrischt"**, three
-tools (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair) plus the `lrcs` launcher,
-839 tests, all green. Check `src/lrcompanion/version.py` and
+At the time this file was last touched: **r32.0.0 "Gleichstand"**, four tools
+(LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
+`lrcs` launcher,
+858 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 
-The last four revisions were all LR-MetaSearch, driven by Andreas using it:
+The recent run was all LR-MetaSearch, driven by Andreas using it:
 r27 named profiles, r28 a value list behind every search field, r29 the flag /
 edited state / keyword tree out of the catalog, r30 keeping the index current
-on a button and one language for the whole suite. O-37, O-38 and O-39 in
+on a button and one language for the whole suite, r31 the export's copies put
+into one catalog, r32 LR-CheckVersion. O-37 to O-41 in
 [docs/en/13-open-issues.md](docs/en/13-open-issues.md) record what was decided
 and why.
+
+Two things Andreas verified in Lightroom himself, because nothing else can:
+the merged catalog from r31, and a second one built around AI-masked
+photographs -- which is how the RocksDB finding below was made.

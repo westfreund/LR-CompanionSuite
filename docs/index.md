@@ -17,6 +17,7 @@ no cost. It holds three tools:
 | <img src="images/brand/logo-64-dark.png" width="40" alt=""> | **LR-FolderCraft** · `lrfc` | Reorganise the folder tree — files and catalog together, so nothing is lost and every run can be taken back. |
 | <img src="images/brand/metasearch-64-dark.png" width="40" alt=""> | **LR-MetaSearch** · `lrms` | Search across every library you own, find what is held twice, and build catalogs out of a selection. Reads only. |
 | <img src="images/brand/linkrepair-64-dark.png" width="40" alt=""> | **LR-LinkRepair** · `lrlink` | Mend catalog links that lead nowhere after a drive was renamed or a library moved — never without proof, never on a drive marked as a backup. |
+| <img src="images/brand/checkversion-64-dark.png" width="40" alt=""> | **LR-CheckVersion** · `lrcheck` | What state every library is in — photographs, folders, flags, stars, colours — and which are behind the version Lightroom writes today. Reads only. |
 
 `lrcs` opens a launcher offering all three.
 
@@ -154,6 +155,37 @@ is.
 
 [**Read more →**](en/13-open-issues.md#o-34-lr-linkrepair-mending-links-that-lead-nowhere)
 
+## LR-CheckVersion — what state every library is in
+
+![The LR-CheckVersion window](images/checkversion-en.png)
+
+```bash
+lrcheck report --statistics        # versions, flags, stars, colours
+lrcheck upgrade                    # walk the outdated ones through Lightroom
+```
+
+Lightroom upgrades a catalog the first time it opens it. A library not opened
+since stays where it was, and a collection grown over years ends up spread
+across several versions — the one this was built against stood at three.
+
+That matters beyond tidiness: two catalogs at different versions **cannot be
+merged**, because columns are matched by name and whatever a newer schema
+holds and an older one does not would be dropped in silence.
+
+So this reads every library — from LR-MetaSearch's index, which already knows
+them all, or from a drive, which finds libraries the index has never seen —
+and says which are behind, how many photographs and folders each holds, how
+many are picked, rejected, unflagged or edited, the spread of star ratings and
+the colour labels in use.
+
+The one action is to **hand a library to Lightroom**, one at a time, so you
+confirm the upgrade yourself. Nothing here answers that dialog: clicking it
+from code would mean finding a button by position, which breaks on the next
+Lightroom release, breaks silently, and breaks against a real library.
+
+There is a tab of the same name in LR-MetaSearch, which uses the index that
+window already keeps.
+
 ## Requirements and limits
 
 | | |
@@ -178,6 +210,7 @@ kostenlos. Sie enthält drei Werkzeuge:
 | <img src="images/brand/logo-64-dark.png" width="40" alt=""> | **LR-FolderCraft** · `lrfc` | Den Ordnerbaum umsortieren — Dateien und Katalog in einem Zug, sodass nichts verloren geht und jeder Lauf zurücknehmbar ist. |
 | <img src="images/brand/metasearch-64-dark.png" width="40" alt=""> | **LR-MetaSearch** · `lrms` | Über alle Bibliotheken suchen, Doppeltes finden und aus einer Auswahl Kataloge bauen. Liest nur. |
 | <img src="images/brand/linkrepair-64-dark.png" width="40" alt=""> | **LR-LinkRepair** · `lrlink` | Katalogverknüpfungen reparieren, die ins Leere zeigen, nachdem ein Laufwerk umbenannt oder eine Bibliothek verschoben wurde — nie ohne Beweis, nie auf einem als Backup markierten Laufwerk. |
+| <img src="images/brand/checkversion-64-dark.png" width="40" alt=""> | **LR-CheckVersion** · `lrcheck` | In welchem Zustand jede Bibliothek ist — Fotos, Ordner, Flags, Sterne, Farben — und welche hinter dem Stand zurückliegen, den Lightroom heute schreibt. Liest nur. |
 
 `lrcs` öffnet einen Startbildschirm, der alle drei anbietet.
 
@@ -312,6 +345,41 @@ Backup markiertes Laufwerk an — ein Backup-Katalog, der auf sein Quelllaufwerk
 zeigt, ist korrekt, so wie er ist.
 
 [**Mehr dazu →**](de/13-offene-punkte.md#o-34-lr-linkrepair-verknüpfungen-reparieren-die-ins-leere-zeigen)
+
+## LR-CheckVersion — in welchem Zustand jede Bibliothek ist
+
+![Das LR-CheckVersion-Fenster](images/checkversion-de.png)
+
+```bash
+lrcheck report --statistics        # Stände, Flags, Sterne, Farben
+lrcheck upgrade                    # die veralteten der Reihe nach durch Lightroom
+```
+
+Lightroom aktualisiert einen Katalog, wenn es ihn zum ersten Mal öffnet. Eine
+seither nicht geöffnete Bibliothek bleibt, wo sie war — und eine über Jahre
+gewachsene Sammlung verteilt sich auf mehrere Stände; die, an der dies gebaut
+wurde, stand auf dreien.
+
+Das ist mehr als Unordnung: Zwei Kataloge auf verschiedenen Ständen lassen
+sich **nicht zusammenführen**, denn Spalten werden über den Namen zugeordnet,
+und was ein neueres Schema hat und ein älteres nicht, verschwände
+stillschweigend.
+
+Also liest dies jede Bibliothek — aus dem Index von LR-MetaSearch, der sie
+ohnehin alle kennt, oder von einem Laufwerk, was auch Bibliotheken findet, die
+der Index nie gesehen hat — und sagt, welche zurückliegen, wie viele Fotos und
+Ordner jede enthält, wie viele markiert, abgelehnt, unmarkiert oder bearbeitet
+sind, wie sich die Sterne verteilen und welche Farbmarkierungen vorkommen.
+
+Die einzige Handlung ist, **eine Bibliothek an Lightroom zu übergeben**, eine
+nach der anderen, damit du die Aktualisierung selbst bestätigst. Diesen Dialog
+beantwortet hier nichts: Ihn aus dem Programm heraus wegzuklicken hieße, einen
+Knopf nach seiner Position zu suchen — das bricht beim nächsten
+Lightroom-Update, es bricht unbemerkt, und es bricht an einer echten
+Bibliothek.
+
+In LR-MetaSearch gibt es einen gleichnamigen Reiter, der den Index benutzt, den
+jenes Fenster ohnehin führt.
 
 ## Voraussetzungen und Grenzen
 

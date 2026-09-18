@@ -65,6 +65,7 @@ def main() -> int:
         "logo": (BRAND / "logo.svg", BRAND / "logo-small.svg"),
         "metasearch": (BRAND / "metasearch.svg", BRAND / "metasearch-small.svg"),
         "linkrepair": (BRAND / "linkrepair.svg", BRAND / "linkrepair-small.svg"),
+        "checkversion": (BRAND / "checkversion.svg", BRAND / "checkversion-small.svg"),
         "suite": (BRAND / "suite.svg", BRAND / "suite-small.svg"),
     }
     for pair in families.values():

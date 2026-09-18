@@ -9,7 +9,7 @@
 
 **Three tools that sit beside Adobe Lightroom Classic rather than replacing it.**
 
-[![Revision](https://img.shields.io/badge/revision-r31.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r32.0.0-blue)](CHANGELOG.md)
 [![Build date](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20GPL--3.0--or--later-green)](LICENSE)
@@ -257,6 +257,35 @@ lrlink undo  <journal-file>      # and take it back if you want to
   first.
 
 [**Read more →**](docs/en/13-open-issues.md#o-34-lr-linkrepair-mending-links-that-lead-nowhere)
+
+# LR-CheckVersion
+
+**What state every library is in — and which are behind.**
+
+Lightroom upgrades a catalog the first time it opens it. A library not opened
+since stays where it was: the collection this was built against stood at
+**three** different versions — and two catalogs at different versions cannot
+be merged, because columns are matched by name and whatever a newer schema
+holds and an older one lacks would be dropped in silence.
+
+```bash
+lrcheck report --statistics      # versions, flags, stars, colours
+lrcheck upgrade                  # walk the outdated ones through Lightroom
+```
+
+- Per library: photographs, folders, virtual copies, picked / rejected /
+  unflagged, edited, star ratings 0 to 5, colour labels.
+- And what else is worth knowing: a drive not attached, a catalog Lightroom
+  has open, unwritten changes beside it, masking data. Flags that have not
+  been read yet are reported as *not known*, never as nought.
+- Reads from LR-MetaSearch's index, or from a drive the index has never seen.
+- **Reads only.** Its one action hands a library to Lightroom so *you* confirm
+  the upgrade — Lightroom Classic offers no way to do that from a script, and
+  clicking its dialog by position would break silently against a real library.
+
+There is a tab of the same name in LR-MetaSearch.
+
+---
 
 ## Requirements
 
