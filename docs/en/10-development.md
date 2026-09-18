@@ -1,14 +1,17 @@
 # Development and continuation
 
-**Revision r39.0.0 · Build date 2026-09-18**
+**Revision r39.1.0 · Build date 2026-09-18**
 
 This document exists so that work can be picked up later — by you, by someone
 else, or by an AI assistant — without reconstructing context from the code.
 
 ## Current state
 
-**r1.0.0 is complete and working.** Verified end to end against a real
-Lightroom Classic catalog (schema 18.0.0, 9,452 files, 337 GiB, exFAT).
+**Four tools, complete and in daily use.** The folder reorganisation was
+verified end to end against a real Lightroom Classic catalog (schema 18.0.0,
+9,452 files, 337 GiB, exFAT) in r1.0.0, and everything since has been proven
+against real libraries as it was built — see the verification table in
+[12-history.md](12-history.md).
 
 | Area | State |
 | --- | --- |
@@ -16,12 +19,14 @@ Lightroom Classic catalog (schema 18.0.0, 9,452 files, 337 GiB, exFAT).
 | Template engine | complete, 30 tokens, 14 presets |
 | Planner | complete: anchors, conflicts, sidecars, cross-volume, idempotent |
 | Safety | complete: 8 checks, backup, journal, rollback, undo, verification |
-| CLI | complete: 9 commands |
+| CLI | complete: 13 commands (`lrfc`) |
 | TUI | complete: load, plan, apply, live preview, EN/DE |
-| Index | complete: scanning, searching with value lists, duplicates, export — command line, window and terminal |
+| Index | complete: scanning (with exclusions and export folders walked past), searching with value lists, duplicates, export and merge — command line, window and terminal |
+| Drives | complete: identity per operating system, a drive that moved found again, one never read offered |
+| Library versions | complete: LR-CheckVersion (`lrcheck`), statistics, seven health checks, walking outdated libraries through Lightroom |
 | Link repair | complete: plan, apply (verified backup, journal, undo), own window, own command `lrlink` (O-34) |
 | GUI | complete: Qt in five tabs, all settings, folder decisions, profiles, progress |
-| Tests | 948 tests, 84 % coverage |
+| Tests | 952 tests, 84 % coverage |
 | CI | GitLab, Python 3.9–3.13 |
 | Docs | complete, EN and DE |
 | Installers | macOS, Linux, Windows |

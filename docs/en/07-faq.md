@@ -1,6 +1,6 @@
 # FAQ
 
-**Revision r39.0.0 · Build date 2026-09-18**
+**Revision r39.1.0 · Build date 2026-09-18**
 
 ## Safety and data
 
@@ -231,10 +231,14 @@ Or check and repair the whole installation:
 ./install/install-macos.sh --check
 ```
 
-### Where are logs, profiles and backups?
+### Where are logs, profiles, backups and the library index?
 
 See [02-installation.md](02-installation.md#where-things-are-stored). Override with
 `LRFC_CONFIG_DIR`, `LRFC_LOG_DIR`, `LRFC_BACKUP_DIR`, `LRFC_REPORT_DIR`.
+
+The index is `library-index.db` beside the profiles — one SQLite file, and one
+for *all* drives on purpose: the question it answers is asked while a drive is
+in a cupboard. Move it on its own with `--index PATH` on any `lrms` command.
 
 ### What are `.lrcat-wal` and `.lrcat-shm`? Should I delete them?
 

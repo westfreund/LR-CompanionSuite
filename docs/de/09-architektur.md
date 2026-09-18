@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r39.0.0 · Build-Datum 2026-09-18**
+**Revision r39.1.0 · Build-Datum 2026-09-18**
 
 ## Leitregel
 
@@ -56,6 +56,11 @@ LR-FolderCraft/
 │   ├── safety.py                    Vorprüfungen
 │   ├── executor.py                  Backup, Transaktion, Bewegungen, Rollback, Undo
 │   ├── journal.py                   Append-only-Journal im JSON-Lines-Format
+│   ├── resume.py                    Fortsetzen eines Laufs, den der Prozess nicht überlebte
+│   ├── runs.py                      die neben einem Katalog vermerkten Läufe
+│   ├── movelog.py                   das lesbare Protokoll neben der Bibliothek
+│   ├── orphans.py                   Dateien unter einem Stammordner, die der Katalog nie kannte
+│   ├── exceptions_report.py         alles, was ein Lauf nicht tun konnte, an einer Stelle
 │   ├── report.py                    Text-/JSON-/CSV-Ausgabe, zweisprachig
 │   ├── cli.py                       argparse-Frontend
 │   ├── catalog/
@@ -67,6 +72,7 @@ LR-FolderCraft/
 │   │   ├── app.py                   die Textual-Anwendung
 │   │   └── app.tcss                 deren Stylesheet
 │   ├── preferences.py               was sich die ganze Suite merkt: die Sprache
+│   ├── bands.py                     ISO-, Brennweiten- und Blendenbereiche, geteilt
 │   ├── metasearch/                  LR-MetaSearch, streng getrennt
 │   │   ├── store.py                die Indexdatei und ihr Schema
 │   │   ├── scan.py                 Kataloge finden und lesen
@@ -77,6 +83,7 @@ LR-FolderCraft/
 │   │   ├── subset.py               Kataloge kopieren und verkleinern
 │   │   ├── merge.py                die verkleinerten Kopien in einen Katalog
 │   │   ├── volumes.py              Laufwerkskennung je Betriebssystem
+│   │   ├── drives.py               welche Laufwerke da sind und was sich bewegt hat
 │   │   ├── relink.py               beweisen, wo eine verschobene Bibliothek wirklich liegt
 │   │   ├── main.py                 der Befehl `lrms`
 │   │   ├── cli.py                  dessen Unterbefehle
@@ -103,7 +110,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           948 Tests, synthetischer Katalog als Fixture
+├── tests/                           952 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```

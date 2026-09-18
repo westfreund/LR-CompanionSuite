@@ -65,6 +65,56 @@ def test_every_command_line_flag_is_documented(trees, language):
     assert not missing, missing
 
 
+#: The packages whose module list the architecture map claims to be complete.
+#: Not every directory: ``gui/`` and ``tui/`` are summarised as a line each on
+#: purpose, because their contents are an implementation of one thing.
+MAPPED_PACKAGES = (
+    "lrcompanion",
+    "lrcompanion/metasearch",
+    "lrcompanion/checkversion",
+    "lrcompanion/linkrepair",
+    "lrcompanion/suite",
+)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_versioning_example_shows_what_is_actually_current(language):
+    """It showed r24.0.1 fifteen revisions later.
+
+    The document explains where the single source of truth lives by quoting
+    it; a quotation that has drifted teaches the opposite of what it is there
+    for.
+    """
+    from lrcompanion.version import __version__
+
+    name = "11-versioning.md" if language == "en" else "11-versionierung.md"
+    shown = (DOCS / language / name).read_text(encoding="utf-8")
+    assert "__version__" in shown
+    assert __version__ in shown, "the example still quotes an older revision"
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_every_module_is_on_the_architecture_map(language):
+    """A module the map does not name is a module nobody finds.
+
+    ``bands.py`` and ``drives.py`` were both missing from it, each for a
+    revision or two, which is exactly how long it takes for a map to stop
+    being read. The map is a hand-kept list beside a directory that grows;
+    this is the thing that keeps the two in step.
+    """
+    name = "09-architecture.md" if language == "en" else "09-architektur.md"
+    drawn = (DOCS / language / name).read_text(encoding="utf-8")
+    source = Path(__file__).resolve().parent.parent / "src"
+    missing = []
+    for package in MAPPED_PACKAGES:
+        for module in sorted((source / package).glob("*.py")):
+            if module.name in ("__init__.py", "__main__.py"):
+                continue
+            if module.name not in drawn:
+                missing.append("{p}/{m}".format(p=package, m=module.name))
+    assert not missing, missing
+
+
 def test_the_status_table_counts_what_the_code_actually_has():
     """The row said 25 tokens and 12 presets for several revisions.
 

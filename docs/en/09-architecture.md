@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r39.0.0 · Build date 2026-09-18**
+**Revision r39.1.0 · Build date 2026-09-18**
 
 ## Guiding rule
 
@@ -54,6 +54,11 @@ LR-FolderCraft/
 │   ├── safety.py                    pre-flight checks
 │   ├── executor.py                  backup, transaction, moves, rollback, undo
 │   ├── journal.py                   append-only JSON-Lines run journal
+│   ├── resume.py                    finishing a run the process did not survive
+│   ├── runs.py                      the runs recorded beside a catalog
+│   ├── movelog.py                   the human-readable record beside the library
+│   ├── orphans.py                   files below a root that the catalog never knew
+│   ├── exceptions_report.py         everything a run could not do, in one place
 │   ├── report.py                    text / JSON / CSV rendering, bilingual
 │   ├── cli.py                       argparse front end
 │   ├── catalog/
@@ -65,6 +70,7 @@ LR-FolderCraft/
 │   │   ├── app.py                   the Textual application
 │   │   └── app.tcss                 its stylesheet
 │   ├── preferences.py               what the whole suite remembers: the language
+│   ├── bands.py                     ISO, focal length and aperture ranges, shared
 │   ├── metasearch/                  LR-MetaSearch, strictly separate
 │   │   ├── store.py                the index file and its schema
 │   │   ├── scan.py                 finding and reading catalogs
@@ -75,6 +81,7 @@ LR-FolderCraft/
 │   │   ├── subset.py               copying and reducing catalogs
 │   │   ├── merge.py                the reduced copies, put into one
 │   │   ├── volumes.py              drive identity, per operating system
+│   │   ├── drives.py               which drives are attached, and what moved
 │   │   ├── relink.py               proving where a moved library really is
 │   │   ├── main.py                 the `lrms` command
 │   │   ├── cli.py                  its subcommands
@@ -101,7 +108,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           948 tests, synthetic catalog fixture
+├── tests/                           952 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```

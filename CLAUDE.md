@@ -56,6 +56,14 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
   covers routine revision pushes only: a force-push, a rewritten history or a
   deletion is still his call.
 
+**Audit the documentation on its own, not only as part of a change.** r39.1.0
+found seven stale places, none of them touched by the revisions that made them
+stale: the architecture map missing two modules, the status table still opening
+with "r1.0.0", the resume prompt describing three tools, and the verification
+table in `12-history.md` stopping two weeks short. That table is the record of
+what has actually been proven against real libraries — when a revision is
+verified against Andreas's own drive, add the row in the same commit.
+
 ## Hard-won lessons (do not re-derive)
 
 - **Revision header bumps**: never blindly `sed 's/rOLD/rNEW/g'` across
@@ -122,10 +130,10 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
 
 ## Where things stand
 
-At the time this file was last touched: **r39.0.0 "Wiedergefunden"**, four tools
+At the time this file was last touched: **r39.1.0 "Wiedergefunden"**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-948 tests, all green. Check `src/lrcompanion/version.py` and
+952 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 

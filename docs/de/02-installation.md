@@ -1,6 +1,6 @@
 # Installation
 
-**Revision r39.0.0 · Build-Datum 2026-09-18**
+**Revision r39.1.0 · Build-Datum 2026-09-18**
 
 LR-FolderCraft ist ein Python-Paket. Die Installationsskripte legen eine
 isolierte virtuelle Umgebung an, sodass am System-Python nichts verändert wird.
@@ -174,12 +174,17 @@ bestätigen, dass das Werkzeug den Katalog öffnen kann.
 | | macOS | Windows | Linux |
 | --- | --- | --- | --- |
 | Profile | `~/Library/Application Support/LR-CompanionSuite` | `%APPDATA%\LR-CompanionSuite` | `~/.config/lr-companion-suite` |
+| Bibliotheksindex | `<Profile>/library-index.db` | `<Profile>\library-index.db` | `<Profile>/library-index.db` |
 | Logdateien | `~/Library/Logs/LR-CompanionSuite` | `%LOCALAPPDATA%\LR-CompanionSuite\logs` | `~/.local/state/lr-companion-suite/logs` |
 | Backups & Journale | `<Profile>/backups` | `<Profile>\backups` | `<Profile>/backups` |
 | Berichte | `<Profile>/reports` | `<Profile>\reports` | `<Profile>/reports` |
 
 Überschreibbar über die Umgebungsvariablen `LRFC_CONFIG_DIR`, `LRFC_LOG_DIR`,
 `LRFC_BACKUP_DIR` und `LRFC_REPORT_DIR`.
+
+Der Bibliotheksindex lässt sich auch für sich allein verschieben — er ist eine
+SQLite-Datei ohne Beiwerk — mit `--index PFAD` bei jedem `lrms`-Befehl, auch
+bei `lrms gui`.
 
 Backups nach Möglichkeit auf einen **anderen Datenträger** als den Katalog
 legen:

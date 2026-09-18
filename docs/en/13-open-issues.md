@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r39.0.0 · Build date 2026-09-18**
+**Revision r39.1.0 · Build date 2026-09-18**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -874,6 +874,35 @@ next.
 
 A shared collection of structures on the web is a different thing again, and
 still nothing more than an idea.
+
+### O-42 · The index's own location, from the window
+`--index PATH` works on every `lrms` command, `lrms gui` included, and
+`LRFC_CONFIG_DIR` moves the whole configuration directory. What is missing is a
+way to see and change it from the window, where somebody who opened the suite
+from a tile has no command line to pass a flag on. **Next:** the current path,
+its size and a chooser on the Settings tab, remembered in the preferences
+beside the language. Raised by Andreas on 18 September 2026 while asking where
+the index lives.
+
+### O-43 · Exporting in groups so no masking data is lost
+Only one library's `.lrcat-data` can come along in a merge (see O-40). Since
+r38.0.0 the one that comes is the one the merged photographs actually need,
+which removes the loss in the common case — but where two libraries both have
+masked photographs in the same selection, one of them still loses. The export
+could offer to write **one merged catalog per group** instead, each group
+holding masks from one library only, so nothing is lost and Lightroom is given
+a handful of catalogs rather than one. **Next:** decide whether that is better
+than the honest question it asks today; it trades one decision for several
+files.
+
+### O-44 · Lightroom's previews are left behind on "Replace"
+Replacing an export removes the catalog, its `.lrcat-data`, and the two journal
+companions — deliberately nothing else. But if Lightroom has opened the merged
+catalog once, `<name> Previews.lrdata` and `<name> Helper.lrdata` sit beside it
+and belong to the catalog that was just replaced. They are Lightroom's, not
+ours, so removing them unasked would be the wrong instinct; naming them in the
+dialog would not. **Next:** list them among what is in the way, and let the
+operator decide.
 
 ### O-20 · Localisation beyond EN/DE
 `rules.py` holds month and weekday names in a dictionary keyed by language, and

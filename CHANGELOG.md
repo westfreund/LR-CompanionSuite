@@ -16,6 +16,47 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [39.1.0] — 2026-09-18
+
+Andreas asked whether the documentation, the history and the generic prompt
+were really up to date. They were not, in seven places. Nothing about the
+program changed.
+
+### Fixed
+
+- **The architecture map was missing `bands.py` and `drives.py`** in both
+  languages, and six top-level modules that had never been on it —
+  `resume.py`, `runs.py`, `movelog.py`, `orphans.py`, `exceptions_report.py`,
+  `__main__.py`. A test now asks the source tree instead: every module in the
+  packages the map claims to cover has to be named in both maps.
+- **The development status table still opened with "r1.0.0 is complete"**, said
+  the command line had 9 commands where it has 13, and had no row for
+  LR-CheckVersion at all.
+- **The verification table in the history stopped at 15 September**, although
+  everything from r29 onward was proven against Andreas's real libraries as it
+  was built. Thirteen rows added: the curation cascade, the first merge, the
+  AI-mask refusal, three Lightroom versions in one collection, the 14,103
+  "missing" files that were an unplugged drive, the AppleDouble that vanished
+  mid-walk, the two exports that failed and the one that did not, and 0 of 9
+  libraries becoming 9 of 9 without opening a catalog. And "728 tests by now"
+  became 952.
+- **The resume prompt still described three tools.** LR-CheckVersion has
+  existed since r32.0.0, and the export's merge and the suite launcher were not
+  mentioned either. The conventions paragraph was a revision behind as well.
+- **The versioning document showed r24.0.1 as the current example** in every
+  code block.
+- **Neither the installation table nor the FAQ said where the library index
+  lives** — the thing Andreas had just had to ask about.
+
+### Added
+
+- **O-42, O-43 and O-44**: choosing the index's location from the window,
+  exporting in groups so no masking data is lost at all, and Lightroom's
+  preview folders being left behind by "Replace". All three came up while
+  building r36–r39 and were answered in passing; now they are written down.
+
+---
+
 ## [39.0.0] — 2026-09-18 — "Wiedergefunden"
 
 Andreas, on adding more external drives: should there be one index per drive,

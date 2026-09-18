@@ -1,6 +1,6 @@
 # Entwicklung und Fortsetzung
 
-**Revision r39.0.0 · Build-Datum 2026-09-18**
+**Revision r39.1.0 · Build-Datum 2026-09-18**
 
 Dieses Dokument existiert, damit die Arbeit später fortgesetzt werden kann —
 von Ihnen, von jemand anderem oder von einem KI-Assistenten — ohne den Kontext
@@ -8,9 +8,11 @@ aus dem Code rekonstruieren zu müssen.
 
 ## Aktueller Stand
 
-**r1.0.0 ist vollständig und funktionsfähig.** Ende-zu-Ende verifiziert gegen
-einen echten Lightroom-Classic-Katalog (Schema 18.0.0, 9.452 Dateien, 337 GiB,
-exFAT).
+**Vier Werkzeuge, vollständig und im täglichen Einsatz.** Die
+Ordner-Reorganisation wurde in r1.0.0 Ende-zu-Ende gegen einen echten
+Lightroom-Classic-Katalog verifiziert (Schema 18.0.0, 9.452 Dateien, 337 GiB,
+exFAT); alles Spätere wurde beim Bauen an echten Bibliotheken nachgewiesen —
+siehe die Verifikationstabelle in [12-historie.md](12-historie.md).
 
 | Bereich | Stand |
 | --- | --- |
@@ -18,12 +20,14 @@ exFAT).
 | Template-Engine | vollständig, 30 Platzhalter, 14 Vorlagen |
 | Planer | vollständig: Anker, Konflikte, Sidecars, Volume-Wechsel, idempotent |
 | Sicherheit | vollständig: 8 Prüfungen, Backup, Journal, Rollback, Undo, Verifikation |
-| CLI | vollständig: 9 Befehle |
+| CLI | vollständig: 13 Befehle (`lrfc`) |
 | TUI | vollständig: Laden, Planen, Ausführen, Live-Vorschau, EN/DE |
-| Index | vollständig: Einlesen, Suche mit Wertelisten, Dubletten, Export — Kommandozeile, Fenster und Terminal |
+| Index | vollständig: Einlesen (mit Ausnahmen und übergangenen Exportordnern), Suche mit Wertelisten, Dubletten, Export und Zusammenführen — Kommandozeile, Fenster und Terminal |
+| Laufwerke | vollständig: Kennung je Betriebssystem, verschobenes Laufwerk wird wiedergefunden, unbekanntes angeboten |
+| Bibliotheksstände | vollständig: LR-CheckVersion (`lrcheck`), Statistik, sieben Zustandsprüfungen, Führung durch veraltete Bibliotheken |
 | Verknüpfungsreparatur | vollständig: Plan, Anwenden (geprüfte Sicherung, Journal, Undo), eigenes Fenster, eigener Befehl `lrlink` (O-34) |
 | GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
-| Tests | 948 Tests, 84 % Abdeckung |
+| Tests | 952 Tests, 84 % Abdeckung |
 | CI | GitLab, Python 3.9–3.13 |
 | Dokumentation | vollständig, EN und DE |
 | Installationsskripte | macOS, Linux, Windows |

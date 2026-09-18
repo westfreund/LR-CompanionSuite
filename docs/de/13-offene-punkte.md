@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r39.0.0 · Build-Datum 2026-09-18**
+**Revision r39.1.0 · Build-Datum 2026-09-18**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -931,6 +931,36 @@ Katalog etwas anderes als im nächsten.
 
 Eine geteilte Strukturensammlung im Netz ist etwas anderes und nach wie vor
 nicht mehr als eine Idee.
+
+### O-42 · Der Ort des Index, aus dem Fenster heraus
+`--index PFAD` gibt es bei jedem `lrms`-Befehl, auch bei `lrms gui`, und
+`LRFC_CONFIG_DIR` verschiebt das ganze Konfigurationsverzeichnis. Was fehlt,
+ist ein Weg, ihn im Fenster zu sehen und zu ändern — wer die Suite über eine
+Kachel öffnet, hat keine Kommandozeile, an die sich ein Schalter hängen ließe.
+**Als Nächstes:** aktueller Pfad, Größe und eine Auswahl im Reiter
+„Einstellungen“, gemerkt in den Einstellungen neben der Sprache. Von Andreas
+am 18.09.2026 aufgeworfen, als er fragte, wo der Index liegt.
+
+### O-43 · In Gruppen exportieren, damit keine Maskendaten verloren gehen
+Beim Zusammenführen kann nur der `.lrcat-data`-Speicher einer Bibliothek
+mitkommen (siehe O-40). Seit r38.0.0 ist es der, den die zusammengeführten
+Fotos wirklich brauchen — womit der Verlust im Regelfall entfällt. Haben
+jedoch zwei Bibliotheken maskierte Fotos in derselben Auswahl, verliert eine
+davon weiterhin. Der Export könnte stattdessen anbieten, **je Gruppe einen
+zusammengeführten Katalog** zu schreiben, wobei jede Gruppe Masken nur einer
+Bibliothek enthält: Dann geht nichts verloren, und Lightroom bekommt eine
+Handvoll Kataloge statt eines. **Als Nächstes:** entscheiden, ob das besser
+ist als die ehrliche Rückfrage von heute — es tauscht eine Entscheidung gegen
+mehrere Dateien.
+
+### O-44 · Lightrooms Vorschauen bleiben beim „Ersetzen“ liegen
+Ersetzen entfernt den Katalog, sein `.lrcat-data` und die beiden
+Journal-Begleiter — bewusst sonst nichts. Hat Lightroom den zusammengeführten
+Katalog jedoch einmal geöffnet, liegen `<Name> Previews.lrdata` und `<Name>
+Helper.lrdata` daneben und gehören zu dem Katalog, der gerade ersetzt wurde.
+Sie sind Lightrooms Dateien, nicht unsere; sie ungefragt zu löschen wäre der
+falsche Reflex, sie im Dialog zu benennen nicht. **Als Nächstes:** sie unter
+dem aufführen, was im Weg liegt, und die Entscheidung dem Benutzer lassen.
 
 ### O-20 · Weitere Sprachen über EN/DE hinaus
 `rules.py` hält Monats- und Wochentagsnamen in einem nach Sprache

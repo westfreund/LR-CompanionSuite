@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r39.0.0 · Build-Datum 2026-09-18**
+**Revision r39.1.0 · Build-Datum 2026-09-18**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -134,6 +134,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r37.0.0** | 18.09. | Ausgenommen | Drei Meldungen von Andreas mit einer gemeinsamen Ursache: Der Export scheiterte mit „unable to open database file“, eine Suche nach 83 lila Fotos lieferte 164, und der Exportordner sollte gar nicht erst durchsucht werden. Sein Suchpfad ist das ganze Laufwerk, und der Exportordner liegt darauf — die verkleinerten Kopien kamen also als eigene Bibliotheken in den Index: jedes Foto doppelt gefunden, und anschließend versuchte der Export, seine eigene Ausgabe erneut in den Ordner hinein zu verkleinern. Mit „Ersetzen“ war damit das Ziel der einen Bibliothek die Quelle der anderen, und der Lauf löschte die Datei, die er gleich lesen wollte. Der Fehler selbst war älter und schlimmer: `Path("")` ist `Path(".")`, wahr und existent — jede Prüfung `if str(result.target)` ließ eine Bibliothek durch, die nichts beigetragen hatte, und das Zusammenführen bekam das Arbeitsverzeichnis gereicht. Ein Exportordner sagt jetzt, was er ist, mit einer Markierungsdatei, die vor der ersten Kopie geschrieben wird; das Einlesen geht daran vorbei, eigene Ausnahmen lassen sich per Pfad oder Muster benennen, und Bibliotheken lassen sich wieder aus dem Index entfernen — was zuvor nichts konnte. Auf seinem Laufwerk von Anfang bis Ende geprüft: 83 Fotos, vier Kopien, ein zusammengeführter Lila.lrcat mit 83 Entwicklungseinstellungen, Integritätsprüfung in Ordnung und 5,7 GB Maskendaten mitgenommen. |
 | **r38.0.0** | 18.09. | Namentlich | Andreas fragte, welche Fotos ihre Maskendaten verloren hätten. Die saubere Antwort kehrte die Regel um: Mitgekommen war bisher der *größte* Speicher — in seinem Export 5,7 GB einer Bibliothek, deren vierzehn ausgewählte Fotos überhaupt keine Masken haben (sie hält die Daten für die vierzehntausend, die zurückbleiben) —, während die eine Bibliothek, deren Auswahl Masken trug, ihren Speicher verlor. Jetzt zählt, wie viele der *zusammenzuführenden* Fotos ihn brauchen: Seine vier Bibliotheken werden ohne Verlust und ohne Rückfrage vereint, mit 515 MB aus shootings statt 5,7 GB aus einer Bibliothek ohne etwas zu verlieren. Geht doch etwas verloren, wird es benannt — Datei, Bibliothek und Ordner, als CSV neben dem zusammengeführten Katalog, denn diese Liste arbeitet man später in Lightroom ab, und ein Protokollfenster überlebt das Schließen nicht. Drei Fehler kamen dabei ans Licht: Das Zusammenführen schrieb in seine eigenen Quellen (IDs verschieben und Duplikate falten sind Schreibvorgänge), wodurch einer von ihnen der ID-Zähler fehlte und ein zweiter Lauf an der eigenen Prüfung scheiterte; ein Katalog ohne diesen Zähler bekam nie einen, weil ein UPDATE ohne Treffer erfolgreich ist; und merge.py öffnete Kataloge mit handgeschriebenem `mode=ro`, das exFAT nicht sperren kann — dasselbe „unable to open database file“, das catalog/db.py seit r1.0.4 kennt, jetzt hinter einem gemeinsamen `read_only()`. |
 | **r39.0.0** | 18.09. | Wiedergefunden | Andreas, als weitere externe Laufwerke dazukamen: Sollte es je Laufwerk einen Index geben, an dessen ID festgemacht? Nein — ein Index über alle ist gerade der Sinn, denn die Frage, die er beantwortet, wird gestellt, während die Platte im Schrank liegt; ein Index je Laufwerk könnte immer nur durchsuchen, was angeschlossen ist. Sein Rückfallplan traf dagegen ins Schwarze: Es merkte niemand, wenn eine Platte auftaucht. Und beim Nachsehen kam Schlimmeres zutage. Ein Katalog wird mit der Kennung seines Laufwerks und seinem Pfad *unterhalb des Einhängepunkts* gespeichert, „damit er ein Wiederanstecken übersteht“ — und niemals hatte das etwas so gelesen. macOS hängt eine zweite Platte gleichen Namens als /Volumes/Name 1 ein, und schon sah jede Bibliothek darauf verschwunden aus. An seinem eigenen Index gemessen: 0 von 9 Bibliotheken erreichbar, nach dem Reparieren 9 von 9 — ohne einen einzigen Katalog zu öffnen. Das Fenster prüft beim Öffnen, repariert Verschobenes von selbst und erwähnt ein unbekanntes Laufwerk nur: Reparieren ist keine Entscheidung, Einlesen schon. |
+| **r39.1.0** | 18.09. |  | Andreas stellte die Frage, die schon einmal eine echte Lücke gefunden hatte: Ist die Dokumentation wirklich aktuell, die Historie eingeschlossen, und der generische Prompt? War sie nicht, an sieben Stellen. Die Architekturkarte kannte weder `bands.py` noch `drives.py` — und sechs Module der obersten Ebene, die seit Dutzenden Revisionen existieren, ebenso wenig. Die Statustabelle begann noch mit „r1.0.0 ist vollständig“ und zählte neun Kommandozeilenbefehle, wo es dreizehn sind, ganz ohne Zeile für LR-CheckVersion. Der Prompt zum Fortsetzen beschrieb weiterhin drei Werkzeuge. Das Versionierungsdokument zeigte in jedem Beispiel r24.0.1. Und weder die Installationstabelle noch die FAQ sagten, wo der Bibliotheksindex liegt — genau das, wonach er hatte fragen müssen. Am schwersten wog: Die Verifikationstabelle, das Verzeichnis dessen, was tatsächlich an echten Bibliotheken nachgewiesen wurde, endete am 15. September, obwohl alles ab r29 an seinen eigenen nachgewiesen worden war. Dreizehn Zeilen ergänzt. Die Karte hat jetzt einen Test, der den Quellbaum fragt, statt der Liste zu glauben. |
 
 ---
 
@@ -568,12 +569,27 @@ anders vermerkt.
 | 15.09. | dieselben | über Überlappung, Aufnahmereihenfolge | **6 Kopien**, alle echt (`_Archiv`, `-v13`) |
 | 15.09. | `shootings.lrcat`, 6.043 | Export: Kopie auf 7 Fotos verkleinert | 10,0 MB statt 78,3 MB, Original bitgleich |
 | 15.09. | `shootings.lrcat`, 6.043 | Export in Lightroom geöffnet | **7 Fotos samt Bearbeitungen** — O-29 belegt, nach drei Anläufen |
+| 17.09. | 9 Bibliotheken, `Extreme Pro` | Index erneut einlesen, Markierungen behalten | Kuratierung über Foto-UUID wieder angehängt — die Kaskade hatte sie seit r21 stillschweigend gefressen |
+| 18.09. | 2 verkleinerte Kopien | erstes Zusammenführen, in Lightroom geöffnet | ein Katalog, Bearbeitungen unversehrt — nachdem `owningModule` fast vier Tabellen gekostet hätte |
+| 18.09. | 2 Kopien **mit KI-Masken** | Zusammenführen mit Maskendaten | die dateiweise Kopie hatte alle Masken außer denen der ersten Bibliothek stillschweigend verloren; stattdessen verweigert |
+| 18.09. | 9 Bibliotheken | `lrcheck report` | drei Lightroom-Stände in einer Sammlung: 1400000, 1500000, 1504001 |
+| 18.09. | dieselben, nach der Aktualisierung | Stand aus der Datei statt aus dem Index | alle neun auf 1504001; der Index nannte noch die alten — daher `index_behind` |
+| 18.09. | dieselben | `lrcheck report --health` | 14.103 Dateien in einer Bibliothek als fehlend gemeldet — das Laufwerk heißt `/Volumes/LR_Andy/`, eingehängt ist `/Volumes/Extreme Pro/` |
+| 18.09. | dieselben | Zustand, nachdem beides unterschieden wird | stattdessen „2 Stammordner nicht erreichbar“: wahr und verwertbar |
+| 18.09. | 4 Kopien in `_TEST` | „Ersetzen“ über einen vorhandenen Export | `FileNotFoundError: '._meta'` — macOS entfernt einen AppleDouble mit seinem Partner, mitten im Durchlauf |
+| 18.09. | echter Maskenspeicher auf exFAT | `shutil.rmtree` gegen `remove_tree` | das einfache rmtree scheitert dort (`._000028.sst`), das neue räumt ihn ganz ab |
+| 18.09. | 4 Bibliotheken, 83 lila Fotos | Export + Zusammenführen, erster vollständiger Lauf | `unable to open database file` — die eigenen Exportkopien waren als Bibliotheken eingelesen worden |
+| 18.09. | dieselben, nach r37 | Export + Zusammenführen | 83 Fotos in einem Katalog, 149 Ordner, 13 Sammlungen, 159 Stichwörter, Integrität in Ordnung |
+| 18.09. | dieselben, nach r38 | Zusammenführen, Speicher nach Bedarf gewählt | 515 MB aus `shootings` statt 5,7 GB aus einer Bibliothek ohne Masken — **nichts blieb zurück** |
+| 18.09. | 9 Bibliotheken, Indexkopie | Laufwerk eine Stelle daneben eingehängt | vor der Reparatur 0 von 9 erreichbar, **danach 9 von 9**, ohne einen Katalog zu öffnen |
 
 Jeder Zyklus endete bitidentisch am Ausgangszustand: zehn Katalogtabellen, alle
 Pfade und alle 51.063 Dateien auf der Platte.
 
 **Die meisten Fehler, die zählten, fanden echte Läufe, nicht die Testsuite.**
-Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 728 Tests.
+Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 952 Tests. Das
+Muster hielt bis zum Schluss: Jeder Eintrag ab dem 17. September begann damit,
+dass Andreas das Werkzeug benutzte und berichtete, was er sah.
 
 ## Siehe auch
 

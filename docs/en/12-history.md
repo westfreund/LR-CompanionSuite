@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r39.0.0 · Build date 2026-09-18**
+**Revision r39.1.0 · Build date 2026-09-18**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -130,6 +130,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r37.0.0** | 18 Sep | Ausgenommen | Three reports from Andreas with one cause behind them: the export failed with "unable to open database file", a search for 83 lila photographs returned 164, and the export folder should not be scanned at all. His scan root is the whole drive and the export folder is on it, so the reduced copies came into the index as libraries of their own -- every photograph found twice, and then the export tried to reduce its own output back into the folder it was in. With Replace that meant one library's target was another's source, and the run deleted the file it was about to read. The error itself was older and worse: `Path("")` is `Path(".")`, which is truthy and exists, so every `if str(result.target)` guard let a library that contributed nothing through, and the merge was handed the working directory. An export folder now says what it is, with a marker file written before the first copy; scans walk past it, exclusions of one's own can be named by path or pattern, and libraries can be taken back out of the index -- which nothing could do before. Verified on his drive end to end: 83 photographs, four copies, one merged Lila.lrcat with 83 develop settings, integrity ok and 5.7 GB of masks carried across. |
 | **r38.0.0** | 18 Sep | Namentlich | Andreas asked which photographs had lost their masking data. Answering it properly turned the rule over: the store that came along was the *largest*, and in his export that was 5.7 GB belonging to a library whose fourteen selected photographs had no masks at all -- it keeps that data for the fourteen thousand staying behind -- while the one library whose selection did carry masks had its store dropped. Ranked now by how many of the photographs *being merged* need it, his four libraries merge with nothing lost and nothing asked: 515 MB from shootings instead of 5.7 GB from a library with nothing to lose. Where something is lost it is now named -- file, library and folder, in a CSV beside the merged catalog, because that list is worked through in Lightroom afterwards and a log pane does not survive the window. Three faults surfaced on the way: the merge was writing into its own sources (shifting ids and folding duplicates are writes), which left one of them without its id counter and made a second run fail its own verification; a catalog without that counter was never given one, because an UPDATE matching no row succeeds; and merge.py opened catalogs with a hand-written `mode=ro`, which exFAT cannot lock -- the same "unable to open database file" catalog/db.py had known about since r1.0.4, now behind one shared `read_only()`. |
 | **r39.0.0** | 18 Sep | Wiedergefunden | Andreas, on adding more external drives: should there be one index per drive, tied to its id? No -- one index across all of them is the whole point, because the question it answers is asked while the drive is in a cupboard, and a per-drive index could only ever search what is plugged in. But his fallback was the right instinct: nothing noticed a drive turning up. And checking turned up something worse. A catalog is stored with its drive's identity and its path *below the mount point*, "so it survives remounting" -- and nothing had ever read it that way. macOS mounts a second disk of the same name at /Volumes/Name 1, and every library on it then looked as though it had vanished. Measured on his own index: 0 of 9 libraries reachable, 9 of 9 after mending, without opening a single catalog. The window checks when it opens, mends what moved by itself and only mentions a drive nobody has read in -- mending is not a decision, reading a drive in is. |
+| **r39.1.0** | 18 Sep |  | Andreas asked the question that had found a real gap once before: is the documentation actually up to date, the history included, and the generic prompt? It was not, in seven places. The architecture map had never heard of `bands.py` or `drives.py` -- nor of six top-level modules that had been there for dozens of revisions. The status table still opened with "r1.0.0 is complete" and counted nine command-line commands where there are thirteen, with no row for LR-CheckVersion at all. The resume prompt still described three tools. The versioning document showed r24.0.1 in every example. And neither the installation table nor the FAQ said where the library index lives -- the thing he had just had to ask about. Worst of the lot: the verification table, the record of what has actually been proven against real libraries, stopped on 15 September, although everything from r29 onward had been proven against his own. Thirteen rows added. The map now has a test that asks the source tree instead of trusting the list. |
 
 ---
 
@@ -534,12 +535,27 @@ noted otherwise.
 | 15 Sep | the same | by overlap, insertion order | **6 copies**, all genuine (`_Archiv`, `-v13`) |
 | 15 Sep | `shootings.lrcat`, 6,043 | export: copy reduced to 7 photographs | 10.0 MB instead of 78.3 MB, original byte-identical |
 | 15 Sep | `shootings.lrcat`, 6,043 | export opened in Lightroom | **7 photographs with their develop settings** — O-29 proven, after three attempts |
+| 17 Sep | 9 libraries, `Extreme Pro` | re-reading the index, keeping marks | curation re-attached by photo UUID — the cascade that had silently eaten it since r21 |
+| 18 Sep | 2 reduced copies | first merge, opened in Lightroom | one catalog, develop settings intact — after `owningModule` nearly cost four tables |
+| 18 Sep | 2 copies **with AI masks** | merge with masking data | the file-by-file copy had silently lost every mask but the first library's; refused instead |
+| 18 Sep | 9 libraries | `lrcheck report` | three Lightroom versions in one collection: 1400000, 1500000, 1504001 |
+| 18 Sep | the same, after upgrading | version read from the file, not the index | all nine at 1504001; the index still said the old ones — hence `index_behind` |
+| 18 Sep | the same | `lrcheck report --health` | 14,103 files reported missing in one library — the drive is `/Volumes/LR_Andy/`, mounted is `/Volumes/Extreme Pro/` |
+| 18 Sep | the same | health after telling the two apart | "2 root folders not attached" instead: true, and actionable |
+| 18 Sep | 4 copies in `_TEST` | "Replace" over an existing export | `FileNotFoundError: '._meta'` — macOS removes an AppleDouble with its partner, mid-walk |
+| 18 Sep | a real mask store on exFAT | `shutil.rmtree` vs `remove_tree` | plain rmtree fails there (`._000028.sst`); the new one takes it away whole |
+| 18 Sep | 4 libraries, 83 lila photographs | export + merge, first full run | `unable to open database file` — the export's own copies had been read in as libraries |
+| 18 Sep | the same, after r37 | export + merge | 83 photographs in one catalog, 149 folders, 13 collections, 159 keywords, integrity ok |
+| 18 Sep | the same, after r38 | merge, store chosen by need | 515 MB from `shootings` instead of 5.7 GB from a library with no masks — **nothing left behind** |
+| 18 Sep | 9 libraries, index copy | drive remounted one place to the side | 0 of 9 reachable before mending, **9 of 9 after**, without opening a catalog |
 
 Every cycle ended byte-identical to where it started: ten catalog tables, every
 path, and all 51,063 files on disk.
 
 **Most of the defects that mattered were found by real runs, not by the test
-suite.** Its job is to keep them fixed — 728 tests by now.
+suite.** Its job is to keep them fixed — 952 tests by now. The pattern held to
+the end: every entry from 17 September onward began with Andreas using the
+tool and reporting what he saw.
 
 ## See also
 

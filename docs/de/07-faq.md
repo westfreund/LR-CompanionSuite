@@ -1,6 +1,6 @@
 # FAQ
 
-**Revision r39.0.0 · Build-Datum 2026-09-18**
+**Revision r39.1.0 · Build-Datum 2026-09-18**
 
 ## Sicherheit und Daten
 
@@ -244,10 +244,15 @@ Oder die gesamte Installation prüfen und reparieren:
 ./install/install-macos.sh --check
 ```
 
-### Wo liegen Logdateien, Profile und Backups?
+### Wo liegen Logdateien, Profile, Backups und der Bibliotheksindex?
 
 Siehe [02-installation.md](02-installation.md#wo-was-abgelegt-wird). Überschreibbar
 mit `LRFC_CONFIG_DIR`, `LRFC_LOG_DIR`, `LRFC_BACKUP_DIR`, `LRFC_REPORT_DIR`.
+
+Der Index heißt `library-index.db` und liegt neben den Profilen — eine
+SQLite-Datei, und bewusst eine für *alle* Laufwerke: Die Frage, die er
+beantwortet, wird gestellt, während eine Platte im Schrank liegt. Für sich
+allein verschieben lässt er sich mit `--index PFAD` bei jedem `lrms`-Befehl.
 
 ### Was sind `.lrcat-wal` und `.lrcat-shm`? Soll ich die löschen?
 

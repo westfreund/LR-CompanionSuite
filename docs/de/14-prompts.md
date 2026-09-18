@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r39.0.0 · Build-Datum 2026-09-18**
+**Revision r39.1.0 · Build-Datum 2026-09-18**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -634,6 +634,19 @@ pre-flight checks, execute with a progress callback. Then:
   small. Chunk a copy that is worth chunking -- a few megabytes -- and leave
   the rest alone: a percentage on a file that is gone before it is read is
   noise, and a rename has no middle to report.
+* **A map of the code is a hand-kept list beside a directory that grows.** Two
+  modules were missing from the architecture document, each for a couple of
+  revisions, which is about how long it takes for a map to stop being consulted
+  at all. Write a test that reads the source tree and fails when a module is
+  not named -- the same answer as every other drifting list in this project.
+  The same applies to any figure written into prose: how many commands, how
+  many tokens, how many tests. Derive it or test it; do not type it twice.
+* **Ask, periodically, whether the documentation is still true.** Not "was it
+  updated with the last change" -- it was -- but whether the parts nobody
+  touches have quietly gone stale: the status table that still names the first
+  release, the regeneration prompt that describes three tools where there are
+  four, the record of what has been verified that stopped two weeks ago. Those
+  are the pages a newcomer reads first and the author never re-reads.
 * **Store what survives, then actually use it.** Each catalog was recorded with
   its drive's identity and its path *below the mount point*, with a comment
   saying this was "so it survives remounting" -- and every lookup went through
@@ -814,7 +827,7 @@ offenen Fragen.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # 948 Tests sollten grün sein
+python -m pip install -e '.[dev]' && pytest        # 952 Tests sollten grün sein
 ```
 
 Danach in dieser Reihenfolge lesen:
@@ -830,12 +843,16 @@ Danach in dieser Reihenfolge lesen:
 ### Prompt zum Fortsetzen mit einem KI-Assistenten
 
 ```text
-Setze die Arbeit an LR-CompanionSuite fort, einer Python-Suite aus drei
-Werkzeugen für Adobe-Lightroom-Classic-Kataloge: LR-FolderCraft sortiert
-Ordnerstrukturen neu, indem es den SQLite-Katalog (.lrcat) umschreibt und dabei
-die Dateien verschiebt, LR-MetaSearch führt einen nur lesenden Index über alle
-Bibliotheken und durchsucht ihn, und LR-LinkRepair repariert Stammordner, die
-ins Leere zeigen. Das Repository liegt unter
+Setze die Arbeit an LR-CompanionSuite fort, einer Python-Suite aus vier
+Werkzeugen für Adobe-Lightroom-Classic-Kataloge, mit einem Starter (`lrcs`)
+darüber: LR-FolderCraft sortiert Ordnerstrukturen neu, indem es den
+SQLite-Katalog (.lrcat) umschreibt und dabei die Dateien verschiebt;
+LR-MetaSearch führt einen nur lesenden Index über alle Bibliotheken, durchsucht
+ihn und exportiert eine Auswahl als verkleinerte Kataloge, die es auch zu einem
+zusammenführen kann; LR-LinkRepair repariert Stammordner, die ins Leere zeigen;
+und LR-CheckVersion meldet, in welchem Zustand jede Bibliothek ist, welche
+hinter dem Lightroom-Stand der übrigen zurückliegen und was in ihnen nicht
+stimmt. Das Repository liegt unter
 https://gitlab.com/andy-freund/LR-CompanionSuite.
 
 Lies zuerst: CLAUDE.md (die Übergabe und die Lehren, die man nicht neu
@@ -845,10 +862,13 @@ nummeriert) und docs/de/08-funktionsweise.md (Katalog-Interna und
 Ausführungsreihenfolge).
 
 Konventionen: Python-3.9-Basis mit `from __future__ import annotations`; kein
-Kernmodul darf aus cli oder tui importieren; jede Zustandsänderung läuft über
-logging_setup.step(); jede Feature-Erweiterung erhöht die Hauptversion; die
+Kernmodul darf aus cli, tui, gui oder metasearch importieren (ein Test wacht
+darüber); jede Zustandsänderung läuft über logging_setup.step(); jede
+Feature-Erweiterung erhöht die Hauptversion und bekommt ein deutsches
+Einwort-Codename, verhaltensneutrale Arbeit erhöht die Nebenversion; die
 gesamte Dokumentation existiert auf Englisch und Deutsch und beide Fassungen
-sind gemeinsam zu pflegen; zu jedem Meilenstein committen und pushen.
+sind gemeinsam zu pflegen; zu jeder abgeschlossenen Revision committen, taggen
+und pushen.
 
 Bevor du den Executor änderst, stelle sicher, dass
 tests/test_executor.py::test_rollback_restores_everything_when_a_move_fails
