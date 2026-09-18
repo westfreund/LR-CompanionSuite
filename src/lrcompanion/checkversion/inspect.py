@@ -66,6 +66,10 @@ class Report(NamedTuple):
     #: Changes Lightroom has not folded into the catalog file yet.
     unwritten_changes: bool = False
     drive: str = ""
+    #: What the index has written down, where that differs from the file. The
+    #: index is a snapshot, and a catalog Lightroom upgraded since is the one
+    #: case where the snapshot is visibly wrong rather than merely old.
+    recorded_version: str = ""
 
 
 def _version(db: sqlite3.Connection) -> str:
@@ -161,12 +165,14 @@ def look_at(catalog: str | Path) -> Report:
     if not path.is_file():
         return Report(path, path.stem, "", Counts(), ("unreachable",), reachable=False)
     in_use = is_in_use(path)
+    db = None
     try:
+        # `connect` is lazy: a file that is not a database raises at the first
+        # query, not here. Both have to be inside the same guard, or one
+        # unreadable file takes a whole drive's report down with it -- and a
+        # photo drive is full of them, because macOS leaves an AppleDouble
+        # companion beside every file on exFAT.
         db = _open_read_only(path)
-    except sqlite3.Error as error:
-        log.warning("Could not read %s: %s", path, error)
-        return Report(path, path.stem, "", Counts(), ("unreadable",), in_use=in_use)
-    try:
         report = Report(
             path=path,
             name=path.stem,
@@ -176,8 +182,12 @@ def look_at(catalog: str | Path) -> Report:
             in_use=in_use,
             unwritten_changes=has_unwritten_changes(path),
         )
+    except sqlite3.Error as error:
+        log.warning("Could not read %s: %s", path, error)
+        return Report(path, path.stem, "", Counts(), ("unreadable",), in_use=in_use)
     finally:
-        db.close()
+        if db is not None:
+            db.close()
     return report._replace(notes=findings(report))
 
 
@@ -186,13 +196,20 @@ def look_over(roots: Sequence[str | Path]) -> List[Report]:
     return [look_at(found) for found in find_catalogs(list(roots))]
 
 
-def from_index(index: Index) -> List[Report]:
-    """Every library the index already knows. The way in from LR-MetaSearch.
+def from_index(index: Index, live: bool = True) -> List[Report]:
+    """Every library the index knows, with its version read from the file.
 
-    Nothing is opened: the index holds the version, the counts and the drive
-    from when it last read them. That is the whole point of it -- an answer
-    with the drives in a cupboard -- and the price is that it is a snapshot,
-    which ``Index.read_before`` already lets an interface say.
+    The index says *where* each library is, what is in it and which drive it
+    sits on -- that is what makes an answer possible with the drives in a
+    cupboard. But the version is the one thing that changes without this
+    program's knowledge: Lightroom upgrades a catalog in place the first time
+    it opens it, and the index then says 1500000 about a file that says
+    1504001. So where the file can be reached, the version comes from the
+    file, and a difference is reported as ``index_behind`` -- which is a
+    reason to read the library in again, and would otherwise look like the
+    upgrade not having worked.
+
+    *live* switches that off for the case where nothing but the index matters.
     """
     reports = []
     for catalog in index.catalogs():
@@ -237,15 +254,22 @@ def from_index(index: Index) -> List[Report]:
             # absences, not answers, and an interface must be able to say so.
             knows_flags=not int(one[7] or 0),
         )
+        recorded = str(
+            index.db.execute(
+                "select schema_version from catalogs where id = ?", (catalog.id,)
+            ).fetchone()[0]
+            or ""
+        )
+        version = recorded
+        if live and path.is_file():
+            current = _version_of(path)
+            if current:
+                version = current
         report = Report(
             path=path,
             name=catalog.name,
-            version=str(
-                index.db.execute(
-                    "select schema_version from catalogs where id = ?", (catalog.id,)
-                ).fetchone()[0]
-                or ""
-            ),
+            version=version,
+            recorded_version=recorded,
             counts=counts,
             mask_bytes=mask_store_size(path) if path.exists() else 0,
             reachable=path.is_file(),
@@ -265,9 +289,23 @@ NOTES = (
     "in_use",
     "unwritten_changes",
     "behind",
+    "index_behind",
     "flags_unknown",
     "masks",
 )
+
+
+def _version_of(catalog: Path) -> str:
+    """The version the file itself carries, or nothing if it cannot be read."""
+    db = None
+    try:
+        db = _open_read_only(catalog)
+        return _version(db)
+    except sqlite3.Error:
+        return ""
+    finally:
+        if db is not None:
+            db.close()
 
 
 def findings(report: Report, reference: str = "") -> tuple:
@@ -283,6 +321,8 @@ def findings(report: Report, reference: str = "") -> tuple:
         found.append("unwritten_changes")
     if reference and report.version and report.version != reference:
         found.append("behind")
+    if report.recorded_version and report.recorded_version != report.version:
+        found.append("index_behind")
     if not report.counts.knows_flags:
         found.append("flags_unknown")
     if report.mask_bytes:

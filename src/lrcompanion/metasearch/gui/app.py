@@ -72,7 +72,7 @@ from ..scan import known_catalogs
 from ..store import DETAIL, Index, IndexError_
 from ..subset import DEFAULT_SUFFIX
 from .facets import pick as pick_values
-from .i18n import tr
+from .i18n import TEXT, tr
 from .profiles import ProfileError, SearchProfile
 from .profiles import delete_profile as delete_search_profile
 from .profiles import list_profiles as list_search_profiles
@@ -89,19 +89,16 @@ from .workers import (
 
 log = get_logger("metasearch.gui")
 
-#: The notes the CheckVersion tab has words for. A finding without one is left
-#: out rather than shown as a bare key.
-CHECK_NOTES = frozenset(
-    {
-        "note_unreachable",
-        "note_unreadable",
-        "note_in_use",
-        "note_unwritten_changes",
-        "note_behind",
-        "note_flags_unknown",
-        "note_masks",
-    }
-)
+
+def _note(key: str, language: str) -> str:
+    """A finding in words, or nothing where this window has no words for it.
+
+    Asked of the table of strings rather than of a list kept beside it. The
+    list was kept beside it, a finding was added, and the column simply left
+    it out -- the same way the launcher's chain of keys left a whole tool out.
+    """
+    return tr("note_{k}".format(k=key), language) if "note_{k}".format(k=key) in TEXT else ""
+
 
 #: How many hits the table shows. The count above it is the real total; drawing
 #: fifty thousand rows helps nobody and takes seconds.
@@ -870,8 +867,15 @@ class MetaSearchWindow(QMainWindow):
         self.cv_upgrade_button = QPushButton()
         self.cv_upgrade_button.clicked.connect(self.do_checkversion_upgrade)
         self.cv_upgrade_button.setEnabled(False)
+        # The list is read from the catalogs themselves, so an upgrade shows up
+        # at once -- but the *index* still holds the old version until it is
+        # read again, and that is what this does, without leaving the tab.
+        self.cv_reread_button = QPushButton()
+        self.cv_reread_button.clicked.connect(self.do_checkversion_reread)
+        self.cv_reread_button.setEnabled(False)
         row.addWidget(self.cv_look_button)
         row.addWidget(self.cv_upgrade_button)
+        row.addWidget(self.cv_reread_button)
         row.addStretch(1)
         column.addLayout(row)
 
@@ -911,8 +915,10 @@ class MetaSearchWindow(QMainWindow):
         language = self.language
         summary = totals(self.cv_reports)
         older = behind(self.cv_reports, self.cv_reference)
+        stale = [r for r in self.cv_reports if "index_behind" in findings(r, self.cv_reference)]
         self.cv_upgrade_button.setEnabled(bool(older))
-        self.cv_summary.setText(
+        self.cv_reread_button.setEnabled(bool(stale))
+        said = (
             tr("cv_summary", language).format(
                 n=summary["libraries"],
                 p=self._n(summary["photographs"]),
@@ -922,13 +928,16 @@ class MetaSearchWindow(QMainWindow):
             if older
             else tr("cv_all_current", language).format(v=self.cv_reference or "?")
         )
+        if stale:
+            said += "  " + tr("cv_index_behind", language).format(n=len(stale))
+        self.cv_summary.setText(said)
         ordered = sorted(self.cv_reports, key=lambda r: (r.version, r.name))
         self.cv_table.setRowCount(len(ordered))
         for row, report in enumerate(ordered):
             notes = ", ".join(
-                tr("note_{n}".format(n=note), language)
-                for note in findings(report, self.cv_reference)
-                if "note_{n}".format(n=note) in CHECK_NOTES
+                said
+                for said in (_note(note, language) for note in findings(report, self.cv_reference))
+                if said
             )
             for col, value in enumerate(
                 [
@@ -942,6 +951,17 @@ class MetaSearchWindow(QMainWindow):
             ):
                 self.cv_table.setItem(row, col, QTableWidgetItem(str(value)))
         self.cv_table.resizeColumnsToContents()
+
+    def do_checkversion_reread(self) -> None:
+        """Read the libraries into the index again, then look once more.
+
+        The check reads the catalogs, so it is right the moment Lightroom has
+        upgraded one. Everything else in this window reads the *index*, which
+        is not -- and the gap between the two is exactly what the button is
+        for.
+        """
+        self._recheck_after_refresh = True
+        self.do_refresh(False)
 
     def do_checkversion_upgrade(self) -> None:
         """Hand the outdated libraries to Lightroom, one at a time.
@@ -1093,6 +1113,7 @@ class MetaSearchWindow(QMainWindow):
         self.cv_intro.setText(tr("checkversion_intro", language))
         self.cv_look_button.setText(tr("cv_look", language))
         self.cv_upgrade_button.setText(tr("cv_upgrade", language))
+        self.cv_reread_button.setText(tr("cv_reread", language))
         self.cv_table.setHorizontalHeaderLabels(
             [
                 tr("col_catalog", language),
@@ -1393,6 +1414,9 @@ class MetaSearchWindow(QMainWindow):
                     "{s}: {n} — {d}".format(s=outcome.state, n=outcome.path.name, d=outcome.detail)
                 )
         self._refresh_libraries()
+        if getattr(self, "_recheck_after_refresh", False):
+            self._recheck_after_refresh = False
+            self.do_checkversion()
 
     def _scan_progress(self, number: int, total: int, name: str) -> None:
         self.status_label.setText(tr("scan_running", self.language).format(n=name))

@@ -74,6 +74,13 @@ TEXT = {
         "{n} ist in Lightroom geöffnet.\n\nDort die Aktualisierung bestätigen und den "
         "Katalog schließen, dann weiter.\n\n{done} von {total} erledigt.",
     ),
+    "index_behind_hint": (
+        "{n} librar(ies) have been upgraded since the index read them. Read them in "
+        "again in LR-MetaSearch, or the index keeps answering with the old version.",
+        "{n} Bibliothek(en) wurden aktualisiert, seit der Index sie gelesen hat. In "
+        "LR-MetaSearch erneut einlesen, sonst antwortet der Index weiter mit dem alten "
+        "Stand.",
+    ),
     "upgrade_done": (
         "Done. Read the libraries in again, so the index knows the new files.",
         "Fertig. Die Bibliotheken erneut einlesen, damit der Index die neuen Dateien kennt.",
@@ -99,6 +106,10 @@ TEXT = {
         "ungeschriebene Änderungen daneben",
     ),
     "note_behind": ("behind", "zurückliegend"),
+    "note_index_behind": (
+        "upgraded since the index read it",
+        "seit dem Einlesen aktualisiert",
+    ),
     "note_flags_unknown": ("flags not read yet", "Flags noch nicht gelesen"),
     "note_masks": ("masking data", "Maskendaten"),
     "menu_actions": ("Actions", "Aktionen"),

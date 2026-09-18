@@ -374,12 +374,23 @@ TEXT = {
     "note_in_use": ("Lightroom has it open", "von Lightroom geöffnet"),
     "note_unwritten_changes": ("unwritten changes beside it", "ungeschriebene Änderungen daneben"),
     "note_behind": ("behind", "zurückliegend"),
+    "note_index_behind": (
+        "upgraded since the index read it",
+        "seit dem Einlesen aktualisiert",
+    ),
     "note_flags_unknown": ("flags not read yet", "Flags noch nicht gelesen"),
     "note_masks": ("masking data", "Maskendaten"),
     "cv_upgrade": ("Upgrade the outdated ones…", "Veraltete aktualisieren…"),
     "cv_summary": (
         "{n} librar(ies), {p} photographs — {b} behind {v}.",
         "{n} Bibliothek(en), {p} Fotos — {b} hinter {v} zurück.",
+    ),
+    "cv_reread": ("Read those libraries in again", "Diese Bibliotheken neu einlesen"),
+    "cv_index_behind": (
+        "{n} librar(ies) were upgraded since the index read them — it is still "
+        "answering with the old version.",
+        "{n} Bibliothek(en) wurden aktualisiert, seit der Index sie gelesen hat — er "
+        "antwortet noch mit dem alten Stand.",
     ),
     "cv_all_current": (
         "Every library is at {v}.",

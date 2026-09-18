@@ -290,6 +290,13 @@ class CheckVersionWindow(QMainWindow):
             + "  "
             + tr("reference", language).format(v=self.reference or "?")
         )
+        stale = [r for r in self.reports if "index_behind" in findings(r, self.reference)]
+        if stale:
+            self.summary_label.setText(
+                self.summary_label.text()
+                + "\n"
+                + tr("index_behind_hint", language).format(n=len(stale))
+            )
         ordered = sorted(self.reports, key=lambda r: (r.version, r.name))
         self.table.setRowCount(len(ordered))
         for row, report in enumerate(ordered):

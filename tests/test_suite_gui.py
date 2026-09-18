@@ -668,3 +668,38 @@ def test_every_tile_shows_its_whole_description(qt_app):
         needed = label.heightForWidth(label.width())
         assert label.height() >= needed, tile.tool.name
     window.close()
+
+
+def test_the_check_tab_can_read_the_index_again(qt_app, index_with_a_library):
+    """Andreas upgraded his libraries and the list would not come up to date.
+
+    The tab reads the catalogs, so an upgrade shows at once -- but everything
+    else in the window reads the index, which still held the old version, and
+    there was no way from that tab to do anything about it.
+    """
+    from lrcompanion.metasearch.store import Index as OpenIndex
+
+    with OpenIndex.open(index_with_a_library, create=False) as index:
+        index.db.execute("update catalogs set schema_version = '1500000'")
+        index.db.commit()
+
+    window = MetaSearchWindow(language="de", index_path=index_with_a_library)
+    window.do_checkversion()
+    assert window.cv_reread_button.isEnabled()
+    assert "aktualisiert" in window.cv_summary.text()
+    # The note is in the table too, which is where somebody looks first.
+    notes = [window.cv_table.item(row, 5).text() for row in range(window.cv_table.rowCount())]
+    assert any("Einlesen" in note for note in notes)
+    window.close()
+
+
+def test_a_finding_without_words_is_left_out_rather_than_shown_raw(qt_app):
+    """The list of findings the tab has words for used to be kept by hand.
+
+    A finding was added, the list was not, and the column silently dropped it
+    -- the same shape of mistake as the launcher's chain of keys.
+    """
+    from lrcompanion.metasearch.gui.app import _note
+
+    assert _note("index_behind", "de") == "seit dem Einlesen aktualisiert"
+    assert _note("no-such-finding", "de") == ""

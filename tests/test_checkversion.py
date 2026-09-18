@@ -200,3 +200,58 @@ def test_the_shipped_mark_matches_the_one_in_the_documentation():
     brand = Path(__file__).resolve().parent.parent / "docs" / "images" / "brand"
     for name in ("checkversion.svg", "checkversion-small.svg"):
         assert (RESOURCES / name).read_bytes() == (brand / name).read_bytes()
+
+
+# -- an index that is behind the file it read (O-43) -------------------------
+
+
+def test_the_version_comes_from_the_file_not_from_the_index(library, tmp_path):
+    """Lightroom upgrades a catalog in place, and says nothing to anybody.
+
+    The index then holds 1500000 about a file that holds 1504001 -- which
+    looks like the upgrade not having worked, and is the one thing about a
+    library that changes without this program's knowledge.
+    """
+    with Index.open(tmp_path / "index.db") as index:
+        scan([library.catalog_path], index)
+        index.db.execute("update catalogs set schema_version = '1500000'")
+        index.db.commit()
+        reports = check.from_index(index)
+    assert reports[0].version == "18.0.0"  # what the file says now
+    assert reports[0].recorded_version == "1500000"  # what the index wrote down
+    assert "index_behind" in check.findings(reports[0])
+
+
+def test_the_index_is_believed_when_the_drive_is_gone(library, tmp_path):
+    """Which is the whole point of having an index."""
+    with Index.open(tmp_path / "index.db") as index:
+        scan([library.catalog_path], index)
+        index.db.execute("update catalogs set full_path = '/nowhere/gone.lrcat'")
+        index.db.commit()
+        reports = check.from_index(index)
+    assert reports[0].version == "18.0.0"
+    assert "index_behind" not in check.findings(reports[0])
+
+
+def test_asking_only_the_index_is_still_possible(library, tmp_path):
+    with Index.open(tmp_path / "index.db") as index:
+        scan([library.catalog_path], index)
+        index.db.execute("update catalogs set schema_version = '1500000'")
+        index.db.commit()
+        reports = check.from_index(index, live=False)
+    assert reports[0].version == "1500000"
+
+
+def test_a_file_that_is_not_a_database_is_reported_not_raised(tmp_path):
+    """A photo drive is full of them.
+
+    macOS leaves an AppleDouble companion beside every file on exFAT, and
+    ``._Name.lrcat`` looks like a catalog and is not one. ``connect`` is lazy,
+    so the failure came at the first query -- outside the guard that was meant
+    to catch it, taking a whole drive's report down with it.
+    """
+    pretender = tmp_path / "._Name.lrcat"
+    pretender.write_bytes(b"Mac OS X            \x00\x02")
+    report = check.look_at(pretender)
+    assert report.version == ""
+    assert "unreadable" in report.notes

@@ -16,6 +16,29 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [33.0.1] — 2026-09-18
+
+### Fixed
+
+- **After upgrading libraries in Lightroom, LR-MetaSearch kept showing the old
+  version, and there was no way to bring it up to date.** Lightroom upgrades a
+  catalog **in place** and tells nobody, so the index goes on answering with
+  what it read weeks ago — which looks like the upgrade not having worked.
+  The CheckVersion tab now reads the version out of the catalog itself (the
+  index still says *where* each library is), reports the difference as
+  "upgraded since the index read it", and offers a button that reads those
+  libraries in again without leaving the tab.
+- **A file that is not a database no longer stops a whole drive's report.**
+  `sqlite3.connect` is lazy, so the failure came at the first query — outside
+  the guard meant to catch it. A photo drive is full of such files: macOS
+  leaves an AppleDouble companion (`._Name.lrcat`) beside every file on exFAT.
+- **The findings column left out anything it had no words for**, because the
+  list of findings it knew was kept by hand beside the table of strings and
+  fell behind the moment one was added — the same shape of mistake as the
+  launcher's chain of keys in r33.0.0. It asks the strings now.
+
+---
+
 ## [33.0.0] — 2026-09-18 — "Angedockt"
 
 Three things from Andreas opening the launcher and looking at it properly.
