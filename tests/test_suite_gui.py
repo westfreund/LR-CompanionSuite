@@ -1329,6 +1329,66 @@ def test_a_click_on_a_keyword_branch_ticks_it(qt_app):
     dialog.close()
 
 
+def test_masks_and_edits_are_chosen_in_the_search_tab(qt_app, index_with_a_library, monkeypatch):
+    """Andreas: a selection criterion for what was done to a photograph.
+
+    Chosen from the list only -- the box shows the words and takes no typing,
+    because "Himmel" typed by hand would mean nothing to a search that keeps
+    ``ai_sky``.
+    """
+    from lrcompanion.metasearch.gui import app as gui_app
+
+    window = MetaSearchWindow(language="de", index_path=index_with_a_library)
+    assert window.mask_edit.isReadOnly()
+    assert window.edit_aspect_edit.isReadOnly()
+
+    answers = iter([["ai_sky", "ai_subject"], ["grayscale"]])
+    monkeypatch.setattr(gui_app, "pick_values", lambda *a, **k: next(answers))
+    window._pick("mask", window.mask_edit)
+    window._pick("edit", window.edit_aspect_edit)
+
+    criteria = window.current_filter()
+    assert criteria.mask_kinds == ("ai_sky", "ai_subject")
+    assert criteria.edit_aspects == ("grayscale",)
+    assert window.mask_edit.text() == "KI: Himmel, KI: Motiv"
+    assert window.edit_aspect_edit.text() == "Schwarzweiß"
+
+    # And back out of a profile the same way.
+    window.clear_criteria()
+    assert window.current_filter().mask_kinds == ()
+    window._apply_filter(criteria)
+    assert window.current_filter().mask_kinds == ("ai_sky", "ai_subject")
+    assert window.mask_edit.text() == "KI: Himmel, KI: Motiv"
+    window.close()
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_every_search_criterion_is_visible_without_scrolling(qt_app, language):
+    """The Masks / Edits row Andreas asked for sat below the visible edge.
+
+    The area's height was a number, 330, set when the form was smaller. It is
+    asked of the form now, and again once the window is shown, when the style
+    and the fonts have settled -- 358 pixels before, 373 after.
+    """
+    window = MetaSearchWindow(language=language)
+    window.tabs.setCurrentIndex(3)
+    window.show()
+    QCoreApplication.processEvents()
+    area = window.criteria_area
+    assert not area.verticalScrollBar().isVisible()
+    assert area.viewport().height() >= window.criteria_group.sizeHint().height()
+    window.close()
+
+
+def test_the_mask_list_speaks_the_reader_s_language(qt_app, index_with_a_library):
+    from lrcompanion.metasearch.facets import Value
+
+    window = MetaSearchWindow(language="de", index_path=index_with_a_library)
+    spoken = window._readable([Value("ai_sky", "ai_sky", 3), Value("none", "none", 9)])
+    assert [v.label for v in spoken] == ["KI: Himmel", "Keine Maske"]
+    window.close()
+
+
 def test_a_finding_without_words_is_left_out_rather_than_shown_raw(qt_app):
     """The list of findings the tab has words for used to be kept by hand.
 

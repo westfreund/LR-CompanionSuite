@@ -138,6 +138,55 @@ class CatalogBuilder:
         self._conn.commit()
         return parent
 
+    #: The develop-settings columns a current Lightroom has and the default
+    #: fixture deliberately does not, so that every other test keeps reading
+    #: the older schema -- which is the regression test for a catalog without
+    #: them (see CLAUDE.md on synthetic catalogs).
+    EDIT_COLUMNS = (
+        "hasRetouch",
+        "grayscale",
+        "hasPointColor",
+        "isHdrEditMode",
+        "croppedWidth",
+        "croppedHeight",
+        "fileWidth",
+        "fileHeight",
+    )
+
+    def with_edit_columns(self) -> CatalogBuilder:
+        """Give the develop settings the columns r41.0.0 reads."""
+        for column in self.EDIT_COLUMNS:
+            self._conn.execute(
+                "ALTER TABLE Adobe_imageDevelopSettings ADD COLUMN {c}".format(c=column)
+            )
+        self._conn.commit()
+        return self
+
+    def set_develop(self, file_id: int, **values) -> None:
+        """Set develop-settings columns for the photograph of *file_id*.
+
+        Makes the row where there is none yet: a photograph Lightroom never
+        developed has none in a real catalog either.
+        """
+        image = self._conn.execute(
+            "SELECT id_local FROM Adobe_images WHERE rootFile = ? AND masterImage IS NULL",
+            (file_id,),
+        ).fetchone()[0]
+        row = self._conn.execute(
+            "SELECT id_local FROM Adobe_imageDevelopSettings WHERE image = ?", (image,)
+        ).fetchone()
+        if row is None:
+            self._conn.execute(
+                "INSERT INTO Adobe_imageDevelopSettings (id_local, image) VALUES (?, ?)",
+                (self._new_id(), image),
+            )
+        for column, value in values.items():
+            self._conn.execute(
+                "UPDATE Adobe_imageDevelopSettings SET {c} = ? WHERE image = ?".format(c=column),
+                (value, image),
+            )
+        self._conn.commit()
+
     def add_photo(
         self,
         filename: str,

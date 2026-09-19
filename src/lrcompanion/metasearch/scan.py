@@ -19,6 +19,7 @@ from typing import Callable, Iterator, NamedTuple, Optional, Sequence
 
 from ..catalog.db import is_locked, open_catalog
 from ..logging_setup import get_logger
+from .edits import edit_aspects, mask_kinds
 from .store import DETAIL, Index
 from .subset import is_export_folder
 from .volumes import describe, mount_point
@@ -85,6 +86,18 @@ OPTIONAL_COLUMNS = (
     ("edited", "ds.hasDevelopAdjustmentsEx"),
     # -1 rejected, 0 unflagged, 1 picked. Stored as a REAL.
     ("pick", "i.pick"),
+    # What was done to it (r41.0.0, see ``edits.py``). The develop settings'
+    # text only where Lightroom says there is a mask: the rest of a library's
+    # editing history is not needed to learn that it has none.
+    ("masks", "case when ds.hasMasks = 1 or ds.hasAIMasks = 1 then ds.text end"),
+    ("retouch", "ds.hasRetouch"),
+    ("grayscale", "ds.grayscale"),
+    ("point_color", "ds.hasPointColor"),
+    ("hdr", "ds.isHdrEditMode"),
+    ("crop", "ds.croppedWidth"),
+    ("crop", "ds.croppedHeight"),
+    ("crop", "ds.fileWidth"),
+    ("crop", "ds.fileHeight"),
 )
 
 KEYWORD_QUERY = """
@@ -260,6 +273,11 @@ def available(connection) -> dict:
         "masks": {"hasAIMasks", "hasMasks"}.issubset(develop),
         "edited": "hasDevelopAdjustmentsEx" in develop,
         "pick": "pick" in images,
+        "retouch": "hasRetouch" in develop,
+        "grayscale": "grayscale" in develop,
+        "point_color": "hasPointColor" in develop,
+        "hdr": "isHdrEditMode" in develop,
+        "crop": {"croppedWidth", "croppedHeight", "fileWidth", "fileHeight"}.issubset(develop),
         "develop_table": bool(develop),
     }
 
@@ -373,6 +391,15 @@ def _rows(connection) -> Iterator[tuple]:
             any_masks,
             developed,
             flag,
+            mask_text,
+            retouch,
+            grayscale,
+            point_color,
+            hdr,
+            cropped_width,
+            cropped_height,
+            file_width,
+            file_height,
         ) = row
         folder = "{a}{r}".format(a=absolute or "", r=relative or "")
         is_copy = 1 if master is not None else 0
@@ -404,6 +431,19 @@ def _rows(connection) -> Iterator[tuple]:
             1 if any_masks else 0,
             _flag(flag),
             _edited(developed),
+            mask_kinds(mask_text, any_masks, ai_masks) if have.get("masks") else None,
+            edit_aspects(
+                retouch,
+                grayscale,
+                point_color,
+                hdr,
+                cropped_width,
+                cropped_height,
+                file_width,
+                file_height,
+            )
+            if have.get("develop_table")
+            else None,
             keywords.get(local_id, []),
         )
 

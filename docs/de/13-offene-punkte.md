@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r40.0.3 · Build-Datum 2026-09-19**
+**Revision r41.0.0 · Build-Datum 2026-09-19**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -853,6 +853,33 @@ die Oberfläche fernsteuert und einen Knopf nach seiner Position sucht. Das
 bricht beim nächsten Lightroom-Update, es bricht unbemerkt, und es bricht an
 der echten Bibliothek eines Menschen. Also öffnet das Werkzeug den Katalog und
 hört dort auf; die Frage beantwortet der Mensch.
+
+### O-45 · Auswahl nach dem, was mit einem Foto gemacht wurde ✔ r41.0.0
+Andreas, 19.09.2026: Bearbeitungspunkte als Auswahlkriterium, vor allem
+KI-Masken und Masken. O-36 hatte schon *ob* ein Foto eine KI-Maske trägt als
+Schalter auf die Kommandozeile gebracht; das Fenster bot nichts, und *welche*
+Art, sagte nichts.
+
+**Geliefert** als zwei Wertelisten im Such-Reiter, *Masken* und
+*Bearbeitungen*, mit denselben Zahlen, Häkchen und „gezählt unter den übrigen
+Kriterien“ wie jede andere Liste, und als `--is mask=…` / `--is edit=…` auf der
+Kommandozeile. Masken: KI Motiv, Himmel, Hintergrund, Person, Objekt,
+Landschaft, Pinsel, linearer und radialer Verlauf, andere — und *keine Maske*,
+die Antwort auf „was kann beim Zusammenführen nicht verloren gehen?“.
+Bearbeitungen: retuschiert, beschnitten, Schwarzweiß, Punktfarbe, HDR.
+
+**Aus den Entwicklungseinstellungen gelesen, nie aus `.lrcat-data`.** Was
+`MaskSubType` und `MaskSubCategoryID` bedeuten, wurde an Andreas' neun
+Bibliotheken ermittelt — mit den Namen, die Lightroom seinen eigenen Masken
+gibt, als Beleg, nie als Regel. Zweierlei konnten nur die echten Daten sagen:
+Die Felder stehen alphabetisch, der Untertyp einer Maske also *vor* ihrem
+`What` (der erste Wurf las dahinter und legte alle 85 KI-Masken unter
+„sonstige“); und `hasRetouch` ist eine Folge von Kennzeichen, kein Ja/Nein.
+`hasLensBlur` existiert, war aber in jeder Bibliothek null und wird deshalb
+erst angeboten, wenn es jemand benutzt hat.
+
+**Noch offen.** Der Export könnte damit *vor* dem Lauf warnen, welche Fotos
+beim Zusammenführen ihre KI-Masken verlören, statt danach — siehe O-43.
 
 ## Ideen, keine Zusagen
 

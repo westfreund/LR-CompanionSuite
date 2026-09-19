@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r40.0.3 · Build-Datum 2026-09-19**
+**Revision r41.0.0 · Build-Datum 2026-09-19**
 
 ## Leitregel
 
@@ -78,6 +78,7 @@ LR-FolderCraft/
 │   │   ├── scan.py                 Kataloge finden und lesen
 │   │   ├── query.py                Suche
 │   │   ├── facets.py               was ein Feld enthält, und wie oft
+│   │   ├── edits.py                welche Masken und welche Bearbeitungen ein Foto trägt
 │   │   ├── curation.py             Markierungen, Filter-Sets, freie Gruppen
 │   │   ├── duplicates.py           Gleichheit und Nähe
 │   │   ├── subset.py               Kataloge kopieren und verkleinern
@@ -110,7 +111,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           964 Tests, synthetischer Katalog als Fixture
+├── tests/                           1.001 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```

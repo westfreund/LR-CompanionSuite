@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r40.0.3 · Build date 2026-09-19**
+**Revision r41.0.0 · Build date 2026-09-19**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -135,6 +135,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r40.0.1** | 19 Sep |  | Andreas: the star list in the Search tab has only one checkbox. A value list is counted under the other criteria already set and ignores its own selection while it does -- but not the "at least N stars" box beside it, which is a criterion about the very same field. With that box on five, the list offered "5" and nothing else: six values on his index without the box, one with it. The same flaw sat in every field with a typed twin (camera, lens, library, extension) and in the ISO and focal-length numbers beside their band lists. One table now names which criteria describe the same field, and a test checks every name in it exists. |
 | **r40.0.2** | 19 Sep |  | Andreas, after r40.0.1: ticking still does not work -- "I can only choose all or nothing". Qt ticks a list row only when the click lands on its indicator, which in the macOS style is a box of about a dozen pixels at the far left; a click on the value itself did nothing. Reproduced on the real cocoa platform with QTest: text click unchanged, indicator click ticked. The dialog now toggles rows itself, anywhere on the row, once per click, with the space bar for the keyboard -- in the keyword tree too. The tests run offscreen with a different style, which is why none of them had noticed. |
 | **r40.0.3** | 19 Sep |  | Andreas, a third time: the boxes are not shown, only the first in each list. Rendered on his Mac this time instead of reasoned about: Qt 6.10's macOS style draws an item view's tick box for the first row only, checked or not -- and a plain QListWidget from before any of this week's changes did exactly the same. So it had been his first report all along ("only one checkbox"); r40.0.1 and r40.0.2 fixed genuine faults next to it, and neither of them was this. The lists are drawn in Fusion now, which follows the palette in light and dark. The lesson is the cheap one: look at the picture before explaining it. |
+| **r41.0.0** | 19 Sep | Maskiert | Andreas asked for editing points as a selection criterion, above all AI masks. O-36 had made *whether* a photograph has an AI mask a command-line flag; the window offered nothing and nothing said *which* kind. Two value lists now, Masks and Edits, with *no mask* among them -- the answer to what a merge cannot lose. The meaning of Lightroom's mask numbers was taken from his own nine libraries, with Lightroom's default mask names as evidence and never as the rule. The first cut read each mask's subtype *after* its `What`, but Lightroom writes the fields alphabetically, so it comes before; all 85 AI masks landed under "other" until the check against the names showed it. A column read through a truncated table (`1:122`, really `1:1225` black-and-white photographs) nearly passed for a bug the other way round. `hasRetouch` turned out to be a string of flags. Read into a copy of his index: 64 photographs with an AI mask, 37 of them a sky, in four seconds for nine libraries. Looking at the finished window then showed the new row below the visible edge: the criteria area had a fixed height of 330 pixels from when the form was smaller. It is measured from the form now. |
 
 ---
 
@@ -553,12 +554,15 @@ noted otherwise.
 | 18 Sep | the same, after r38 | merge, store chosen by need | 515 MB from `shootings` instead of 5.7 GB from a library with no masks — **nothing left behind** |
 | 18 Sep | 9 libraries, index copy | drive remounted one place to the side | 0 of 9 reachable before mending, **9 of 9 after**, without opening a catalog |
 | 19 Sep | the value dialog, Andreas's Mac | rendered on the real macOS style (Qt 6.10) | a tick box on the first row only; in Fusion, on every row, light and dark |
+| 19 Sep | 9 libraries, develop settings | mask entries against Lightroom's own names | subtype 1 = *Motiv* (22), 2 = *Himmel* (42), 0 without category = *Objekt* (37), categories 22, 20036, 50005, 50006 -- one to one |
+| 19 Sep | the same | first recogniser | all 85 AI masks under "other": the subtype sits *before* `What` |
+| 19 Sep | a copy of the index, all 9 | re-read after r41.0.0 | 4 s; 64 AI-masked photographs, 37 sky, 14 object, 8 subject; 1,215 black and white |
 
 Every cycle ended byte-identical to where it started: ten catalog tables, every
 path, and all 51,063 files on disk.
 
 **Most of the defects that mattered were found by real runs, not by the test
-suite.** Its job is to keep them fixed — 964 tests by now. The pattern held to
+suite.** Its job is to keep them fixed — 1,001 tests by now. The pattern held to
 the end: every entry from 17 September onward began with Andreas using the
 tool and reporting what he saw.
 

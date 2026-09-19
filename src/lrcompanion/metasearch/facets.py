@@ -24,6 +24,7 @@ import re
 from typing import Iterable, List, NamedTuple, Optional, Sequence, Tuple
 
 from ..bands import APERTURE_BANDS, FOCAL_BANDS, ISO_BANDS, Band
+from .edits import EDIT_ASPECTS, MASK_KINDS, members
 from .query import EDITS, PICKS, Filter, conditions
 from .store import Index
 
@@ -71,6 +72,8 @@ CODED = {
 CODED_ORDER = {
     "picks": ("picked", "unflagged", "rejected"),
     "edits": ("edited", "untouched"),
+    "mask_kinds": MASK_KINDS,
+    "edit_aspects": EDIT_ASPECTS,
 }
 
 
@@ -149,6 +152,11 @@ FACETS = {
         ),
         Facet("pick", "picks", "p.pick", ordered=True),
         Facet("edited", "edits", "p.edited", ordered=True),
+        # What was done to it (r41.0.0). Each photograph holds a *set*, so
+        # these are counted member by member: a photograph with a sky and a
+        # brush mask counts once under each.
+        Facet("mask", "mask_kinds", derive_from="p.mask_kinds", derive="set", ordered=True),
+        Facet("edit", "edit_aspects", derive_from="p.edit_aspects", derive="set", ordered=True),
         Facet("iso", "iso_bands", derive_from="p.iso", ordered=True),
         Facet("focal_length", "focal_bands", derive_from="p.focal_length", ordered=True),
         Facet("aperture", "aperture_bands", derive_from="p.aperture", ordered=True),
@@ -353,6 +361,18 @@ def values(
             Value(part, part, number)
             for part, number in _segments(_tally(index, wanted.derive_from, "", without)).items()
         ]
+    elif wanted.derive == "set":
+        counted = {}
+        for stored, number in _tally(index, wanted.derive_from, "", without):
+            # Null is "not known": a library read before r41.0.0.
+            if stored is None:
+                continue
+            names = members(stored)
+            if not names and wanted.fills == "mask_kinds":
+                names = ["none"]
+            for name in names:
+                counted[name] = counted.get(name, 0) + number
+        found = [Value(name, name, number) for name, number in counted.items()]
     elif wanted.derive == "words":
         found = [
             Value(spelling, spelling, number)

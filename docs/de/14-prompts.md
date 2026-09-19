@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r40.0.3 · Build-Datum 2026-09-19**
+**Revision r41.0.0 · Build-Datum 2026-09-19**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -638,6 +638,22 @@ pre-flight checks, execute with a progress callback. Then:
   small. Chunk a copy that is worth chunking -- a few megabytes -- and leave
   the rest alone: a percentage on a file that is gone before it is read is
   noise, and a rename has no middle to report.
+* **Learn what an undocumented number means from the application's own
+  words, then decide by the number.** Lightroom's mask kinds are integers
+  nobody publishes, but it names every mask it makes itself -- *Himmel 1*,
+  *Motiv 1* -- and across a real library the names line up one to one with the
+  numbers. That is the evidence; the rule is the number, because a person can
+  rename a mask. Anything not seen yet goes under "other", not under a guess.
+* **Serialised structures have an order, and it is rarely the order you
+  assume.** Lightroom writes each table's fields alphabetically, so the field
+  that says what kind of mask an entry is comes *before* the field that says it
+  is a mask at all. Reading "after the marker" filed every one of 85 AI masks
+  under "other". Check a parser against the real data by counting what it
+  finds, not by reading one example.
+* **Never read a number out of a truncated column.** A diagnostic table cut
+  each cell to thirteen characters, `1:1225` became `1:122`, and a correct
+  count of black-and-white photographs looked ten times too high. Print what
+  you are going to reason from in full.
 * **A tick box must tick where people click.** Qt toggles a checkable list row
   only when the click lands on the indicator; in the macOS style that is a box
   of a dozen pixels at the row's far edge, and a click on the value itself does
@@ -842,7 +858,7 @@ offenen Fragen.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # 964 Tests sollten grün sein
+python -m pip install -e '.[dev]' && pytest        # 1.001 Tests sollten grün sein
 ```
 
 Danach in dieser Reihenfolge lesen:

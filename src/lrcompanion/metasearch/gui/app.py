@@ -66,6 +66,7 @@ from ...preferences import set_language as remember_language
 from ...resources import logo_for
 from ...version import METASEARCH_NAME, REVISION, SUITE_NAME, __build_date__
 from .. import default_index_path
+from ..edits import EDIT_ASPECTS, MASK_KINDS
 from ..facets import values as facet_values
 from ..merge import merged_file_name
 from ..query import Filter, cameras, lenses
@@ -148,7 +149,9 @@ class MetaSearchWindow(QMainWindow):
         self.scan_excludes: List[str] = []
         self._build()
         self._retranslate()
-        self.resize(1080, 780)
+        # Tall enough for every criterion and a result table worth the name;
+        # 780 left the table ninety pixels once the Masks / Edits row came in.
+        self.resize(1080, 860)
         self.setWindowIcon(self._icon())
         self._refresh_profiles()
         self._refresh_libraries()
@@ -381,10 +384,27 @@ class MetaSearchWindow(QMainWindow):
         "keyword_path": "keyword_path",
         "pick": "pick",
         "edited": "edited",
+        "mask": "mask_kinds",
+        "edit": "edit_aspects",
         "iso": "iso",
         "focal_length": "focal_length",
         "aperture": "aperture",
     }
+
+    def _fit_criteria(self) -> None:
+        """Make the criteria area exactly as tall as the form in it.
+
+        Asked again once the window is shown: before that the style and the
+        fonts are not settled, and the form measured 358 pixels where it
+        needed 373 -- fifteen pixels of scroll bar, and the last row cut.
+        """
+        needed = self.criteria_group.sizeHint().height() + 2
+        self.criteria_area.setMinimumHeight(min(needed, 560))
+        self.criteria_area.setMaximumHeight(needed)
+
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt naming
+        super().showEvent(event)
+        self._fit_criteria()
 
     def _search_page(self) -> QWidget:
         page = QWidget()
@@ -428,6 +448,13 @@ class MetaSearchWindow(QMainWindow):
         self.keyword_path_edit = QLineEdit()
         self.pick_edit = QLineEdit()
         self.edited_edit = QLineEdit()
+        # Which masks, which other edits (r41.0.0). Chosen from the list only:
+        # "Himmel" typed by hand would mean nothing to a search that keeps
+        # ``ai_sky``, so the box shows the choice and does not take text.
+        self.mask_edit = QLineEdit()
+        self.mask_edit.setReadOnly(True)
+        self.edit_aspect_edit = QLineEdit()
+        self.edit_aspect_edit.setReadOnly(True)
         self.rating_combo = QComboBox()
         self.gps_check = QCheckBox()
         self.copies_combo = QComboBox()
@@ -475,6 +502,10 @@ class MetaSearchWindow(QMainWindow):
                 self._pair("extension", self.extension_edit, "format", self.format_edit),
             ),
             ("pick_edited", self._pair("pick", self.pick_edit, "edited", self.edited_edit)),
+            (
+                "masks_edits",
+                self._pair("mask", self.mask_edit, "edit", self.edit_aspect_edit),
+            ),
         ):
             label = QLabel()
             self.keyword_labels[key] = label
@@ -516,11 +547,16 @@ class MetaSearchWindow(QMainWindow):
         area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         # Two columns instead of one long list: the same criteria in roughly
         # half the height, leaving the result table -- the thing being looked
-        # at, not the form asking about it -- the room. Raised from 230 in
-        # r28.0.0, where the criteria grew by five rows; the last of them
-        # would otherwise only ever be reached by scrolling, and a criterion
-        # nobody scrolls to is a criterion nobody knows about.
-        area.setMaximumHeight(330)
+        # at, not the form asking about it -- the room.
+        #
+        # As tall as the form itself, asked of the form. It was a number --
+        # 230, then 330 in r28.0.0 -- and every number went stale the moment a
+        # row was added: in r41.0.0 the new Masks / Edits row, the one Andreas
+        # had asked for, sat below the visible edge, and so did the copies box
+        # beside it. A criterion nobody scrolls to is a criterion nobody knows
+        # about.
+        self.criteria_area = area
+        self._fit_criteria()
         column.addWidget(area)
 
         self.hits_label = QLabel()
@@ -561,6 +597,8 @@ class MetaSearchWindow(QMainWindow):
             self.keyword_path_edit,
             self.pick_edit,
             self.edited_edit,
+            self.mask_edit,
+            self.edit_aspect_edit,
             self.iso_min_edit,
             self.iso_max_edit,
             self.focal_min_edit,
@@ -661,7 +699,14 @@ class MetaSearchWindow(QMainWindow):
         "rejected": "flag_rejected",
         "edited": "state_edited",
         "untouched": "state_untouched",
+        **{kind: "mask_" + kind for kind in MASK_KINDS},
+        **{aspect: "aspect_" + aspect for aspect in EDIT_ASPECTS},
     }
+
+    def _spoken(self, value: str) -> str:
+        """One stored value as the reader says it: "Himmel", not ``ai_sky``."""
+        key = self.SPOKEN.get(str(value))
+        return tr(key, self.language) if key else str(value)
 
     def _readable(self, values):
         """The offered values with their labels in the reader's language."""
@@ -679,7 +724,7 @@ class MetaSearchWindow(QMainWindow):
         photographs are simply absent from these two lists, and an absence
         that explains itself is worth the extra line.
         """
-        if field not in ("pick", "edited", "keyword_path"):
+        if field not in ("pick", "edited", "keyword_path", "mask", "edit"):
             return
         try:
             with Index.open(self.index_path or None, create=False) as index:
@@ -710,8 +755,8 @@ class MetaSearchWindow(QMainWindow):
         if chosen is None:
             return
         self.picked[field] = tuple(chosen)
-        edit.setText(", ".join(chosen))
-        edit.setToolTip(", ".join(chosen))
+        edit.setText(", ".join(self._spoken(value) for value in chosen))
+        edit.setToolTip(edit.text())
 
     def _pick_band(self, field: str) -> None:
         try:
@@ -1213,6 +1258,8 @@ class MetaSearchWindow(QMainWindow):
             ("color", self.color_edit),
             ("pick", self.pick_edit),
             ("edited", self.edited_edit),
+            ("mask", self.mask_edit),
+            ("edit", self.edit_aspect_edit),
         ):
             # Two fields share one row, so each says which half it is.
             edit.setPlaceholderText(tr(self.FIELD_LABELS[field], language))
@@ -1334,6 +1381,7 @@ class MetaSearchWindow(QMainWindow):
         # language in every tool at every start is a chore, not a setting.
         remember_language(self.language)
         self._retranslate()
+        self._fit_criteria()
         self._refresh_libraries()
 
     def show_about(self) -> None:
@@ -1400,6 +1448,8 @@ class MetaSearchWindow(QMainWindow):
             keyword_paths=self._selected("keyword_path", self.keyword_path_edit),
             picks=self._selected("pick", self.pick_edit),
             edits=self._selected("edited", self.edited_edit),
+            mask_kinds=self._selected("mask", self.mask_edit),
+            edit_aspects=self._selected("edit", self.edit_aspect_edit),
             ratings=tuple(
                 int(value)
                 for value in self._selected("rating", self.ratings_edit)
@@ -1711,8 +1761,8 @@ class MetaSearchWindow(QMainWindow):
         self.picked.pop(field, None)
         if values:
             self.picked[field] = tuple(str(value) for value in values)
-            edit.setText(", ".join(self.picked[field]))
-            edit.setToolTip(", ".join(self.picked[field]))
+            edit.setText(", ".join(self._spoken(value) for value in self.picked[field]))
+            edit.setToolTip(edit.text())
         else:
             edit.setText(typed)
             edit.setToolTip("")
@@ -1735,6 +1785,8 @@ class MetaSearchWindow(QMainWindow):
         self._restore("keyword_path", self.keyword_path_edit, criteria.keyword_paths)
         self._restore("pick", self.pick_edit, criteria.picks)
         self._restore("edited", self.edited_edit, criteria.edits)
+        self._restore("mask", self.mask_edit, criteria.mask_kinds)
+        self._restore("edit", self.edit_aspect_edit, criteria.edit_aspects)
         self._restore("rating", self.ratings_edit, criteria.ratings)
         self.bands["iso"] = tuple(criteria.iso_bands)
         self.bands["focal_length"] = tuple(criteria.focal_bands)

@@ -164,7 +164,7 @@ def shoot_metasearch(catalog: Path) -> None:
     app = QApplication.instance() or QApplication([])
     for language in LANGUAGES:
         window = MetaSearchWindow(language=language, index_path=str(index_path))
-        window.resize(1100, 780)
+        window.resize(1100, 860)
         window.show()
         for _ in range(60):
             app.processEvents()

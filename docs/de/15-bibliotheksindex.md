@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r40.0.3 · Build-Datum 2026-09-19**
+**Revision r41.0.0 · Build-Datum 2026-09-19**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -322,6 +322,61 @@ camera=X100VI` antwortet nur für diese Kamera. Ein Feld zählt nie gegen sich
 selbst — wer Kameras abfragt, während eine Kamera gewählt ist, bekommt weiter
 alle zu sehen, sonst ließe sich die gewählte nicht mit dem vergleichen, wogegen
 sie gewählt wurde.
+
+## Masken und Bearbeitungen — was mit einem Foto gemacht wurde
+
+Zwei Listen neben Flag / Bearbeitung im Such-Reiter und zwei Felder auf der
+Kommandozeile: **welche Masken** ein Foto trägt und **welche anderen
+Bearbeitungen**.
+
+| Masken | | Bearbeitungen | |
+| --- | --- | --- | --- |
+| KI: Motiv | Motiv auswählen | Retuschiert | inhaltsbasiert entfernen, reparieren, kopieren |
+| KI: Himmel | Himmel auswählen, und Landschaft → Himmel | Beschnitten | kleiner als die Datei, um mehr als ein Pixel |
+| KI: Hintergrund | Hintergrund auswählen | Schwarzweiß | Lightrooms eigener Schalter |
+| KI: Person | Personen auswählen, samt ihrer Teile | Punktfarbe | |
+| KI: Objekt | Objekt auswählen | HDR | im HDR-Modus bearbeitet |
+| KI: Landschaft | Landschaft → Vegetation und Ähnliches | | |
+| Pinsel · Linearer Verlauf · Radialer Verlauf | | | |
+| Andere Maske | Bereich, Tiefe und alles Übrige | | |
+| **Keine Maske** | eingelesen, keine gefunden | | |
+
+Ein Foto kann mehreres zugleich tragen und zählt dann unter jedem einmal.
+Innerhalb einer Liste sind Häkchen Alternativen — *Himmel* und *Motiv* findet
+ein Foto mit dem einen oder dem anderen —, zwischen den Listen muss alles
+zutreffen, wie überall.
+
+**Keine Maske** steht bewusst da. Es beantwortet die Frage „bei welchen davon
+kann das Zusammenführen nichts verlieren?“ (siehe O-40): Nur die **KI**-Arten
+halten Daten neben dem Katalog, in `.lrcat-data`. Eine Pinsel-, Verlaufs- oder
+Radialmaske steckt in den Entwicklungseinstellungen und reist immer mit.
+
+```bash
+lrms values mask                              # was es gibt, und wie oft
+lrms find --is mask=ai_sky --is mask=ai_subject
+lrms find --is mask=none --is color=Lila      # lila, und nichts zu verlieren
+lrms find --is edit=retouch
+```
+
+**Wie es gelesen wird, und wie es geprüft wurde.** In `.lrcat-data` wird
+nichts geöffnet. Lightroom hält die Masken eines Fotos im Klartext in den
+Entwicklungseinstellungen — jede mit einem `What` (`Mask/Image`, `Mask/Paint`,
+…), einem `MaskSubType` und bei den Kategorien einer `MaskSubCategoryID`. Was
+diese Zahlen bedeuten, wurde an Andreas' eigenen neun Bibliotheken ermittelt,
+mit den Namen als Beleg, die Lightroom einer selbst angelegten Maske gibt: Jeder
+`MaskSubType 2` hieß *Himmel*, jeder `1` *Motiv*, jeder `0` ohne Kategorie
+*Objekt* und so weiter. Entscheidend sind nicht die Namen — eine Maske lässt
+sich umbenennen —, sondern die Zahlen. Eine Art, die noch niemand benutzt hat,
+landet unter *KI: sonstige*, statt erraten zu werden. Die übrigen
+Bearbeitungen kommen aus Lightroms eigenen Spalten; `hasRetouch` erwies sich
+als Folge von Kennzeichen statt als Ja/Nein, und für einen Beschnitt gibt es
+gar kein Kennzeichen — er wird aus den Abmessungen gelesen.
+
+**Ein vor r41.0.0 eingelesener Index weiß davon noch nichts.** Seine Fotos
+fehlen in beiden Listen, statt als „ohne Maske“ gezählt zu werden, und das
+Fenster sagt es beim Öffnen einer Liste. **Nur Veraltete nachholen** im Reiter
+„Bibliotheken“ liest sie neu ein; bei neun Bibliotheken und 40.000 Fotos
+dauerte das vier Sekunden.
 
 ## Kuratieren: Markierungen, gespeicherte Filter, freie Gruppen
 

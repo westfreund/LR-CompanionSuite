@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r40.0.3 · Build date 2026-09-19**
+**Revision r41.0.0 · Build date 2026-09-19**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -799,6 +799,31 @@ only be answered by driving the interface, finding a button by its position.
 That breaks on the next Lightroom release, breaks silently, and breaks against
 somebody's real library. So the tool opens the catalog and stops; the person
 answers Lightroom's question.
+
+### O-45 · Choosing by what was done to a photograph ✔ r41.0.0
+Andreas, 19 September 2026: editing points as a selection criterion, above all
+AI masks and masks. O-36 had already made *whether* a photograph has an AI mask
+a flag on the command line; the window offered nothing, and nothing said
+*which* kind.
+
+**Delivered** as two value lists on the Search tab, *Masks* and *Edits*, with
+the same counts, ticks and "counted under the other criteria" as every other
+list, and as `--is mask=…` / `--is edit=…` on the command line. Masks: AI
+subject, sky, background, people, object, landscape, brush, linear and radial
+gradient, other — and *no mask*, which answers "what can a merge not lose?".
+Edits: retouched, cropped, black and white, point colour, HDR.
+
+**Read from the develop settings, never from `.lrcat-data`.** The meaning of
+`MaskSubType` and `MaskSubCategoryID` was established against Andreas's nine
+libraries, with the names Lightroom gives its own masks as the evidence and
+never as the rule. Two things only the real data could say: the fields are
+written in alphabetical order, so a mask's subtype sits *before* its `What`
+(the first cut read after it and put all 85 AI masks under "other"); and
+`hasRetouch` is a string of flags, not a boolean. `hasLensBlur` exists and was
+zero in every library, so it is not offered until somebody has used it.
+
+**Still open.** The export could use this to warn *before* it runs which
+photographs would lose their AI masks in a merge, rather than after — see O-43.
 
 ## Ideas, not commitments
 

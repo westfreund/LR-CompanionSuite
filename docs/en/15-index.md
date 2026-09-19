@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r40.0.3 · Build date 2026-09-19**
+**Revision r41.0.0 · Build date 2026-09-19**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -309,6 +309,58 @@ the value came out of the index, so there is nothing left to guess.
 answers for that camera alone. A field never counts against itself — asking for
 cameras while a camera is picked still lists them all, or the one picked could
 not be compared with what it was picked over.
+
+## Masks and edits — what was done to a photograph
+
+Two lists beside Flag / Edited on the Search tab, and two fields on the command
+line: **which masks** a photograph carries, and **which other edits**.
+
+| Masks | | Edits | |
+| --- | --- | --- | --- |
+| AI: Subject | Select Subject | Retouched | content-aware remove, heal, clone |
+| AI: Sky | Select Sky, and Landscape → Sky | Cropped | smaller than the file, by more than a pixel |
+| AI: Background | Select Background | Black and white | Lightroom's own switch |
+| AI: People | Select People, and its parts | Point colour | |
+| AI: Object | Select Object | HDR | edited in HDR mode |
+| AI: Landscape | Landscape → vegetation and the like | | |
+| Brush · Linear gradient · Radial gradient | | | |
+| Other mask | range, depth and anything else | | |
+| **No mask** | read, and none found | | |
+
+A photograph can carry several at once and counts once under each. Within one
+list the ticks are alternatives — *Sky* and *Subject* finds a photograph with
+either — and between lists they all have to hold, as everywhere else.
+
+**No mask** is there on purpose. It is the answer to "which of these can a
+merge not lose anything from?" (see O-40): only the **AI** kinds keep data
+beside the catalog, in `.lrcat-data`. A brush, gradient or radial mask lives in
+the develop settings and always travels with the photograph.
+
+```bash
+lrms values mask                              # what there is, and how often
+lrms find --is mask=ai_sky --is mask=ai_subject
+lrms find --is mask=none --is color=Lila      # lila, and nothing to lose
+lrms find --is edit=retouch
+```
+
+**How it is read, and how it was checked.** Nothing in `.lrcat-data` is
+opened. Lightroom keeps a photograph's masks in plain text in the develop
+settings — each mask with a `What` (`Mask/Image`, `Mask/Paint`, …), a
+`MaskSubType` and, for the categories, a `MaskSubCategoryID`. What those numbers
+mean was established against Andreas's own nine libraries, using the names
+Lightroom gives a mask it makes itself as evidence: every `MaskSubType 2` was
+called *Himmel*, every `1` *Motiv*, every `0` without a category *Objekt*, and
+so on. The names are not what decides — a mask can be renamed — the numbers
+are. A kind nobody has used yet lands under *AI: other* rather than being
+guessed at. The other edits come from Lightroom's own columns; `hasRetouch`
+turned out to be a string of flags rather than a yes or no, and a crop has no
+flag at all and is read from the dimensions.
+
+**An index read before r41.0.0 does not know any of this yet.** Its photographs
+are left out of both lists rather than counted as having no mask, and the
+window says so when a list is opened. **Catch up the old ones** on the Libraries
+tab reads them again; on nine libraries and 40,000 photographs that took four
+seconds.
 
 ## Curating: marks, saved filter sets, free groups
 

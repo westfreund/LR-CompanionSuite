@@ -16,6 +16,58 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [41.0.0] — 2026-09-19 — "Maskiert"
+
+Andreas: editing points as a selection criterion — above all AI masks and
+masks.
+
+### Added
+
+- **Masks** and **Edits**, two value lists on LR-MetaSearch's Search tab,
+  beside Flag / Edited. Masks: AI subject, sky, background, people, object,
+  landscape, brush, linear and radial gradient, other, and **no mask**. Edits:
+  retouched, cropped, black and white, point colour, HDR. Counted, ticked and
+  narrowed like every other list; within a list the ticks are alternatives.
+  The boxes take no typing: they show the words and keep the names.
+- **No mask** answers the question the merge raised: which photographs cannot
+  lose anything? Only the AI kinds keep data in `.lrcat-data`; brush and
+  gradients live in the develop settings and always travel.
+- **`--is mask=…` and `--is edit=…`**, `lrms values mask` / `lrms values edit`,
+  and both lists in the terminal interface — which all ask the same table.
+- **`metasearch/edits.py`**, which reads masks and edits out of the develop
+  settings and Lightroom's own columns. Nothing in `.lrcat-data` is opened.
+
+### Verified
+
+Against Andreas's nine libraries before anything was believed. The meaning of
+`MaskSubType` and `MaskSubCategoryID` was taken from the names Lightroom gives
+its own masks — every `2` called *Himmel*, every `1` *Motiv*, every `0` without
+a category *Objekt*, category 22 *Hintergrund*, 20036 *Person* — as evidence,
+never as the rule, since a mask can be renamed. Two things only the data could
+say: the fields are written alphabetically, so a mask's subtype comes *before*
+its `What` (the first cut read after it and filed all 85 AI masks as "other");
+and `hasRetouch` is a string of flags, not a boolean. Re-read into a copy of his
+index: all nine libraries in four seconds, 64 photographs with an AI mask, 37
+of them a sky.
+
+### Fixed
+
+- **The last rows of the search criteria were only reachable by scrolling.**
+  The area's height was a number, 330 pixels, set when the form had fewer
+  rows; the new Masks / Edits row — the one asked for — sat below the visible
+  edge, and so did the copies box beside it. It is asked of the form now, and
+  again once the window is shown, when the fonts have settled (358 pixels
+  before, 373 after). Found by looking at the window, not by a test; there is
+  a test now. The window also opens taller, 860 rather than 780.
+
+### Changed
+
+- **`store.DETAIL` is 3.** An index read before this knows no masks or edits:
+  its photographs are left out of both lists rather than counted as having none,
+  and *Catch up the old ones* reads them again.
+
+---
+
 ## [40.0.3] — 2026-09-19
 
 ### Fixed

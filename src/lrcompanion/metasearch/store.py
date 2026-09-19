@@ -36,7 +36,9 @@ INDEX_VERSION = 1
 #: 1 -- up to r28.0.0.
 #: 2 -- r29.0.0: the flag, whether the photograph was edited, and the whole
 #:      keyword hierarchy rather than the leaf name alone.
-DETAIL = 2
+#: 3 -- r41.0.0: which kinds of mask a photograph carries, and which other
+#:      edits -- retouching, a crop, black and white. See ``edits.py``.
+DETAIL = 3
 
 SCHEMA = """
 create table if not exists meta (
@@ -108,7 +110,11 @@ create table if not exists photos (
     -- an older index as unflagged and untouched, which is a lie told
     -- confidently. ``catalogs.detail`` says which is the case.
     pick          integer,               -- -1 rejected, 0 unflagged, 1 picked
-    edited        integer                -- 1 edited, 0 untouched
+    edited        integer,               -- 1 edited, 0 untouched
+    -- Sets written ",a,b,", ',' for read-and-found-none, null for not known
+    -- (read before r41.0.0). See ``edits.py``.
+    mask_kinds    text,
+    edit_aspects  text
 );
 
 create table if not exists photo_keywords (
@@ -283,6 +289,10 @@ class Index:
         for column in ("pick", "edited"):
             if column not in existing:
                 self.db.execute("alter table photos add column {c} integer".format(c=column))
+        # Added in r41.0.0, likewise without a default: null until read again.
+        for column in ("mask_kinds", "edit_aspects"):
+            if column not in existing:
+                self.db.execute("alter table photos add column {c} text".format(c=column))
         keyword_columns = {row[1] for row in self.db.execute("pragma table_info(photo_keywords)")}
         if "path" not in keyword_columns:
             self.db.execute("alter table photo_keywords add column path text")
@@ -495,15 +505,16 @@ class Index:
                 "insert into photos (catalog, local_id, uuid, folder, base_name, extension,"
                 " capture_time, camera, lens, iso, focal_length, aperture, shutter,"
                 " width, height, file_format, rating, color_label, latitude, longitude,"
-                " is_copy, sameness, has_ai_masks, has_masks, pick, edited)"
-                " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (catalog_id,) + row[:25],
+                " is_copy, sameness, has_ai_masks, has_masks, pick, edited,"
+                " mask_kinds, edit_aspects)"
+                " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (catalog_id,) + row[:27],
             )
             # Read once and held: the next insert moves lastrowid on to the
             # keyword row, and every keyword after the first would then be
             # hung on a photo id that does not exist.
             photo_id = cursor.lastrowid
-            for keyword, path in row[25]:
+            for keyword, path in row[27]:
                 cursor.execute(
                     "insert into photo_keywords (photo, keyword, path) values (?, ?, ?)",
                     (photo_id, keyword, path),

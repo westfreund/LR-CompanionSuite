@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r40.0.3 · Build date 2026-09-19**
+**Revision r41.0.0 · Build date 2026-09-19**
 
 ## Guiding rule
 
@@ -76,6 +76,7 @@ LR-FolderCraft/
 │   │   ├── scan.py                 finding and reading catalogs
 │   │   ├── query.py                searching
 │   │   ├── facets.py               what a field holds, and how often
+│   │   ├── edits.py                which masks and which other edits a photograph has
 │   │   ├── curation.py             marks, saved filter sets, free groups
 │   │   ├── duplicates.py           sameness and nearness
 │   │   ├── subset.py               copying and reducing catalogs
@@ -108,7 +109,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           964 tests, synthetic catalog fixture
+├── tests/                           1,001 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```

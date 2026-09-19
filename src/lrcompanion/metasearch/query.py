@@ -74,6 +74,15 @@ class Filter(NamedTuple):
     edits: tuple[str, ...] = ()  # 'edited' | 'untouched'
     keyword_paths: tuple[str, ...] = ()  # 'Nature|Animals', and everything below it
 
+    # -- what was done to the photograph (r41.0.0), see ``edits.py``
+    #
+    # Alternatives within a field, like every list: "sky" and "subject" finds
+    # a photograph with either. "none" among the mask kinds finds the ones
+    # read and found to have no mask at all -- the ones a merge cannot lose
+    # anything from.
+    mask_kinds: tuple[str, ...] = ()  # 'ai_sky' | 'ai_subject' | ... | 'brush' | 'none'
+    edit_aspects: tuple[str, ...] = ()  # 'retouch' | 'cropped' | 'grayscale' | ...
+
     limit: int = 0
 
     @property
@@ -118,6 +127,8 @@ class Filter(NamedTuple):
                 self.picks,
                 self.edits,
                 self.keyword_paths,
+                self.mask_kinds,
+                self.edit_aspects,
             ]
         )
 
@@ -341,6 +352,22 @@ def conditions(criteria: Filter) -> tuple[str, list]:
         if known:
             clauses.append("{c} in ({m})".format(c=column, m=_marks(known)))
             params += known
+    # A mask kind or an edit is one member of a set stored as ",a,b,", so an
+    # exact member is ",a," and never the start of a longer name. A
+    # photograph read before r41.0.0 holds null and matches none of these.
+    for column, chosen in (
+        ("p.mask_kinds", criteria.mask_kinds),
+        ("p.edit_aspects", criteria.edit_aspects),
+    ):
+        either = []
+        for value in chosen:
+            if column == "p.mask_kinds" and str(value) == "none":
+                either.append("{c} = ','".format(c=column))
+            else:
+                either.append("{c} like ? escape '\\'".format(c=column))
+                params.append("%," + _literally(str(value)) + ",%")
+        if either:
+            clauses.append("(" + " or ".join(either) + ")")
     # A keyword path stands for itself and for everything below it: choosing
     # "Nature" finds the bird filed under Nature > Animals > Bird, which is the
     # only reading that makes a hierarchy worth having.
