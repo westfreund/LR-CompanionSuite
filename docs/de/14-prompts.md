@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r40.0.0 · Build-Datum 2026-09-19**
+**Revision r40.0.1 · Build-Datum 2026-09-19**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -831,7 +831,7 @@ offenen Fragen.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # 955 Tests sollten grün sein
+python -m pip install -e '.[dev]' && pytest        # 959 Tests sollten grün sein
 ```
 
 Danach in dieser Reihenfolge lesen:

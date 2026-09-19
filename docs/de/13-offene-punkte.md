@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r40.0.0 · Build-Datum 2026-09-19**
+**Revision r40.0.1 · Build-Datum 2026-09-19**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste

@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r40.0.0 · Build date 2026-09-19**
+**Revision r40.0.1 · Build date 2026-09-19**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -628,7 +628,10 @@ Beside every criterion is a **"…" button**: it opens what the index holds for
 that field — a line to narrow the list, every value with how many photographs
 carry it, a box beside each one. The counts are taken under the other criteria
 already set, so the list answers for the search being built rather than for the
-index as a whole.
+index as a whole. What is about the *same* field is left out while counting —
+the list's own ticks, and the box beside it: "at least 4 stars" does not shrink
+the star list to 4 and 5, and a camera typed into its box does not hide the
+others from its list.
 
 A value picked from a list is matched exactly; text typed by hand into camera,
 lens or library is still a "contains", because nobody can know how Lightroom

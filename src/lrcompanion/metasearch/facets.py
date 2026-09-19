@@ -100,6 +100,25 @@ class Facet(NamedTuple):
     keeps_empty: bool = False
 
 
+#: The other criteria that describe the *same* field as a list, and so have to
+#: be left out while that list is counted -- exactly like the list's own
+#: selection.
+#:
+#: The star list ignored the stars ticked in it but not the "at least N stars"
+#: box beside it, so with that box on five it offered one checkbox: 5. Every
+#: other value had been counted away by a criterion about the very thing the
+#: list is for. A camera typed into its box is the same case, and so are the
+#: ISO and focal-length ranges typed as numbers beside their band lists.
+SAME_FIELD = {
+    "ratings": ("min_rating",),
+    "iso_bands": ("min_iso", "max_iso"),
+    "focal_bands": ("min_focal_length", "max_focal_length"),
+    "cameras": ("camera",),
+    "lenses": ("lens",),
+    "catalogs": ("catalog",),
+    "extensions": ("extension",),
+}
+
 FACETS = {
     facet.name: facet
     for facet in (
@@ -301,9 +320,14 @@ def values(
     wanted = facet(field)
     criteria = criteria or Filter()
     chosen = selection(criteria, field)
-    # Its own selection out, and no limit: a limit belongs to a result list,
-    # not to the counting behind it.
+    # Its own selection out -- and every other criterion about the same field
+    # -- and no limit: a limit belongs to a result list, not to the counting
+    # behind it.
     without = choose(criteria, field, ())._replace(limit=0)
+    defaults = Filter()
+    without = without._replace(
+        **{name: getattr(defaults, name) for name in SAME_FIELD.get(wanted.fills, ())}
+    )
 
     if wanted.name in ("iso", "focal_length", "aperture"):
         found = _bands(

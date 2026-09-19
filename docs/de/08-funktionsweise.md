@@ -1,6 +1,6 @@
 # Funktionsweise
 
-**Revision r40.0.0 · Build-Datum 2026-09-19**
+**Revision r40.0.1 · Build-Datum 2026-09-19**
 
 ## Warum der Katalog direkt bearbeitet werden muss
 

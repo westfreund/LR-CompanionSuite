@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r40.0.0 · Build-Datum 2026-09-19**
+**Revision r40.0.1 · Build-Datum 2026-09-19**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -657,7 +657,10 @@ Neben jedem Kriterium steht ein **„…“-Knopf**: Er öffnet, was der Index f
 dieses Feld enthält — eine Zeile zum Einengen der Liste, jeden Wert mit der
 Zahl der Fotos, die ihn tragen, und ein Kästchen daneben. Gezählt wird unter
 den übrigen bereits gesetzten Kriterien; die Liste antwortet also für die
-Suche, die gerade entsteht, und nicht für den Index als Ganzes.
+Suche, die gerade entsteht, und nicht für den Index als Ganzes. Was dasselbe
+Feld betrifft, bleibt beim Zählen außen vor — die eigenen Häkchen der Liste und
+das Feld daneben: „mindestens 4 Sterne“ schrumpft die Sterne-Liste nicht auf 4
+und 5, und eine eingetippte Kamera versteckt die übrigen nicht aus ihrer Liste.
 
 Ein aus der Liste gewählter Wert wird exakt verglichen; von Hand getippter Text
 in Kamera, Objektiv oder Bibliothek bleibt ein „enthält“, denn niemand weiß,

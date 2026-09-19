@@ -16,6 +16,27 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [40.0.1] — 2026-09-19
+
+### Fixed
+
+- **The star list in LR-MetaSearch's Search tab offered one checkbox.** A value
+  list is counted under the *other* criteria already set, and ignores its own
+  selection while it does — but it did not ignore the "at least N stars" box
+  beside it, which is a criterion about the very same field. With that box on
+  five, every other rating had been counted away and the list offered "5" and
+  nothing else. Measured on Andreas's index: six values without the box, one
+  with it; six either way now.
+- **The same for the fields that have a typed twin**: a camera, lens, library
+  or extension typed into the box no longer hides the other values from that
+  box's own list, and the ISO and focal-length numbers typed beside the band
+  lists no longer narrow those lists. One table, `facets.SAME_FIELD`, says
+  which criteria describe the same field, and a test checks that every name in
+  it exists. The command line (`lrms values`) and the terminal interface ask
+  the same function and are fixed with it.
+
+---
+
 ## [40.0.0] — 2026-09-19 — "Angelegt"
 
 Andreas: "I would not know how to start a new one." He was right not to.

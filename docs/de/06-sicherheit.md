@@ -1,6 +1,6 @@
 # Sicherheit und Wiederherstellung
 
-**Revision r40.0.0 · Build-Datum 2026-09-19**
+**Revision r40.0.1 · Build-Datum 2026-09-19**
 
 > Dieses Werkzeug bearbeitet die Lightroom-Katalogdatenbank und verschiebt Ihre
 > Fotografien. Es ist sorgfältig gebaut und getestet, aber: **Halten Sie vor

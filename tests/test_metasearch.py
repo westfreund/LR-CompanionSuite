@@ -441,6 +441,38 @@ def test_stars_and_colours_include_having_none(filled):
     assert "" not in _values(filled, "camera")
 
 
+def test_the_star_list_is_not_narrowed_by_the_at_least_box_beside_it(filled):
+    """Andreas: the star list offered one checkbox.
+
+    With "at least 4 stars" set in the box next to it, every other value had
+    been counted away by a criterion about the very field the list is for. The
+    list already ignored the stars ticked in it; it has to ignore the box too.
+    """
+    assert _values(filled, "rating", query.Filter(min_rating=4)) == {"0": 2, "4": 1}
+
+
+def test_a_typed_camera_does_not_hide_the_other_cameras_from_the_list(filled):
+    everything = _values(filled, "camera")
+    assert len(everything) > 1
+    assert _values(filled, "camera", query.Filter(camera="Canon")) == everything
+
+
+def test_typed_ranges_do_not_narrow_their_own_band_lists(filled):
+    assert _values(filled, "iso", query.Filter(min_iso=100000)) == _values(filled, "iso")
+    assert _values(filled, "focal_length", query.Filter(max_focal_length=1)) == _values(
+        filled, "focal_length"
+    )
+
+
+def test_every_same_field_rule_names_fields_that_exist():
+    """A rule naming a field that is not there would silently do nothing."""
+    fills = {entry.fills for entry in facets.FACETS.values()}
+    for list_field, others in facets.SAME_FIELD.items():
+        assert list_field in fills, list_field
+        for name in others:
+            assert name in query.Filter._fields, name
+
+
 def test_a_folder_name_is_a_whole_segment_not_a_fragment(builder, tmp_path):
     """Asking for "RAW" must not also answer with "RAW-Archiv".
 
