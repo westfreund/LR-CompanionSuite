@@ -16,6 +16,31 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [40.0.0] — 2026-09-19 — "Angelegt"
+
+Andreas: "I would not know how to start a new one." He was right not to.
+
+### Added
+
+- **New… on LR-MetaSearch's Settings tab.** A profile could only be made by
+  pressing *Save as…* and typing a name that was not in use — the same trap
+  the folder window had until r19.1.0, where making one became its own button
+  for exactly this reason. Several profiles over the *same* libraries is the
+  ordinary case, not an exotic one: the library folders are named once, and
+  one profile searches for a colour while the next asks for five stars.
+
+### Changed
+
+- **Save writes into the profile that is chosen** and no longer asks for a
+  name. Without a selection it says which button makes a new one.
+- **The profile list has a "(no profile)" row**, so "nothing chosen" is a state
+  the window can be in and say something about, rather than the first profile
+  in the list standing in for a choice nobody made. Load, Save, Delete and
+  Export are switched off until something is chosen; New is not.
+- **A new profile never replaces one of the same name without asking.**
+
+---
+
 ## [39.1.0] — 2026-09-18
 
 Andreas asked whether the documentation, the history and the generic prompt

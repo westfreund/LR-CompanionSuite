@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r39.1.0 · Build date 2026-09-18**
+**Revision r40.0.0 · Build date 2026-09-19**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -604,11 +604,21 @@ lists — *which* photographs is what the Search tab is for. It is a box rather
 than something always done because the first of those checks goes to the disk,
 and a cupboard full of libraries would make it wait.
 
-Beside the profile list on the Settings tab, **Export…** and **Import…** write
-a profile to a file and take one back in, so a way of searching can be handed
-to somebody else. An import never replaces a profile of the same name without
-asking, and a JSON file that is not a profile is refused rather than read into
-an empty one.
+**Profiles on the Settings tab.** A profile holds a whole way of working: which
+library folders to scan, what to walk past, the search criteria, and where an
+export goes and what it is called. **New…** makes one out of everything now on
+screen; **Save** writes back into the one that is chosen; **Load**, **Delete**,
+and **Export… / Import…** write it to a file and take one back in, so a way of
+searching can be handed to somebody else.
+
+Making one is its own button on purpose. Several profiles over the *same*
+libraries is the ordinary case — the folders are named once, and one profile
+searches for a colour while the next asks for five stars — and a Save that
+doubles as "make a new one if the name is unused" leaves nobody able to work
+out how to start the second.
+
+An import never replaces a profile of the same name without asking, and a JSON
+file that is not a profile is refused rather than read into an empty one.
 
 The keyword branch opens as a **tree**: every level can be ticked, and ticking
 a branch does not tick what is below it, because a branch already means "here

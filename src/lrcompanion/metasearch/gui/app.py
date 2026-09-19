@@ -282,7 +282,16 @@ class MetaSearchWindow(QMainWindow):
         picker_row.addWidget(self.profile_label)
         self.profile_combo = QComboBox()
         self.profile_combo.setMinimumWidth(220)
+        self.profile_combo.currentIndexChanged.connect(self._profile_selection_changed)
         picker_row.addWidget(self.profile_combo, 1)
+        # Making one is its own action. A name asked for by "Save" leaves the
+        # reader to work out that typing an unused name is how a profile comes
+        # into being -- which is how somebody ends up not knowing how to start
+        # a second one at all. The folder window learnt this in r19.1.0; this
+        # one had not.
+        self.profile_new_button = QPushButton()
+        self.profile_new_button.clicked.connect(self.new_profile)
+        picker_row.addWidget(self.profile_new_button)
         self.profile_load_button = QPushButton()
         self.profile_load_button.clicked.connect(self.load_profile)
         picker_row.addWidget(self.profile_load_button)
@@ -1168,9 +1177,12 @@ class MetaSearchWindow(QMainWindow):
             self.tabs.setTabToolTip(index, tr(hint, language))
         self.settings_intro.setText(tr("settings_intro", language))
         self.profile_label.setText(tr("profile_label", language))
+        self.profile_new_button.setText(tr("profile_new", language))
         self.profile_load_button.setText(tr("profile_load", language))
         self.profile_save_button.setText(tr("profile_save", language))
         self.profile_delete_button.setText(tr("profile_delete", language))
+        # The placeholder row carries a translated label of its own.
+        self._refresh_profiles()
         self.profile_export_button.setText(tr("profile_export", language))
         self.profile_import_button.setText(tr("profile_import", language))
         self.roots_group.setTitle(tr("roots_group", language))
@@ -1672,14 +1684,22 @@ class MetaSearchWindow(QMainWindow):
         worker.failed.connect(self._failed)
         self._start(worker)
 
-    def _refresh_profiles(self) -> None:
-        current = self.profile_combo.currentText()
+    def _refresh_profiles(self, select: str = "") -> None:
+        """Re-read the profile folder, keeping the selection where possible.
+
+        The first row is a placeholder, so "no profile chosen" is a state the
+        window can be in and say something about -- rather than the first
+        profile in the list quietly standing in for a choice nobody made.
+        """
+        current = select or self.current_profile()
         self.profile_combo.blockSignals(True)
         self.profile_combo.clear()
+        self.profile_combo.addItem(tr("profile_none", self.language))
         self.profile_combo.addItems(list_search_profiles())
-        index = self.profile_combo.findText(current)
-        self.profile_combo.setCurrentIndex(max(index, 0))
+        index = self.profile_combo.findText(current) if current else -1
+        self.profile_combo.setCurrentIndex(index if index > 0 else 0)
         self.profile_combo.blockSignals(False)
+        self._profile_selection_changed()
 
     def _restore(self, field: str, edit: QLineEdit, values, typed: str = "") -> None:
         """Put one field back as a saved filter had it.
@@ -1736,7 +1756,7 @@ class MetaSearchWindow(QMainWindow):
         self.copies_combo.setCurrentIndex(copies_index)
 
     def load_profile(self) -> None:
-        name = self.profile_combo.currentText().strip()
+        name = self.current_profile()
         if not name:
             QMessageBox.information(self, METASEARCH_NAME, tr("no_profile_selected", self.language))
             return
@@ -1760,16 +1780,58 @@ class MetaSearchWindow(QMainWindow):
         self.copies_toggle.setChecked(profile.show_copies)
         self.say(tr("profile_loaded", self.language).format(n=name))
 
-    def save_profile(self) -> None:
-        name, ok = QInputDialog.getText(
-            self,
-            METASEARCH_NAME,
-            tr("profile_name_prompt", self.language),
-            text=self.profile_combo.currentText(),
+    def _profile_selection_changed(self) -> None:
+        """Everything but New needs a profile to act on."""
+        chosen = bool(self.current_profile())
+        for button in (
+            self.profile_load_button,
+            self.profile_save_button,
+            self.profile_delete_button,
+            self.profile_export_button,
+        ):
+            button.setEnabled(chosen)
+
+    def current_profile(self) -> str:
+        """The selected profile, or "" while the placeholder row is showing."""
+        if self.profile_combo.currentIndex() <= 0:
+            return ""
+        return self.profile_combo.currentText().strip()
+
+    def new_profile(self) -> None:
+        """Put everything now set on screen under a new name.
+
+        Which folders to scan, what to walk past, the search criteria, how the
+        export is named and whether it ends in one catalog -- all of it. That
+        is what makes a second profile over the same libraries worth having:
+        the library folders are typed once and the searches differ.
+        """
+        name, accepted = QInputDialog.getText(
+            self, METASEARCH_NAME, tr("profile_new_prompt", self.language)
         )
         name = name.strip()
-        if not ok or not name:
+        if not accepted or not name:
             return
+        if name in list_search_profiles():
+            answer = QMessageBox.question(
+                self,
+                METASEARCH_NAME,
+                tr("profile_overwrite", self.language).format(n=name),
+                QMessageBox.Yes | QMessageBox.Cancel,
+                QMessageBox.Cancel,
+            )
+            if answer != QMessageBox.Yes:
+                return
+        self._write_profile(name)
+
+    def save_profile(self) -> None:
+        """Put what is on screen back into the profile that is chosen."""
+        name = self.current_profile()
+        if not name:
+            QMessageBox.information(self, METASEARCH_NAME, tr("profile_pick_first", self.language))
+            return
+        self._write_profile(name)
+
+    def _write_profile(self, name: str) -> None:
         profile = SearchProfile(
             name=name,
             scan_roots=list(self.scan_roots),
@@ -1789,12 +1851,11 @@ class MetaSearchWindow(QMainWindow):
         except ProfileError as exc:
             self.say(str(exc))
             return
-        self._refresh_profiles()
-        self.profile_combo.setCurrentText(name)
+        self._refresh_profiles(name)
         self.say(tr("profile_saved", self.language).format(n=name))
 
     def delete_profile(self) -> None:
-        name = self.profile_combo.currentText().strip()
+        name = self.current_profile()
         if not name:
             QMessageBox.information(self, METASEARCH_NAME, tr("no_profile_selected", self.language))
             return
@@ -1809,7 +1870,7 @@ class MetaSearchWindow(QMainWindow):
 
     def export_profile(self) -> None:
         """Write the selected profile to a file somebody else can be given."""
-        name = self.profile_combo.currentText().strip()
+        name = self.current_profile()
         if not name:
             QMessageBox.information(self, METASEARCH_NAME, tr("no_profile_selected", self.language))
             return

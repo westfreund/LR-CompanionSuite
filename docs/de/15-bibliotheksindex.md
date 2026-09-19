@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r39.1.0 · Build-Datum 2026-09-18**
+**Revision r40.0.0 · Build-Datum 2026-09-19**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -632,11 +632,22 @@ keine, Ordner ohne Fotos. Zahlen statt Listen — *welche* Fotos, dafür ist der
 Kästchen und nicht immerzu, weil die erste dieser Prüfungen an die Festplatte
 geht und ein Schrank voller Bibliotheken warten ließe.
 
-Neben der Profilliste im Reiter „Einstellungen“ schreiben **Exportieren…** und
-**Importieren…** ein Profil in eine Datei und holen eines zurück, sodass sich
-eine Suchweise weitergeben lässt. Ein Import ersetzt ein gleichnamiges Profil
-nie ungefragt, und eine JSON-Datei, die kein Profil ist, wird abgewiesen statt
-zu einem leeren Profil verarbeitet.
+**Profile im Reiter „Einstellungen“.** Ein Profil hält eine ganze Arbeitsweise
+fest: welche Bibliotheksordner eingelesen werden, was übergangen wird, die
+Suchkriterien sowie Ziel und Benennung des Exports. **Neu…** legt eines aus
+allem an, was gerade auf dem Bildschirm steht; **Speichern** schreibt in das
+gewählte zurück; **Laden**, **Löschen** sowie **Exportieren… / Importieren…**
+schreiben es in eine Datei und holen eines zurück, damit sich eine Suchweise
+weitergeben lässt.
+
+Dass das Anlegen eine eigene Schaltfläche hat, ist Absicht. Mehrere Profile
+über *dieselben* Bibliotheken sind der Normalfall — die Ordner werden einmal
+benannt, und das eine Profil sucht nach einer Farbe, das nächste nach fünf
+Sternen. Ein „Speichern“, das nebenbei auch „lege ein neues an, falls der Name
+frei ist“ bedeutet, lässt niemanden herausfinden, wie das zweite entsteht.
+
+Ein Import ersetzt ein gleichnamiges Profil nie ungefragt, und eine JSON-Datei,
+die kein Profil ist, wird abgewiesen statt zu einem leeren Profil verarbeitet.
 
 Der Stichwort-Ast öffnet sich als **Baum**: Jede Ebene lässt sich anhaken, und
 einen Ast anzuhaken hakt die Unterpunkte nicht mit an — ein Ast bedeutet

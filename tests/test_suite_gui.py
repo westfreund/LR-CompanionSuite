@@ -350,10 +350,13 @@ def test_saving_and_loading_a_profile_round_trips_through_the_window(
     window.with_data_check.setChecked(False)
     window.copies_combo.setCurrentIndex(2)
 
+    # Making one is its own action: "Save" writes into the profile that is
+    # chosen, and there is none yet.
     monkeypatch.setattr(
         gui_app.QInputDialog, "getText", staticmethod(lambda *a, **k: ("My profile", True))
     )
-    window.save_profile()
+    window.new_profile()
+    assert window.current_profile() == "My profile"
     assert "My profile" in [
         window.profile_combo.itemText(i) for i in range(window.profile_combo.count())
     ]
@@ -376,6 +379,91 @@ def test_saving_and_loading_a_profile_round_trips_through_the_window(
     window.close()
 
 
+def test_several_profiles_over_the_same_libraries(qt_app, index_with_a_library, monkeypatch):
+    """Andreas: "I would not know how to start a new one."
+
+    He was right not to. The only way was to press Save and type a name that
+    was not in use -- the same trap the folder window had, and the reason
+    making one is its own button there. Two searches over one set of library
+    folders is the ordinary case, not an exotic one.
+    """
+    from lrcompanion.metasearch.gui import app as gui_app
+    from lrcompanion.metasearch.gui.profiles import list_profiles, load_profile
+
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window._remember_root("/Volumes/Photos")
+
+    names = iter(["Lila", "Fünf Sterne"])
+    monkeypatch.setattr(
+        gui_app.QInputDialog, "getText", staticmethod(lambda *a, **k: (next(names), True))
+    )
+
+    window.color_edit.setText("Lila")
+    window.new_profile()
+    window.color_edit.clear()
+    window.rating_combo.setCurrentIndex(5)
+    window.new_profile()
+
+    assert list_profiles() == ["Fünf Sterne", "Lila"]
+    # The library folders were typed once and belong to both.
+    assert load_profile("Lila").scan_roots == ["/Volumes/Photos"]
+    assert load_profile("Fünf Sterne").scan_roots == ["/Volumes/Photos"]
+    assert load_profile("Lila").filter.colors == ("Lila",)
+    assert load_profile("Fünf Sterne").filter.min_rating == 5
+    window.close()
+
+
+def test_saving_needs_a_profile_chosen_and_says_which_button_makes_one(
+    qt_app, index_with_a_library, monkeypatch
+):
+    from lrcompanion.metasearch.gui import app as gui_app
+
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window._refresh_profiles()
+    assert window.current_profile() == ""
+    assert window.profile_new_button.isEnabled()
+    for button in (
+        window.profile_load_button,
+        window.profile_save_button,
+        window.profile_delete_button,
+        window.profile_export_button,
+    ):
+        assert not button.isEnabled()
+
+    seen = []
+    monkeypatch.setattr(
+        gui_app.QMessageBox, "information", staticmethod(lambda *a, **k: seen.append(a[-1]))
+    )
+    window.save_profile()
+    assert seen == [tr_text("profile_pick_first")]
+    window.close()
+
+
+def test_a_new_profile_never_replaces_one_without_asking(qt_app, index_with_a_library, monkeypatch):
+    from lrcompanion.metasearch.gui import app as gui_app
+    from lrcompanion.metasearch.gui.profiles import SearchProfile, load_profile, save_profile
+
+    save_profile(SearchProfile(name="Vorhanden", export_target="/keep"))
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window._refresh_profiles()
+    monkeypatch.setattr(
+        gui_app.QInputDialog, "getText", staticmethod(lambda *a, **k: ("Vorhanden", True))
+    )
+    monkeypatch.setattr(
+        gui_app.QMessageBox, "question", staticmethod(lambda *a, **k: gui_app.QMessageBox.Cancel)
+    )
+    window.new_profile()
+    assert load_profile("Vorhanden").export_target == "/keep"
+
+    monkeypatch.setattr(
+        gui_app.QMessageBox, "question", staticmethod(lambda *a, **k: gui_app.QMessageBox.Yes)
+    )
+    window.export_edit.setText("/elsewhere")
+    window.new_profile()
+    assert load_profile("Vorhanden").export_target == "/elsewhere"
+    window.close()
+
+
 def test_deleting_a_profile_removes_it_from_the_list(qt_app, index_with_a_library, monkeypatch):
     from lrcompanion.metasearch.gui import app as gui_app
     from lrcompanion.metasearch.gui.profiles import SearchProfile, save_profile
@@ -383,6 +471,7 @@ def test_deleting_a_profile_removes_it_from_the_list(qt_app, index_with_a_librar
     save_profile(SearchProfile(name="Temp"))
     window = MetaSearchWindow(index_path=index_with_a_library)
     window.profile_combo.setCurrentText("Temp")
+    assert window.current_profile() == "Temp"
 
     monkeypatch.setattr(
         gui_app.QMessageBox, "question", staticmethod(lambda *a, **k: gui_app.QMessageBox.Yes)
@@ -733,7 +822,7 @@ def test_the_search_window_can_hand_a_profile_over_and_take_one_back(
     monkeypatch.setattr(
         gui_app.QInputDialog, "getText", staticmethod(lambda *a, **k: ("Reise", True))
     )
-    window.save_profile()
+    window.new_profile()
     assert "Reise" in list_profiles()
 
     handed_over = tmp_path / "reise.lrms-profile.json"

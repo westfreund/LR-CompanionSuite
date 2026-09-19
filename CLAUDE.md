@@ -56,6 +56,12 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
   covers routine revision pushes only: a force-push, a rewritten history or a
   deletion is still his call.
 
+**A lesson recorded is not a lesson applied.** "Making a saved thing must be
+its own action" was learnt in the folder window in r19.1.0 and written into
+the generic prompt — and LR-MetaSearch shipped with the same trap for twelve
+revisions, until Andreas said he would not know how to start a second profile.
+When a lesson is written down, check the other front ends for it the same day.
+
 **Audit the documentation on its own, not only as part of a change.** r39.1.0
 found seven stale places, none of them touched by the revisions that made them
 stale: the architecture map missing two modules, the status table still opening
@@ -130,10 +136,10 @@ verified against Andreas's own drive, add the row in the same commit.
 
 ## Where things stand
 
-At the time this file was last touched: **r39.1.0 "Wiedergefunden"**, four tools
+At the time this file was last touched: **r40.0.0 "Angelegt"**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-952 tests, all green. Check `src/lrcompanion/version.py` and
+955 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 

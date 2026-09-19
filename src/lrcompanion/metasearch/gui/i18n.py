@@ -63,7 +63,23 @@ TEXT = {
     ),
     "profile_label": ("Profile", "Profil"),
     "profile_load": ("Load", "Laden"),
-    "profile_save": ("Save as…", "Speichern unter…"),
+    "profile_new": ("New…", "Neu…"),
+    "profile_save": ("Save", "Speichern"),
+    "profile_none": ("(no profile)", "(kein Profil)"),
+    "profile_new_prompt": (
+        "A name for this way of working — the library folders, what to search "
+        "for, and where an export goes:",
+        "Ein Name für diese Arbeitsweise — die Bibliotheksordner, wonach gesucht "
+        "wird und wohin ein Export geht:",
+    ),
+    "profile_overwrite": (
+        "A profile called “{n}” already exists. Replace it?",
+        "Ein Profil namens „{n}“ gibt es bereits. Ersetzen?",
+    ),
+    "profile_pick_first": (
+        "Choose a profile to save into, or use “New…” to make one.",
+        "Bitte ein Profil zum Hineinspeichern wählen — oder mit „Neu…“ eines anlegen.",
+    ),
     "profile_delete": ("Delete", "Löschen"),
     "profile_export": ("Export…", "Exportieren…"),
     "profile_import": ("Import…", "Importieren…"),

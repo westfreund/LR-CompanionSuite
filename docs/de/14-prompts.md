@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r39.1.0 · Build-Datum 2026-09-18**
+**Revision r40.0.0 · Build-Datum 2026-09-19**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -345,7 +345,11 @@ pre-flight checks, execute with a progress callback. Then:
 * **Making a saved thing must be its own action.** A name field beside Load and
   Save leaves the reader to work out that typing an unused name and pressing
   Save is how one comes into being -- and it turns a typo in the name into a
-  second profile nobody wanted. List what exists, and give New a button.
+  second profile nobody wanted. List what exists, and give New a button. Then
+  apply it to *every* window that saves something: this project learnt it once,
+  wrote it down here, and shipped a second window with the same trap for
+  twelve revisions, until somebody said "I would not know how to start a new
+  one". A lesson recorded is not a lesson applied.
 * **A modal dialog in a headless test hangs for ever.** A test that drove the
   window down a path that raises sat on an un-patched message box, and the
   suite ran for ten minutes instead of eighteen seconds; it looked like slow
@@ -827,7 +831,7 @@ offenen Fragen.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # 952 Tests sollten grün sein
+python -m pip install -e '.[dev]' && pytest        # 955 Tests sollten grün sein
 ```
 
 Danach in dieser Reihenfolge lesen:
