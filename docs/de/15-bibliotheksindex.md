@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r40.0.2 · Build-Datum 2026-09-19**
+**Revision r40.0.3 · Build-Datum 2026-09-19**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt

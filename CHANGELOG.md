@@ -16,6 +16,24 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [40.0.3] — 2026-09-19
+
+### Fixed
+
+- **Only the first row of a value list showed a tick box.** Qt 6.10's macOS
+  style draws an item view's check indicator for the first row and for no
+  other — checked or not — so every list in LR-MetaSearch showed one empty
+  box above a column of bare values. That was Andreas's report all three
+  times: "only one checkbox", "only all or nothing", "the boxes are not
+  shown". r40.0.1 and r40.0.2 fixed real faults (a list narrowed by its own
+  "at least" box; a click that had to hit a dozen pixels), but not this one,
+  because nobody had *looked* at the list as it is drawn on his Mac. The value
+  lists and the keyword tree are drawn in Qt's Fusion style now, which takes
+  its colours from the application palette and follows light and dark mode.
+  Verified by rendering the dialog on the real macOS style before and after.
+
+---
+
 ## [40.0.2] — 2026-09-19
 
 ### Fixed

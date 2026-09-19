@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r40.0.2 · Build date 2026-09-19**
+**Revision r40.0.3 · Build date 2026-09-19**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph

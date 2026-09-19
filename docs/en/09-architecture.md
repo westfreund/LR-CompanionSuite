@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r40.0.2 · Build date 2026-09-19**
+**Revision r40.0.3 · Build date 2026-09-19**
 
 ## Guiding rule
 
@@ -108,7 +108,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           963 tests, synthetic catalog fixture
+├── tests/                           964 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```

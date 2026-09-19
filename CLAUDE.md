@@ -62,6 +62,13 @@ the generic prompt — and LR-MetaSearch shipped with the same trap for twelve
 revisions, until Andreas said he would not know how to start a second profile.
 When a lesson is written down, check the other front ends for it the same day.
 
+**When Andreas reports what he *sees*, render it on his Mac before explaining
+it.** `QWidget.grab().save(png)` under the real cocoa platform, then look at
+the picture. "Only one checkbox" took three revisions because it was reasoned
+about: Qt 6.10's macOS style draws an item view's tick box on the first row
+only, and the headless tests run in Fusion, where it never happens. The value
+lists are drawn in Fusion on purpose (`metasearch/gui/facets.py`).
+
 **Audit the documentation on its own, not only as part of a change.** r39.1.0
 found seven stale places, none of them touched by the revisions that made them
 stale: the architecture map missing two modules, the status table still opening
@@ -136,10 +143,10 @@ verified against Andreas's own drive, add the row in the same commit.
 
 ## Where things stand
 
-At the time this file was last touched: **r40.0.2 "Angelegt"**, four tools
+At the time this file was last touched: **r40.0.3 "Angelegt"**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-963 tests, all green. Check `src/lrcompanion/version.py` and
+964 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 

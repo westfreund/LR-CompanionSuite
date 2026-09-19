@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QStyleFactory,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -100,6 +101,21 @@ class FacetDialog(QDialog):
             self.list.itemChanged.connect(lambda _item: self._count_chosen())
             self.list.itemClicked.connect(self._toggle)
             column.addWidget(self.list, 1)
+        # Drawn in Qt's own Fusion style rather than the macOS one. On the
+        # macOS style of Qt 6.10 an item view draws its tick box for the first
+        # row and for no other -- checked or not -- so every list offered one
+        # box and a column of bare values, which is what Andreas reported three
+        # times over: "only one checkbox", "only all or nothing", "the boxes
+        # are not shown". Fusion takes its colours from the application's
+        # palette, so it follows light and dark mode like everything else.
+        # The style object is kept: Qt does not own a style set on a widget.
+        self._plain_style = QStyleFactory.create("Fusion")
+        view = self.tree or self.list
+        if self._plain_style is not None:
+            view.setStyle(self._plain_style)
+        if self.list is not None:
+            self.list.setSpacing(1)
+
         # And the space bar, for somebody moving through the list by keyboard.
         # An event filter rather than a shortcut: a shortcut needs its window
         # to be the active one, and a key the list receives is the list's.

@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r40.0.2 · Build-Datum 2026-09-19**
+**Revision r40.0.3 · Build-Datum 2026-09-19**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -644,7 +644,11 @@ pre-flight checks, execute with a progress callback. Then:
   nothing. To the person using it, single choices look impossible and only
   "all" and "none" work. Make the whole row the target, own the toggling so a
   click on the box does not toggle twice, and test it on the platform's real
-  style: headless tests run with a different one and will not notice.
+  style: headless tests run with a different one and will not notice. And
+  before explaining a report about what somebody *sees*, render it on their
+  platform and look: Qt 6.10's macOS style drew the box on the first row of an
+  item view and no other, the report said exactly that three times, and two
+  plausible fixes for other faults came first.
 * **A map of the code is a hand-kept list beside a directory that grows.** Two
   modules were missing from the architecture document, each for a couple of
   revisions, which is about how long it takes for a map to stop being consulted
@@ -838,7 +842,7 @@ offenen Fragen.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # 963 Tests sollten grün sein
+python -m pip install -e '.[dev]' && pytest        # 964 Tests sollten grün sein
 ```
 
 Danach in dieser Reihenfolge lesen:

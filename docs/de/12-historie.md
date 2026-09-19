@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r40.0.2 · Build-Datum 2026-09-19**
+**Revision r40.0.3 · Build-Datum 2026-09-19**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -138,6 +138,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r40.0.0** | 19.09. | Angelegt | Andreas zum Reiter „Einstellungen“ von LR-MetaSearch: „Aktuell wüsste ich nicht, wie ich das tun soll.“ Zu Recht. Ein Profil ließ sich nur anlegen, indem man *Speichern unter…* drückte und einen zufällig freien Namen eintippte — dieselbe Falle, die das Ordnerfenster bis r19.1.0 hatte, wo das Anlegen genau deshalb eine eigene Schaltfläche bekam; die Lehre stand im generischen Prompt und war auf das zweite Fenster nie angewandt worden. Mehrere Profile über *dieselben* Bibliotheken sind der Normalfall: Die Ordner werden einmal benannt, das eine Profil sucht nach einer Farbe, das nächste nach fünf Sternen. „Neu…“ legt jetzt eines an, „Speichern“ schreibt in das gewählte, und die Liste hat eine Zeile „(kein Profil)“, damit „nichts gewählt“ ein Zustand ist, zu dem das Fenster etwas sagen kann. |
 | **r40.0.1** | 19.09. |  | Andreas: Die Sterne-Auswahl im Such-Reiter hat nur eine Checkbox. Eine Werteliste wird unter den übrigen gesetzten Kriterien gezählt und lässt dabei ihre eigene Auswahl außen vor — nicht aber das Feld „mindestens N Sterne“ daneben, das ein Kriterium über genau dasselbe Feld ist. Stand es auf fünf, bot die Liste „5“ und sonst nichts: sechs Werte in seinem Index ohne das Feld, einer mit. Derselbe Fehler steckte in jedem Feld mit getipptem Gegenstück (Kamera, Objektiv, Bibliothek, Dateiendung) und in den ISO- und Brennweitenzahlen neben ihren Bereichslisten. Eine Tabelle nennt jetzt, welche Kriterien dasselbe Feld beschreiben, und ein Test prüft, dass jeder Name darin existiert. |
 | **r40.0.2** | 19.09. |  | Andreas nach r40.0.1: Das Häkchensetzen geht immer noch nicht — „ich kann nur alles oder nichts wählen“. Qt setzt ein Häkchen nur, wenn der Klick genau auf dem Kästchen landet, und das ist im macOS-Stil ein Feld von etwa einem Dutzend Pixeln ganz links; ein Klick auf den Wert selbst bewirkte nichts. Auf der echten Cocoa-Plattform mit QTest nachgestellt: Klick auf den Text ohne Wirkung, Klick aufs Kästchen wirksam. Der Dialog schaltet die Zeilen jetzt selbst um, überall auf der Zeile, einmal pro Klick, dazu die Leertaste für die Tastatur — auch im Stichwortbaum. Die Tests laufen offscreen mit einem anderen Stil, deshalb war es keinem aufgefallen. |
+| **r40.0.3** | 19.09. |  | Andreas zum dritten Mal: Die Kästchen werden nicht angezeigt, nur das erste jeder Liste. Diesmal auf seinem Mac gerendert statt hergeleitet: Qts macOS-Stil 6.10 zeichnet in einer Liste das Kästchen nur für die erste Zeile, angehakt oder nicht — und eine schlichte QListWidget wie vor allen Änderungen dieser Woche tat genau dasselbe. Es war also von Anfang an seine erste Meldung („nur eine Checkbox“); r40.0.1 und r40.0.2 haben echte Fehler daneben behoben, aber diesen nicht. Die Listen werden jetzt im Fusion-Stil gezeichnet, der der Palette in hell und dunkel folgt. Die Lehre ist die billige: erst das Bild ansehen, dann erklären. |
 
 ---
 
@@ -585,12 +586,13 @@ anders vermerkt.
 | 18.09. | dieselben, nach r37 | Export + Zusammenführen | 83 Fotos in einem Katalog, 149 Ordner, 13 Sammlungen, 159 Stichwörter, Integrität in Ordnung |
 | 18.09. | dieselben, nach r38 | Zusammenführen, Speicher nach Bedarf gewählt | 515 MB aus `shootings` statt 5,7 GB aus einer Bibliothek ohne Masken — **nichts blieb zurück** |
 | 18.09. | 9 Bibliotheken, Indexkopie | Laufwerk eine Stelle daneben eingehängt | vor der Reparatur 0 von 9 erreichbar, **danach 9 von 9**, ohne einen Katalog zu öffnen |
+| 19.09. | der Wertedialog, Andreas' Mac | auf dem echten macOS-Stil (Qt 6.10) gerendert | ein Kästchen nur in der ersten Zeile; in Fusion in jeder, hell und dunkel |
 
 Jeder Zyklus endete bitidentisch am Ausgangszustand: zehn Katalogtabellen, alle
 Pfade und alle 51.063 Dateien auf der Platte.
 
 **Die meisten Fehler, die zählten, fanden echte Läufe, nicht die Testsuite.**
-Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 963 Tests. Das
+Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 964 Tests. Das
 Muster hielt bis zum Schluss: Jeder Eintrag ab dem 17. September begann damit,
 dass Andreas das Werkzeug benutzte und berichtete, was er sah.
 

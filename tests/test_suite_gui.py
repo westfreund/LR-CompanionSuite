@@ -1280,6 +1280,28 @@ def test_the_tick_box_is_still_drawn(qt_app):
     dialog.close()
 
 
+def test_every_row_can_show_its_tick_box(qt_app):
+    """The macOS style of Qt 6.10 drew the box for the first row and no other.
+
+    Every list offered one box above a column of bare values -- Andreas's
+    "only one checkbox" -- and nothing a headless test sees, because the tests
+    run in the Fusion style already. So what is checked here is the decision:
+    the value lists are drawn in Fusion on every platform, and the style object
+    stays alive as long as the dialog does.
+    """
+    from lrcompanion.metasearch.facets import Value
+    from lrcompanion.metasearch.gui.facets import FacetDialog
+
+    dialog = _stars_dialog()
+    assert dialog.list.style().objectName().lower() == "fusion"
+    assert dialog._plain_style is dialog.list.style()
+    dialog.close()
+
+    tree = FacetDialog(None, "K", [Value("A", "A", 1)], language="de", hierarchical=True)
+    assert tree.tree.style().objectName().lower() == "fusion"
+    tree.close()
+
+
 def test_a_click_on_a_keyword_branch_ticks_it(qt_app):
     from PySide6.QtTest import QTest
 
