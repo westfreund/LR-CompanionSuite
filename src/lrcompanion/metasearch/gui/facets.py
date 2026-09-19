@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import List, Optional, Sequence
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -37,6 +37,16 @@ from ..facets import KEYWORD_SEPARATOR, Value
 from .i18n import tr
 
 log = get_logger("metasearch.gui.facets")
+
+
+def _checkable(flags):
+    """Flags for a row that shows a tick box the *dialog* toggles.
+
+    The check state is still drawn -- that follows from the row having one --
+    but without ``ItemIsUserCheckable`` Qt leaves the toggling to
+    :meth:`FacetDialog._toggle`, so one click is one toggle wherever it lands.
+    """
+    return (flags | Qt.ItemIsEnabled) & ~Qt.ItemIsUserCheckable
 
 
 class FacetDialog(QDialog):
@@ -69,17 +79,31 @@ class FacetDialog(QDialog):
 
         self.list = None
         self.tree = None
+        # A click anywhere on a row ticks it. Qt only toggles an item when the
+        # click lands on the indicator itself, which in the macOS style is a
+        # box of a dozen pixels at the far left -- click the text, as anybody
+        # does, and nothing happens. Andreas could only choose "all" or
+        # "none". So the rows are not left for Qt to toggle at all (see
+        # ``_checkable``): the dialog toggles them itself, once per click,
+        # which also rules out Qt and this code both toggling and cancelling
+        # each other out.
         if hierarchical:
             self.tree = QTreeWidget()
             self.tree.setHeaderHidden(True)
-            self.tree.setSelectionMode(QTreeWidget.NoSelection)
+            self.tree.setSelectionMode(QTreeWidget.SingleSelection)
             self.tree.itemChanged.connect(lambda _item, _c: self._count_chosen())
+            self.tree.itemClicked.connect(lambda item, _c: self._toggle(item))
             column.addWidget(self.tree, 1)
         else:
             self.list = QListWidget()
-            self.list.setSelectionMode(QListWidget.NoSelection)
+            self.list.setSelectionMode(QListWidget.SingleSelection)
             self.list.itemChanged.connect(lambda _item: self._count_chosen())
+            self.list.itemClicked.connect(self._toggle)
             column.addWidget(self.list, 1)
+        # And the space bar, for somebody moving through the list by keyboard.
+        # An event filter rather than a shortcut: a shortcut needs its window
+        # to be the active one, and a key the list receives is the list's.
+        (self.tree or self.list).installEventFilter(self)
 
         self.hint = QLabel(tr("branch_included" if hierarchical else "counted_under", language))
         self.hint.setWordWrap(True)
@@ -123,7 +147,7 @@ class FacetDialog(QDialog):
                 else "{v}   (0)".format(v=shown)
             )
             item.setData(Qt.UserRole, value.value)
-            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+            item.setFlags(_checkable(item.flags()))
             item.setCheckState(Qt.Checked if value.value in already else Qt.Unchecked)
             self.list.addItem(item)
         self.list.blockSignals(False)
@@ -148,7 +172,7 @@ class FacetDialog(QDialog):
             item = QTreeWidgetItem(parent) if parent is not None else QTreeWidgetItem(self.tree)
             item.setText(0, "{n}   ({c})".format(n=parts[-1], c=self._n(counts[path])))
             item.setData(0, Qt.UserRole, path)
-            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+            item.setFlags(_checkable(item.flags()))
             item.setCheckState(0, Qt.Checked if path in already else Qt.Unchecked)
             nodes[path] = item
         self.tree.expandAll()
@@ -206,6 +230,31 @@ class FacetDialog(QDialog):
                 item.setCheckState(state)
         self.list.blockSignals(False)
         self._count_chosen()
+
+    def _toggle(self, item) -> None:
+        """Tick an unticked row, untick a ticked one."""
+        if item is None:
+            return
+        if self.tree is not None:
+            ticked = item.checkState(0) == Qt.Checked
+            item.setCheckState(0, Qt.Unchecked if ticked else Qt.Checked)
+        else:
+            ticked = item.checkState() == Qt.Checked
+            item.setCheckState(Qt.Unchecked if ticked else Qt.Checked)
+
+    def _toggle_current(self) -> None:
+        view = self.tree if self.tree is not None else self.list
+        self._toggle(view.currentItem())
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt naming
+        if (
+            watched is (self.tree or self.list)
+            and event.type() == QEvent.KeyPress
+            and event.key() == Qt.Key_Space
+        ):
+            self._toggle_current()
+            return True
+        return super().eventFilter(watched, event)
 
     def _count_chosen(self) -> None:
         self.chosen_label.setText(tr("picked", self.language).format(n=len(self.chosen())))

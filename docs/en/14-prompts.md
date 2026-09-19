@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r40.0.1 · Build date 2026-09-19**
+**Revision r40.0.2 · Build date 2026-09-19**
 
 This document preserves the request that created LR-FolderCraft, a generic
 prompt for regenerating a comparable tool from scratch, and the context needed
@@ -633,6 +633,13 @@ pre-flight checks, execute with a progress callback. Then:
   small. Chunk a copy that is worth chunking -- a few megabytes -- and leave
   the rest alone: a percentage on a file that is gone before it is read is
   noise, and a rename has no middle to report.
+* **A tick box must tick where people click.** Qt toggles a checkable list row
+  only when the click lands on the indicator; in the macOS style that is a box
+  of a dozen pixels at the row's far edge, and a click on the value itself does
+  nothing. To the person using it, single choices look impossible and only
+  "all" and "none" work. Make the whole row the target, own the toggling so a
+  click on the box does not toggle twice, and test it on the platform's real
+  style: headless tests run with a different one and will not notice.
 * **A map of the code is a hand-kept list beside a directory that grows.** Two
   modules were missing from the architecture document, each for a couple of
   revisions, which is about how long it takes for a map to stop being consulted
@@ -825,7 +832,7 @@ already taken and the questions still open.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # expect 959 passing
+python -m pip install -e '.[dev]' && pytest        # expect 963 passing
 ```
 
 Then read, in this order:

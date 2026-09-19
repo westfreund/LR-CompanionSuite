@@ -16,6 +16,23 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [40.0.2] — 2026-09-19
+
+### Fixed
+
+- **In LR-MetaSearch's value lists only "all" and "none" did anything.** Qt
+  ticks a row only when the click lands on its indicator, and in the macOS
+  style that is a box of about a dozen pixels at the far left edge of the row.
+  Anybody clicks the value itself — and nothing happened, so to Andreas the
+  lists looked as though single values could not be chosen at all. A click
+  anywhere on a row now ticks or unticks it, the space bar does the same for
+  the current row, and the keyword tree behaves alike. Qt is no longer left to
+  toggle the rows itself, so a click on the box toggles exactly once rather
+  than twice and back. Checked on the real macOS style, not only on the
+  offscreen one the tests use.
+
+---
+
 ## [40.0.1] — 2026-09-19
 
 ### Fixed

@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r40.0.1 · Build date 2026-09-19**
+**Revision r40.0.2 · Build date 2026-09-19**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -133,6 +133,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r39.1.0** | 18 Sep |  | Andreas asked the question that had found a real gap once before: is the documentation actually up to date, the history included, and the generic prompt? It was not, in seven places. The architecture map had never heard of `bands.py` or `drives.py` -- nor of six top-level modules that had been there for dozens of revisions. The status table still opened with "r1.0.0 is complete" and counted nine command-line commands where there are thirteen, with no row for LR-CheckVersion at all. The resume prompt still described three tools. The versioning document showed r24.0.1 in every example. And neither the installation table nor the FAQ said where the library index lives -- the thing he had just had to ask about. Worst of the lot: the verification table, the record of what has actually been proven against real libraries, stopped on 15 September, although everything from r29 onward had been proven against his own. Thirteen rows added. The map now has a test that asks the source tree instead of trusting the list. |
 | **r40.0.0** | 19 Sep | Angelegt | Andreas, about LR-MetaSearch's Settings tab: "I would not know how to start a new one." He was right not to. The only way to make a profile was to press *Save as…* and type a name that happened to be unused -- the same trap the folder window had until r19.1.0, where making one became its own button for exactly this reason, and the lesson had been written into the generic prompt without being applied to the second window. Several profiles over the *same* libraries is the ordinary case: the folders are named once, one profile looks for a colour, the next for five stars. New… now makes one, Save writes into the one that is chosen, and the list has a "(no profile)" row so that nothing chosen is a state the window can say something about. |
 | **r40.0.1** | 19 Sep |  | Andreas: the star list in the Search tab has only one checkbox. A value list is counted under the other criteria already set and ignores its own selection while it does -- but not the "at least N stars" box beside it, which is a criterion about the very same field. With that box on five, the list offered "5" and nothing else: six values on his index without the box, one with it. The same flaw sat in every field with a typed twin (camera, lens, library, extension) and in the ISO and focal-length numbers beside their band lists. One table now names which criteria describe the same field, and a test checks every name in it exists. |
+| **r40.0.2** | 19 Sep |  | Andreas, after r40.0.1: ticking still does not work -- "I can only choose all or nothing". Qt ticks a list row only when the click lands on its indicator, which in the macOS style is a box of about a dozen pixels at the far left; a click on the value itself did nothing. Reproduced on the real cocoa platform with QTest: text click unchanged, indicator click ticked. The dialog now toggles rows itself, anywhere on the row, once per click, with the space bar for the keyboard -- in the keyword tree too. The tests run offscreen with a different style, which is why none of them had noticed. |
 
 ---
 
@@ -555,7 +556,7 @@ Every cycle ended byte-identical to where it started: ten catalog tables, every
 path, and all 51,063 files on disk.
 
 **Most of the defects that mattered were found by real runs, not by the test
-suite.** Its job is to keep them fixed — 959 tests by now. The pattern held to
+suite.** Its job is to keep them fixed — 963 tests by now. The pattern held to
 the end: every entry from 17 September onward began with Andreas using the
 tool and reporting what he saw.
 

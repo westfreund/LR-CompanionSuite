@@ -1212,6 +1212,101 @@ def tr_text(key, language="en"):
     return tr(key, language)
 
 
+def _stars_dialog():
+    from lrcompanion.metasearch.facets import Value
+    from lrcompanion.metasearch.gui.facets import FacetDialog
+
+    dialog = FacetDialog(
+        None, "Sterne", [Value(str(n), str(n), 10) for n in range(6)], language="de"
+    )
+    dialog.show()
+    QCoreApplication.processEvents()
+    return dialog
+
+
+def test_a_click_on_the_row_ticks_it_not_only_on_the_box(qt_app):
+    """Andreas: "I can only choose all or nothing."
+
+    Qt toggles a row only when the click lands on the indicator, which in the
+    macOS style is a dozen pixels at the far left. Anybody clicks the text,
+    and nothing happened -- so only "all" and "none" did anything.
+    """
+    from PySide6.QtCore import QPoint
+    from PySide6.QtTest import QTest
+
+    dialog = _stars_dialog()
+    row = dialog.list.item(2)
+    where = dialog.list.visualItemRect(row)
+
+    QTest.mouseClick(dialog.list.viewport(), Qt.LeftButton, Qt.NoModifier, where.center())
+    QCoreApplication.processEvents()
+    assert dialog.chosen() == ["2"]
+
+    # On the box itself it toggles exactly once -- not once by Qt and once
+    # more by the dialog, which would cancel out and look like the same bug.
+    box = QPoint(where.left() + 8, where.center().y())
+    QTest.mouseClick(dialog.list.viewport(), Qt.LeftButton, Qt.NoModifier, box)
+    QCoreApplication.processEvents()
+    assert dialog.chosen() == []
+
+    for number in (1, 4, 5):
+        rect = dialog.list.visualItemRect(dialog.list.item(number))
+        QTest.mouseClick(dialog.list.viewport(), Qt.LeftButton, Qt.NoModifier, rect.center())
+    QCoreApplication.processEvents()
+    assert dialog.chosen() == ["1", "4", "5"]
+    dialog.close()
+
+
+def test_the_space_bar_ticks_the_current_row(qt_app):
+    from PySide6.QtTest import QTest
+
+    dialog = _stars_dialog()
+    dialog.list.setCurrentRow(3)
+    QTest.keyClick(dialog.list, Qt.Key_Space)
+    QCoreApplication.processEvents()
+    assert dialog.chosen() == ["3"]
+    dialog.close()
+
+
+def test_the_tick_box_is_still_drawn(qt_app):
+    """Qt no longer toggles the rows itself; it still has to show the box."""
+    from PySide6.QtWidgets import QStyleOptionViewItem
+
+    dialog = _stars_dialog()
+    item = dialog.list.item(0)
+    option = QStyleOptionViewItem()
+    dialog.list.itemDelegate().initStyleOption(option, dialog.list.indexFromItem(item))
+    assert option.features & QStyleOptionViewItem.HasCheckIndicator
+    dialog.close()
+
+
+def test_a_click_on_a_keyword_branch_ticks_it(qt_app):
+    from PySide6.QtTest import QTest
+
+    from lrcompanion.metasearch.facets import Value
+    from lrcompanion.metasearch.gui.facets import FacetDialog
+
+    dialog = FacetDialog(
+        None,
+        "Stichwörter",
+        [Value(p, p, 3) for p in ("Reisen", "Reisen|Italien")],
+        language="de",
+        hierarchical=True,
+    )
+    dialog.show()
+    QCoreApplication.processEvents()
+    top = dialog.tree.topLevelItem(0)
+    QTest.mouseClick(
+        dialog.tree.viewport(),
+        Qt.LeftButton,
+        Qt.NoModifier,
+        dialog.tree.visualItemRect(top).center(),
+    )
+    QCoreApplication.processEvents()
+    assert dialog.chosen() == ["Reisen"]
+    dialog.close()
+
+
 def test_a_finding_without_words_is_left_out_rather_than_shown_raw(qt_app):
     """The list of findings the tab has words for used to be kept by hand.
 
