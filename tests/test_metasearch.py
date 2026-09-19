@@ -723,8 +723,14 @@ def test_a_reduced_catalog_is_one_file_and_not_three(filled, tmp_path):
     target = tmp_path / "out"
     subset.build(filled, [h.photo_id for h in hits], target)
     # The export marker is not a journal; everything else has to be the one file.
-    written = sorted(p.name for p in target.iterdir() if p.name != subset.EXPORT_MARKER)
-    assert written == ["test-Auswahl.lrcat"]
+    # The export folder holds the marker and the copies' folder; the copies
+    # folder holds the one file, not three.
+    assert sorted(p.name for p in target.iterdir()) == [
+        subset.EXPORT_MARKER,
+        subset.COPIES_FOLDER,
+    ]
+    copies = target / subset.COPIES_FOLDER
+    assert sorted(p.name for p in copies.iterdir()) == ["test-Auswahl.lrcat"]
 
 
 def test_a_copy_is_named_so_it_cannot_be_taken_for_the_original(filled, tmp_path):
@@ -922,6 +928,31 @@ def test_a_library_a_scan_would_reach_through_its_own_export_is_left_alone(fille
     assert [p.name for p in find_catalogs([target])] == ["test-Auswahl.lrcat"]
 
 
+def test_the_copies_go_into_a_folder_of_their_own(filled, tmp_path):
+    """Andreas: the merged catalog, its mask list and four copies with four data
+    folders side by side was a mess. The copies go one level down now."""
+    hits = query.search(filled, query.Filter(keywords=("Portrait",)))
+    target = tmp_path / "out"
+    results = subset.build(filled, [h.photo_id for h in hits], target)
+    assert [r.target.parent for r in results] == [target / subset.COPIES_FOLDER]
+    assert (target / subset.EXPORT_MARKER).is_file()
+
+
+def test_a_copy_in_that_folder_is_still_known_as_export_output(filled, tmp_path):
+    """The marker is one level up from the copies; asking the copy's own folder
+    would no longer find it."""
+    from lrcompanion.metasearch.scan import find_catalogs
+
+    hits = query.search(filled, query.Filter(keywords=("Portrait",)))
+    target = tmp_path / "out"
+    copy = subset.build(filled, [h.photo_id for h in hits], target)[0].target
+    assert subset.inside_export_folder(copy.parent)
+    assert not subset.is_export_folder(copy.parent)
+    # Walked past, and not let in when named outright either.
+    assert all(subset.COPIES_FOLDER not in str(p) for p in find_catalogs([tmp_path]))
+    assert find_catalogs([copy]) == []
+
+
 def test_folders_can_be_excluded_by_path_and_by_pattern(tmp_path):
     from lrcompanion.metasearch.scan import find_catalogs
 
@@ -1003,7 +1034,7 @@ def test_export_copies_already_in_the_index_can_be_found_and_forgotten(filled, t
     assert forget(filled, found) == 1
     assert exports_in_the_index(filled) == []
     # The file itself is untouched; only the index forgot it.
-    assert (target / "test-Auswahl.lrcat").is_file()
+    assert (target / subset.COPIES_FOLDER / "test-Auswahl.lrcat").is_file()
 
 
 # -- drives ------------------------------------------------------------------
@@ -1214,7 +1245,10 @@ def test_a_failed_reduction_leaves_no_data_directory_behind(filled, library, tmp
         subset_module._tables_referring_to_images = original
     # The marker saying "this is an export folder" is written before the first
     # copy, so an interrupted run still leaves a folder a scan walks past.
-    assert [p.name for p in (tmp_path / "out").iterdir()] == [subset.EXPORT_MARKER]
+    left = sorted(p.name for p in (tmp_path / "out").iterdir())
+    assert left in ([subset.EXPORT_MARKER], [subset.EXPORT_MARKER, subset.COPIES_FOLDER])
+    copies = tmp_path / "out" / subset.COPIES_FOLDER
+    assert not copies.exists() or list(copies.iterdir()) == []
 
 
 def test_the_scan_does_not_walk_into_the_blob_directory(tmp_path):
@@ -1257,7 +1291,7 @@ def test_the_export_command_runs_end_to_end(filled, library, tmp_path, monkeypat
     assert code == 0
     printed = capsys.readouterr().out
     assert ".lrcat-data" in printed, printed
-    assert data_directory(next(target.glob("*.lrcat"))).is_dir()
+    assert data_directory(next((target / subset.COPIES_FOLDER).glob("*.lrcat"))).is_dir()
 
 
 # -- pointing a copy at the photographs --------------------------------------
@@ -1606,7 +1640,7 @@ def test_the_command_line_names_what_is_in_the_way_and_offers_the_way_out(filled
     assert "--overwrite" in printed
 
     assert main(where + ["-y", "--overwrite"]) == 0
-    assert (target / "test-Auswahl.lrcat").exists()
+    assert (target / subset.COPIES_FOLDER / "test-Auswahl.lrcat").exists()
 
 
 def test_an_unrelated_file_in_the_folder_does_not_stop_the_command_line(filled, tmp_path, capsys):
@@ -1648,7 +1682,7 @@ def test_the_command_line_forgets_libraries_and_finds_the_export_copies(filled, 
     assert main(["forget", "--index", str(filled.path), "--exports", "-y"]) == 0
     printed = capsys.readouterr().out
     assert "test-Auswahl" in printed
-    assert (target / "test-Auswahl.lrcat").is_file()
+    assert (target / subset.COPIES_FOLDER / "test-Auswahl.lrcat").is_file()
 
     assert main(["forget", "--index", str(filled.path), "nope", "-y"]) == 1
     assert "nope" in capsys.readouterr().out

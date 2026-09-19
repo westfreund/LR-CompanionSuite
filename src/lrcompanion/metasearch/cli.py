@@ -893,6 +893,25 @@ def _values(args, language: str) -> int:
     return OK
 
 
+#: How to have Lightroom compute AI masks again -- confirmed by Andreas on a
+#: merged catalog, 19 September 2026. The window shows the same as a pop-up.
+RECOMPUTE_STEPS = (
+    "  Nothing is lost: Lightroom computes those masks again.\n"
+    "  One photograph: Develop, Settings > Update AI Settings (Cmd+Opt+U / Ctrl+Alt+U).\n"
+    "  All at once: Library, Grid (G); Catalog > All Photographs; Cmd+A;\n"
+    "  Photo > Stacking > Expand All Stacks;\n"
+    "  Photo > Develop Settings > Update AI Settings. Photographs that need\n"
+    "  nothing are skipped.",
+    "  Verloren ist nichts: Lightroom berechnet diese Masken neu.\n"
+    "  Ein Foto: Entwickeln, Einstellungen > KI-Einstellungen aktualisieren "
+    "(Cmd+Opt+U / Strg+Alt+U).\n"
+    "  Alle auf einmal: Bibliothek, Rasteransicht (G); Katalog > Alle Fotos; Cmd+A;\n"
+    "  Foto > Stapeln > Alle Stapel aufklappen;\n"
+    "  Foto > Entwicklungseinstellungen > KI-Einstellungen aktualisieren. Fotos, die\n"
+    "  nichts brauchen, werden übersprungen.",
+)
+
+
 def _say_merged(merged, language: str) -> None:
     print()
     print(
@@ -952,6 +971,9 @@ def _say_merged(merged, language: str) -> None:
                     "  Die vollständige Liste liegt neben dem Katalog, in {p}.",
                 ).format(p=merged.masks_report.name)
             )
+        if lost:
+            print()
+            print(_(language, *RECOMPUTE_STEPS))
     print()
     print(
         _(
@@ -1299,11 +1321,13 @@ def _export(args, language: str) -> int:
             print(
                 _(
                     language,
-                    "Run it again with --accept-mask-loss to merge anyway, keeping {k}'s "
-                    "masks and losing the rest.",
+                    "Run it again with --accept-mask-loss to merge anyway: {k}'s masks "
+                    "come along, and Lightroom computes the others again (Update AI "
+                    "Settings, Cmd+Opt+U).",
                     "Mit --accept-mask-loss erneut aufrufen, um trotzdem "
-                    "zusammenzuführen: Die Masken aus {k} bleiben, die übrigen gehen "
-                    "verloren.",
+                    "zusammenzuführen: Die Masken aus {k} kommen mit, die übrigen "
+                    "berechnet Lightroom neu (KI-Einstellungen aktualisieren, "
+                    "Cmd+Opt+U).",
                 ).format(k=exc.keeping.name)
             )
         print(

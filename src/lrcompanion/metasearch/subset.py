@@ -22,6 +22,7 @@ SPDX-License-Identifier: MIT OR GPL-3.0-or-later
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sqlite3
 from datetime import datetime
@@ -322,6 +323,30 @@ def is_export_folder(directory: Path) -> bool:
     return (Path(directory) / EXPORT_MARKER).is_file()
 
 
+#: Where the reduced copies go, inside the export folder. The folder itself
+#: then holds what somebody opens -- the merged catalog -- and the copies it
+#: was made from sit one level down, out of the way. Asked for by Andreas once
+#: a merged catalog, its data folder, its mask list and four copies with four
+#: data folders of their own were all side by side in one directory.
+COPIES_FOLDER = "Auswahl-Bibliotheken"
+
+
+def inside_export_folder(path: Path) -> bool:
+    """Is *path* in an export folder, or anywhere below one?
+
+    The marker sits in the export folder and the copies one level below it, so
+    asking the copy's own folder is no longer enough. Walks up to the drive's
+    root and no further.
+    """
+    here = Path(path)
+    for folder in [here] + list(here.parents):
+        if is_export_folder(folder):
+            return True
+        if os.path.ismount(str(folder)):
+            break
+    return False
+
+
 #: Where a library that was not copied says its copy went. Never ``Path("")``:
 #: that is ``Path(".")``, which is truthy and exists, and it took a merge
 #: being handed the working directory to notice.
@@ -401,7 +426,14 @@ def planned(
             candidate = "{s}-{n}".format(s=stem, n=attempt)
             attempt += 1
         used.add(candidate)
-        out.append(Planned(source, directory / "{c}.lrcat".format(c=candidate), local_ids, True))
+        out.append(
+            Planned(
+                source,
+                directory / COPIES_FOLDER / "{c}.lrcat".format(c=candidate),
+                local_ids,
+                True,
+            )
+        )
     return out
 
 

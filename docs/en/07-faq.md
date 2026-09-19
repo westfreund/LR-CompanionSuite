@@ -1,6 +1,6 @@
 # FAQ
 
-**Revision r41.0.0 · Build date 2026-09-19**
+**Revision r42.0.0 · Build date 2026-09-19**
 
 ## Safety and data
 

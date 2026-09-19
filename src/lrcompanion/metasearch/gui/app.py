@@ -260,7 +260,13 @@ class MetaSearchWindow(QMainWindow):
         self.language_action.triggered.connect(self.toggle_language)
         self.about_action = QAction(self)
         self.about_action.triggered.connect(self.show_about)
+        # How to get AI masks back in Lightroom, reachable any time -- not
+        # only in the moment after a merge, when somebody may have closed the
+        # window before reading it.
+        self.recompute_action = QAction(self)
+        self.recompute_action.triggered.connect(lambda: self.show_recompute_guide())
         self.actions_menu.addAction(self.language_action)
+        self.actions_menu.addAction(self.recompute_action)
         self.actions_menu.addAction(self.about_action)
 
     # -- the five tabs ----------------------------------------------------
@@ -1369,6 +1375,7 @@ class MetaSearchWindow(QMainWindow):
         self.actions_menu.setTitle(tr("menu_actions", language))
         self.language_action.setText(tr("language", language))
         self.about_action.setText(tr("about", language))
+        self.recompute_action.setText(tr("recompute_menu", language))
         self.index_label.setText(
             "{l}: {p}".format(
                 l=tr("index_file", language), p=self.index_path or default_index_path()
@@ -2420,6 +2427,31 @@ class MetaSearchWindow(QMainWindow):
                 n=self._n(merged.photographs), t=merged.target.name
             )
         )
+        # The masks that did not come along are not gone: Lightroom computes
+        # them again on request, which Andreas confirmed on the merged catalog.
+        # Said here, where it is needed, rather than left to be found.
+        lost = [photo for photo in merged.masks_left_behind if photo.ai]
+        if lost:
+            self.show_recompute_guide(merged, len(lost))
+
+    def show_recompute_guide(self, merged=None, count: int = 0) -> None:
+        """How to have Lightroom compute AI masks again, step by step."""
+        language = self.language
+        if merged is not None:
+            lead = tr("recompute_after_merge", language).format(
+                n=self._n(count), t=merged.target.name
+            )
+            if merged.masks_report is not None:
+                lead += "\n\n" + tr("recompute_list", language).format(p=merged.masks_report.name)
+        else:
+            lead = tr("recompute_general", language)
+        box = QMessageBox(self)
+        box.setWindowTitle(tr("recompute_title", language))
+        box.setIcon(QMessageBox.Information)
+        box.setText(lead)
+        box.setInformativeText(tr("recompute_steps", language))
+        box.setStandardButtons(QMessageBox.Ok)
+        box.exec()
 
     def _failed(self, message: str) -> None:
         self._busy(False)

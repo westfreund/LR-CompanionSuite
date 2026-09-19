@@ -16,6 +16,42 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [42.0.0] — 2026-09-19 — "Nachberechnet"
+
+Andreas found that Lightroom Classic brings missing AI masks back —
+*Update AI Settings*, ⌥⌘U — and asked for it as a pop-up and in the
+documentation, and for the reduced copies to go into a folder of their own.
+
+### Added
+
+- **How to have Lightroom compute AI masks again**, as a pop-up straight after
+  a merge that left AI mask data behind, and under *Actions › Recompute AI
+  masks in Lightroom…* at any time: one photograph in Develop, or all of them
+  in the Library grid — select all, expand stacks, *Photo › Develop Settings ›
+  Update AI Settings*. The command line prints the same after such a merge.
+  Written into both index documents too.
+- **The reduced copies go into `Auswahl-Bibliotheken/`** inside the export
+  folder. The folder then holds what is opened — the merged catalog, its mask
+  list — and the copies it was made from sit one level down. The marker stays
+  in the export folder; scans, refreshes and the check for export copies
+  already in the index look for it in every folder above a catalog, so a copy
+  one level down is still known for what it is, even when named outright.
+
+### Changed
+
+- **"Lost" was the wrong word.** Missing AI mask data is work for Lightroom,
+  not a loss: the develop settings still say what each mask is. The merge
+  dialog, the log, the command line and the mask list beside the catalog
+  (*recompute in Lightroom* where it said *lost*) say so now. The merge still
+  asks before it goes ahead.
+
+### Verified
+
+By Andreas in Lightroom Classic, on a merged catalog: every AI mask whose data
+had stayed behind was computed again by *Update AI Settings*.
+
+---
+
 ## [41.0.0] — 2026-09-19 — "Maskiert"
 
 Andreas: editing points as a selection criterion — above all AI masks and

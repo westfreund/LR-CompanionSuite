@@ -21,7 +21,7 @@ from ..catalog.db import is_locked, open_catalog
 from ..logging_setup import get_logger
 from .edits import edit_aspects, mask_kinds
 from .store import DETAIL, Index
-from .subset import is_export_folder
+from .subset import inside_export_folder, is_export_folder
 from .volumes import describe, mount_point
 
 log = get_logger("metasearch.scan")
@@ -153,7 +153,11 @@ def find_catalogs(roots: list[str | Path], exclude: Sequence[str] = ()) -> list[
     for root in roots:
         base = Path(root).expanduser()
         if base.is_file() and base.suffix.lower() == ".lrcat":
-            found.append(base.resolve())
+            # Named outright, a copy inside an export folder is still one: it
+            # would otherwise come in through the front door the walk below
+            # keeps shut.
+            if not inside_export_folder(base.parent):
+                found.append(base.resolve())
             continue
         for directory, subdirectories, files in os.walk(str(base), followlinks=False):
             here = Path(directory)
@@ -496,7 +500,7 @@ def exports_in_the_index(index: Index, exclude: Sequence[str] = ()) -> list:
     found = []
     for catalog in index.catalogs(include_superseded=True):
         directory = Path(catalog.full_path).parent
-        if is_export_folder(directory) or _excluded(directory, exclude):
+        if inside_export_folder(directory) or _excluded(directory, exclude):
             found.append(catalog)
     return found
 
@@ -525,7 +529,7 @@ def refresh(
     here, gone = known_catalogs(index, only_stale=only_stale)
     # A library sitting in an export folder is a copy this tool made. Reading
     # it again would put every photograph in the index twice over.
-    here = [c for c in here if not is_export_folder(Path(c.full_path).parent)]
+    here = [c for c in here if not inside_export_folder(Path(c.full_path).parent)]
     outcomes = scan([c.full_path for c in here], index, progress, include_locked) if here else []
     return outcomes, gone
 

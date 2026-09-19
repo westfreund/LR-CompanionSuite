@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r41.0.0 · Build-Datum 2026-09-19**
+**Revision r42.0.0 · Build-Datum 2026-09-19**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -347,14 +347,15 @@ ein Foto mit dem einen oder dem anderen —, zwischen den Listen muss alles
 zutreffen, wie überall.
 
 **Keine Maske** steht bewusst da. Es beantwortet die Frage „bei welchen davon
-kann das Zusammenführen nichts verlieren?“ (siehe O-40): Nur die **KI**-Arten
-halten Daten neben dem Katalog, in `.lrcat-data`. Eine Pinsel-, Verlaufs- oder
+ist nach dem Zusammenführen nichts zu tun?“ (siehe O-40): Nur die **KI**-Arten
+halten Daten neben dem Katalog, in `.lrcat-data`, und wo sie zurückbleiben,
+muss Lightroom sie neu berechnen (siehe *KI-Masken in Lightroom zurückholen*). Eine Pinsel-, Verlaufs- oder
 Radialmaske steckt in den Entwicklungseinstellungen und reist immer mit.
 
 ```bash
 lrms values mask                              # was es gibt, und wie oft
 lrms find --is mask=ai_sky --is mask=ai_subject
-lrms find --is mask=none --is color=Lila      # lila, und nichts zu verlieren
+lrms find --is mask=none --is color=Lila      # lila, nichts neu zu berechnen
 lrms find --is edit=retouch
 ```
 
@@ -493,9 +494,22 @@ in den gewünschten Katalog zusammenführen.
 
 ### Wohin der Export geht
 
-Jede von der Suche berührte Bibliothek wird im Zielordner zu einer eigenen
-verkleinerten Kopie. Der Ordner muss nicht leer sein — es zählt allein, ob ein
-**Name, den dieser Export schreiben würde**, schon belegt ist:
+Jede von der Suche berührte Bibliothek wird zu einer eigenen verkleinerten
+Kopie, in einem eigenen Unterordner des Ziels: Im Zielordner liegt dann, was
+man öffnet, und die Kopien, aus denen es entstand, eine Ebene tiefer.
+
+```
+_TEST/
+  .lr-companion-export              sagt „dies ist ein Export“: Einlesen geht vorbei
+  Lila.lrcat  Lila.lrcat-data       der zusammengeführte Katalog, falls angekreuzt
+  Lila-masks-left-behind.csv        nur, wenn KI-Maskendaten zurückblieben
+  Auswahl-Bibliotheken/
+    Fujifilm X100VI-Auswahl.lrcat   je Bibliothek eine verkleinerte Kopie
+    shootings-Auswahl.lrcat  …
+```
+
+Der Zielordner muss nicht leer sein — es zählt allein, ob ein **Name, den
+dieser Export schreiben würde**, schon belegt ist:
 
 - Nichts dieses Namens da → es läuft einfach.
 - Ein Katalog dieses Namens da → das Fenster fragt nach, listet sie auf und
@@ -556,22 +570,52 @@ einzelnen Importieren.
   größte Speicher 5,7 GB groß und gehörte zu einer Bibliothek, deren vierzehn
   ausgewählte Fotos gar keine Masken haben.
 
-  Angehalten wird nur, wenn ein Foto seine Masken tatsächlich verlöre — und
-  dann wird gesagt, welches. Dies ist die einzige Verweigerung, die sich
+  Angehalten wird nur, wenn ein Foto ohne die Daten seiner KI-Maske ankäme —
+  und dann wird gesagt, welches. Dies ist die einzige Verweigerung, die sich
   überstimmen lässt: Fotos, Entwicklungseinstellungen, Stichwörter und
-  Sammlungen kommen so oder so mit. Das Fenster fragt nach und nennt die
-  betroffenen Fotos, was verloren geht, wohin das Ergebnis kommt und wie viel
-  zu kopieren ist; auf der Kommandozeile heißt das `--accept-mask-loss`, bei
-  `export` wie bei `merge`.
+  Sammlungen kommen so oder so mit, und die fehlenden Maskendaten **berechnet
+  Lightroom neu** (siehe unten). Das Fenster fragt nach und nennt die
+  betroffenen Fotos, wohin das Ergebnis kommt und wie viel zu kopieren ist; auf
+  der Kommandozeile heißt das `--accept-mask-loss`, bei `export` wie bei
+  `merge`.
 
   In jedem Fall werden die betroffenen Fotos in
   **`<Katalog>-masks-left-behind.csv`** neben dem zusammengeführten Katalog
   festgehalten — diese Liste arbeitet man später in Lightroom ab, und ein
   Protokollfenster überlebt das Schließen nicht. Eine **KI-Maske** ist als
-  *lost* vermerkt: Ihre Bilddaten liegen neben der eigenen Bibliothek. Eine
-  **Pinsel-, Verlaufs- oder Radialmaske** steht als *kept* darin, denn sie
-  steckt in den Entwicklungseinstellungen und reist mit der Zeile mit —
-  aufgeführt trotzdem, denn ein Foto mit Maske ist eines zum Nachsehen.
+  *recompute in Lightroom* vermerkt: Ihre Bilddaten sind bei der eigenen
+  Bibliothek geblieben. Eine **Pinsel-, Verlaufs- oder Radialmaske** steht als
+  *kept* darin, denn sie steckt in den Entwicklungseinstellungen und reist mit
+  der Zeile mit — aufgeführt trotzdem, denn ein Foto mit Maske ist eines zum
+  Nachsehen.
+
+### KI-Masken in Lightroom zurückholen
+
+Mit den Daten einer Maske geht nichts verloren: Die Entwicklungseinstellungen
+sagen weiterhin, was die Maske ist — ein Himmel, ein Motiv, eine Person —, und
+**Lightroom Classic berechnet die Bildpunkte auf Wunsch neu**. Andreas hat das
+am 19.09.2026 an einem zusammengeführten Katalog bestätigt. Das Fenster zeigt
+diese Schritte von selbst nach einem Zusammenführen, bei dem Maskendaten
+zurückblieben, und jederzeit unter *Aktionen › KI-Masken in Lightroom neu
+berechnen…*.
+
+- **Ein einzelnes Foto:** im Entwickeln-Modul öffnen und **Einstellungen ›
+  KI-Einstellungen aktualisieren** wählen — **⌥⌘U** am Mac, **Strg+Alt+U**
+  unter Windows.
+- **Alle auf einmal:**
+  1. Katalog öffnen, ins **Bibliothek**-Modul wechseln und die
+     **Rasteransicht** wählen (G). In der Lupenansicht wird nur das aktive Foto
+     aktualisiert.
+  2. **Katalog › Alle Fotos** wählen — oder einen Ordner, eine Sammlung — und
+     alles markieren: **⌘A** / **Strg+A**.
+  3. **Foto › Stapeln › Alle Stapel aufklappen**, damit auch Fotos in Stapeln
+     dabei sind.
+  4. **Foto › Entwicklungseinstellungen › KI-Einstellungen aktualisieren**
+     (⌥⌘U / Strg+Alt+U).
+
+  Lightroom arbeitet sie im Hintergrund ab und überspringt jedes Foto, das
+  nichts braucht. Dasselbe hilft nach einer Synchronisation oder einem
+  Lightroom-Update, wenn Masken einen roten oder gelben Punkt zeigen.
 
 **Findet der Schritt nicht statt, sagt es das Fenster.** Ein angekreuztes und
 übersprungenes Zusammenführen — weil nur eine Bibliothek etwas beizutragen

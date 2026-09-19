@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r41.0.0 · Build date 2026-09-19**
+**Revision r42.0.0 · Build date 2026-09-19**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -331,15 +331,16 @@ A photograph can carry several at once and counts once under each. Within one
 list the ticks are alternatives — *Sky* and *Subject* finds a photograph with
 either — and between lists they all have to hold, as everywhere else.
 
-**No mask** is there on purpose. It is the answer to "which of these can a
-merge not lose anything from?" (see O-40): only the **AI** kinds keep data
-beside the catalog, in `.lrcat-data`. A brush, gradient or radial mask lives in
+**No mask** is there on purpose. It is the answer to "which of these need
+nothing done after a merge?" (see O-40): only the **AI** kinds keep data
+beside the catalog, in `.lrcat-data`, and where it stays behind Lightroom has
+to compute it again (see *Getting AI masks back in Lightroom*). A brush, gradient or radial mask lives in
 the develop settings and always travels with the photograph.
 
 ```bash
 lrms values mask                              # what there is, and how often
 lrms find --is mask=ai_sky --is mask=ai_subject
-lrms find --is mask=none --is color=Lila      # lila, and nothing to lose
+lrms find --is mask=none --is color=Lila      # lila, and nothing to recompute
 lrms find --is edit=retouch
 ```
 
@@ -471,8 +472,21 @@ them into the catalog you want.
 
 ### Where the export goes
 
-Each library the search touched becomes its own reduced copy in the target
-folder. The folder does not have to be empty — what matters is whether a
+Each library the search touched becomes its own reduced copy, in a folder of
+their own inside the target: the target then holds what you open, and the
+copies it was made from sit one level down.
+
+```
+_TEST/
+  .lr-companion-export              says "this is an export": scans walk past
+  Lila.lrcat  Lila.lrcat-data       the merged catalog, if that step is ticked
+  Lila-masks-left-behind.csv        only if AI mask data stayed behind
+  Auswahl-Bibliotheken/
+    Fujifilm X100VI-Auswahl.lrcat   one reduced copy per library
+    shootings-Auswahl.lrcat  …
+```
+
+The target folder does not have to be empty — what matters is whether a
 **name this export would write** is already taken:
 
 - Nothing of that name there → it just runs.
@@ -530,20 +544,45 @@ itself and leaves the copies to be imported the old way.
   built against the largest store was 5.7 GB belonging to a library whose
   fourteen selected photographs had no masks at all.
 
-  The merge stops only when a photograph would really lose its masks, and then
-  it says which. This is the one refusal you can overturn: the photographs,
-  develop settings, keywords and collections come across either way. The window
-  asks, naming the photographs, what is lost, where the result goes and how
-  much data has to be copied; on the command line it is `--accept-mask-loss`,
-  on `export` and on `merge` alike.
+  The merge stops only when a photograph would arrive without its AI mask
+  data, and then it says which. This is the one refusal you can overturn: the
+  photographs, develop settings, keywords and collections come across either
+  way, and the missing mask data **Lightroom computes again** (below). The
+  window asks, naming the photographs, where the result goes and how much data
+  has to be copied; on the command line it is `--accept-mask-loss`, on `export`
+  and on `merge` alike.
 
   Either way the affected photographs are written to
   **`<catalog>-masks-left-behind.csv`** beside the merged catalog — that list
   is worked through in Lightroom afterwards, and a log pane does not survive
-  the window. An **AI mask** is marked *lost*: its raster data sits beside its
-  own library. A **brush, gradient or radial** mask is listed as *kept*, since
-  it lives in the develop settings and travels with the row — listed anyway,
-  because a photograph with a mask is one to look at.
+  the window. An **AI mask** is marked *recompute in Lightroom*: its raster
+  data stayed beside its own library. A **brush, gradient or radial** mask is
+  listed as *kept*, since it lives in the develop settings and travels with the
+  row — listed anyway, because a photograph with a mask is one to look at.
+
+### Getting AI masks back in Lightroom
+
+Nothing about a mask is lost with its data: the develop settings still say
+what the mask is — a sky, a subject, a person — and **Lightroom Classic
+computes the pixels again on request**. Andreas confirmed this on a merged
+catalog on 19 September 2026. The window shows these steps by itself after a
+merge that left mask data behind, and any time under *Actions › Recompute AI
+masks in Lightroom…*.
+
+- **One photograph:** open it in Develop and choose **Settings › Update AI
+  Settings** — **⌥⌘U** on a Mac, **Ctrl+Alt+U** on Windows.
+- **All at once:**
+  1. Open the catalog, go to **Library** and switch to the **Grid** (G). In
+     Loupe view only the active photograph is updated.
+  2. Choose **Catalog › All Photographs** — or a folder, or a collection — and
+     select everything: **⌘A** / **Ctrl+A**.
+  3. **Photo › Stacking › Expand All Stacks**, so photographs inside stacks are
+     included.
+  4. **Photo › Develop Settings › Update AI Settings** (⌥⌘U / Ctrl+Alt+U).
+
+  Lightroom works through them in the background and skips every photograph
+  that needs nothing. The same helps after a sync or a Lightroom update, when
+  masks show a red or yellow dot.
 
 **When the step does not happen, the window says so.** A merge that was ticked
 and skipped — because only one library had anything to contribute, because of

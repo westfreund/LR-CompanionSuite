@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r41.0.0 · Build date 2026-09-19**
+**Revision r42.0.0 · Build date 2026-09-19**
 
 This document preserves the request that created LR-FolderCraft, a generic
 prompt for regenerating a comparable tool from scratch, and the context needed
@@ -633,6 +633,13 @@ pre-flight checks, execute with a progress callback. Then:
   small. Chunk a copy that is worth chunking -- a few megabytes -- and leave
   the rest alone: a percentage on a file that is gone before it is read is
   noise, and a rename has no middle to report.
+* **Ask what the application can rebuild before calling something lost.**
+  Every warning here said AI masks were "lost" in a merge, and a whole backlog
+  entry was about grouping exports to avoid it. Lightroom recomputes an AI mask
+  from the develop settings on request -- the settings say what the mask is,
+  only its pixels are missing. The person using the tool found that out, not
+  the tool. Before building around a loss, ask the user and the application's
+  own menus whether it is one.
 * **Learn what an undocumented number means from the application's own
   words, then decide by the number.** Lightroom's mask kinds are integers
   nobody publishes, but it names every mask it makes itself -- *Himmel 1*,
@@ -852,7 +859,7 @@ already taken and the questions still open.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # expect 1,001 passing
+python -m pip install -e '.[dev]' && pytest        # expect 1,005 passing
 ```
 
 Then read, in this order:

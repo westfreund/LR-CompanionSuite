@@ -490,7 +490,7 @@ def test_masking_data_from_two_libraries_is_refused_not_lost(library, tmp_path):
     assert len(merged.masks_left_behind) == 1
     assert merged.masks_report is not None and merged.masks_report.is_file()
     report = merged.masks_report.read_text(encoding="utf-8")
-    assert "AI mask (lost)" in report
+    assert "AI mask (recompute in Lightroom" in report
     assert merged.masks_left_behind[0].file_name in report
 
 

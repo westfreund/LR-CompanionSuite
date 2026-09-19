@@ -464,19 +464,68 @@ TEXT = {
     ),
     "masks_left_behind": (
         "Masking data that did not come along: {n} photograph(s) with an AI mask, "
-        "whose raster data sits beside its own library and cannot be carried into "
-        "a second catalog. {o} more carry a brush, gradient or radial mask, which "
-        "lives in the develop settings and did come across — listed so you can "
-        "look at them too.",
+        "whose raster data stayed beside its own library. Lightroom computes it "
+        "again: Update AI Settings (⌥⌘U). {o} more carry a brush, gradient or "
+        "radial mask, which lives in the develop settings and did come across — "
+        "listed so you can look at them too.",
         "Nicht mitgekommene Maskendaten: {n} Foto(s) mit KI-Maske, deren Bilddaten "
-        "neben der eigenen Bibliothek liegen und sich nicht in einen zweiten "
-        "Katalog übernehmen lassen. Weitere {o} tragen eine Pinsel-, Verlaufs- oder "
-        "Radialmaske; die steckt in den Entwicklungseinstellungen und ist "
-        "mitgekommen — hier aufgeführt, damit auch sie geprüft werden können.",
+        "bei der eigenen Bibliothek geblieben sind. Lightroom berechnet sie neu: "
+        "KI-Einstellungen aktualisieren (⌥⌘U). Weitere {o} tragen eine Pinsel-, "
+        "Verlaufs- oder Radialmaske; die steckt in den Entwicklungseinstellungen und "
+        "ist mitgekommen — hier aufgeführt, damit auch sie geprüft werden können.",
     ),
     "masks_report": (
         "    The whole list is beside the catalog, in {p}.",
         "    Die vollständige Liste liegt neben dem Katalog, in {p}.",
+    ),
+    # -- getting AI masks back in Lightroom (confirmed by Andreas, 19 Sep 2026)
+    "recompute_menu": ("Recompute AI masks in Lightroom…", "KI-Masken in Lightroom neu berechnen…"),
+    "recompute_title": ("Recompute AI masks", "KI-Masken neu berechnen"),
+    "recompute_after_merge": (
+        "{n} photograph(s) in {t} carry an AI mask whose data stayed with its own "
+        "library. Nothing is lost: Lightroom computes those masks again on request.",
+        "{n} Foto(s) in {t} tragen eine KI-Maske, deren Daten bei ihrer eigenen "
+        "Bibliothek geblieben sind. Verloren ist nichts: Lightroom berechnet diese "
+        "Masken auf Wunsch neu.",
+    ),
+    "recompute_list": (
+        "Which photographs: {p}, beside the catalog.",
+        "Welche Fotos: {p}, neben dem Katalog.",
+    ),
+    "recompute_general": (
+        "AI masks without their data — after a merge, a sync or a Lightroom update, "
+        "marked with a red or yellow dot — can be computed again in Lightroom.",
+        "KI-Masken ohne ihre Daten — nach dem Zusammenführen, einer Synchronisation "
+        "oder einem Lightroom-Update, erkennbar am roten oder gelben Punkt — lassen "
+        "sich in Lightroom neu berechnen.",
+    ),
+    "recompute_steps": (
+        "One photograph: open it in Develop and choose Settings › Update AI Settings "
+        "(⌥⌘U on a Mac, Ctrl+Alt+U on Windows).\n\n"
+        "All at once, in Lightroom Classic:\n"
+        "1. Open the catalog, go to Library and switch to the Grid (G) — in Loupe "
+        "only the active photograph is updated.\n"
+        "2. Choose Catalog › All Photographs (or a folder or collection) and select "
+        "everything: ⌘A / Ctrl+A.\n"
+        "3. Photo › Stacking › Expand All Stacks, so photographs inside stacks are "
+        "included.\n"
+        "4. Photo › Develop Settings › Update AI Settings (⌥⌘U / Ctrl+Alt+U).\n\n"
+        "Lightroom works through them in the background and skips every photograph "
+        "that needs nothing.",
+        "Ein einzelnes Foto: im Entwickeln-Modul öffnen und Einstellungen › "
+        "KI-Einstellungen aktualisieren wählen (⌥⌘U am Mac, Strg+Alt+U unter "
+        "Windows).\n\n"
+        "Alle auf einmal, in Lightroom Classic:\n"
+        "1. Katalog öffnen, ins Bibliothek-Modul wechseln und die Rasteransicht "
+        "wählen (G) — in der Lupenansicht wird nur das aktive Foto aktualisiert.\n"
+        "2. Katalog › Alle Fotos wählen (oder einen Ordner, eine Sammlung) und alles "
+        "markieren: ⌘A / Strg+A.\n"
+        "3. Foto › Stapeln › Alle Stapel aufklappen, damit auch Fotos in Stapeln "
+        "dabei sind.\n"
+        "4. Foto › Entwicklungseinstellungen › KI-Einstellungen aktualisieren "
+        "(⌥⌘U / Strg+Alt+U).\n\n"
+        "Lightroom arbeitet sie im Hintergrund ab und überspringt jedes Foto, das "
+        "nichts braucht.",
     ),
     "merge_open_it": (
         "Open it in Lightroom. Your libraries were only read.",
@@ -502,18 +551,21 @@ TEXT = {
         "Fotos sind betroffen:",
     ),
     "merge_masks_question": (
-        "{n} photograph(s) would lose their AI masks: only one library's store can "
-        "come along.\n\n"
-        "Merge anyway? The masks from {k} survive; every other library's are lost — "
-        "the photographs, develop settings, keywords and collections all come "
-        "across either way. Your libraries are not touched, and the reduced copies "
-        "stay where they are.\n\nThe result would be {t}, and {m:.0f} MB of masking "
-        "data has to be copied into it.",
-        "{n} Foto(s) verlören ihre KI-Masken: Nur der Speicher einer Bibliothek "
-        "kann mitkommen.\n\nTrotzdem zusammenführen? Die Masken aus {k} bleiben, die "
-        "aller anderen Bibliotheken gehen verloren — Fotos, Entwicklungseinstellungen, "
-        "Stichwörter und Sammlungen kommen so oder so mit. Deine Bibliotheken werden "
-        "nicht angefasst, und die verkleinerten Kopien bleiben liegen.\n\n"
+        "{n} photograph(s) would arrive without their AI mask data: only one "
+        "library's store can come along.\n\n"
+        "Merge anyway? The masks from {k} come with it; the others have to be "
+        "computed again in Lightroom afterwards — Update AI Settings, ⌥⌘U — and "
+        "this window will say how. The photographs, develop settings, keywords and "
+        "collections all come across either way. Your libraries are not touched, "
+        "and the reduced copies stay where they are.\n\nThe result would be {t}, "
+        "and {m:.0f} MB of masking data has to be copied into it.",
+        "{n} Foto(s) kämen ohne die Daten ihrer KI-Masken an: Nur der Speicher "
+        "einer Bibliothek kann mitkommen.\n\nTrotzdem zusammenführen? Die Masken aus "
+        "{k} kommen mit; die übrigen lassen sich danach in Lightroom neu berechnen — "
+        "KI-Einstellungen aktualisieren, ⌥⌘U —, und dieses Fenster sagt, wie. "
+        "Fotos, Entwicklungseinstellungen, Stichwörter und Sammlungen kommen so oder "
+        "so mit. Deine Bibliotheken werden nicht angefasst, und die verkleinerten "
+        "Kopien bleiben liegen.\n\n"
         "Das Ergebnis wäre {t}; dabei sind {m:.0f} MB Maskendaten zu kopieren.",
     ),
     "merge_masks_declined": (

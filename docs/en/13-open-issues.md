@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r41.0.0 · Build date 2026-09-19**
+**Revision r42.0.0 · Build date 2026-09-19**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -751,6 +751,16 @@ yes takes the last step again on the copies already written, without redoing
 the export. The command line already had `--accept-mask-loss` and now points
 at it when it refuses.
 
+**r42.0.0: not lost, recomputed.** The mask data that stays behind is not
+gone for good. Lightroom Classic computes an AI mask again from the develop
+settings, which still say what the mask is: *Update AI Settings* (⌥⌘U /
+Ctrl+Alt+U), one photograph at a time or a whole selection in Grid view.
+Andreas found it and confirmed it on a merged catalog on 19 September 2026.
+The window shows the steps as soon as a merge has left mask data behind, and
+under *Actions* at any time; the command line prints them. The reduced copies
+also moved into a folder of their own, `Auswahl-Bibliotheken/`, so the export
+folder holds what is opened and not everything it was made from.
+
 ### O-41 · Which libraries are behind, and walking them up ✔ r32.0.0
 Andreas's own design, raised on 18 September 2026 once r31.0.0 had to refuse a
 merge across Lightroom versions:
@@ -919,6 +929,14 @@ holding masks from one library only, so nothing is lost and Lightroom is given
 a handful of catalogs rather than one. **Next:** decide whether that is better
 than the honest question it asks today; it trades one decision for several
 files.
+
+**Much less needed since r42.0.0.** Andreas found on 19 September 2026 that
+Lightroom Classic computes missing AI masks again — *Update AI Settings*,
+⌥⌘U, for one photograph or a whole selection — and confirmed it on a merged
+catalog. What stays behind in a merge is therefore work for Lightroom, not a
+loss, and the window now says how straight after the merge. Grouped exports
+would save that step and nothing else; kept here in case a collection turns
+up where recomputing is slow or not what the photographer wants.
 
 ### O-44 · Lightroom's previews are left behind on "Replace"
 Replacing an export removes the catalog, its `.lrcat-data`, and the two journal

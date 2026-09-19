@@ -847,7 +847,11 @@ def write_mask_report(
     path = target.with_name(target.stem + MASK_REPORT_SUFFIX)
     lines = ["library,file,folder,kind,capture_time"]
     for photo in sorted(left_behind, key=lambda p: (p.library, p.folder, p.file_name)):
-        kind = "AI mask (lost)" if photo.ai else "local adjustment (kept)"
+        kind = (
+            "AI mask (recompute in Lightroom: Update AI Settings)"
+            if photo.ai
+            else "local adjustment (kept)"
+        )
         row = (photo.library, photo.file_name, photo.folder, kind, photo.capture_time)
         lines.append(",".join('"{v}"'.format(v=str(value).replace('"', '""')) for value in row))
     lines.append("")

@@ -21,6 +21,7 @@ from lrcompanion.metasearch.gui.app import MetaSearchWindow  # noqa: E402
 from lrcompanion.metasearch.gui.i18n import TEXT as SEARCH_TEXT  # noqa: E402
 from lrcompanion.metasearch.scan import scan  # noqa: E402
 from lrcompanion.metasearch.store import Index  # noqa: E402
+from lrcompanion.metasearch.subset import COPIES_FOLDER  # noqa: E402
 from lrcompanion.suite import TOOLS  # noqa: E402
 from lrcompanion.suite.i18n import TEXT as SUITE_TEXT  # noqa: E402
 from lrcompanion.suite.launcher import Launcher  # noqa: E402
@@ -30,6 +31,19 @@ from lrcompanion.suite.launcher import Launcher  # noqa: E402
 def qt_app():
     application = QApplication.instance() or QApplication([])
     yield application
+
+
+@pytest.fixture(autouse=True)
+def _no_modal_recompute_guide(monkeypatch):
+    """A merge that leaves AI mask data behind shows a modal guide.
+
+    Modal means a headless test waits on it for ever -- the suite once ran
+    ten minutes for exactly that reason. Recorded instead; a test that wants
+    to see it offered patches it again for itself.
+    """
+    shown = []
+    monkeypatch.setattr(MetaSearchWindow, "show_recompute_guide", lambda self, *a: shown.append(a))
+    return shown
 
 
 def pump(condition, seconds: float = 20.0) -> bool:
@@ -850,6 +864,12 @@ def test_the_search_window_can_hand_a_profile_over_and_take_one_back(
 # -- the export, when something of that name is already there ----------------
 
 
+def _occupy(path):
+    """Put an older export where this one would write, folder and all."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("an older export", encoding="utf-8")
+
+
 def _press(monkeypatch, label_key):
     """Make the clash dialog answer with the button carrying that label.
 
@@ -913,7 +933,7 @@ def test_an_export_over_a_catalog_of_that_name_asks_first(
     ids = window._all_matching_ids()
     taken = window._would_write(ids, out)
     assert taken
-    taken[0].write_text("an older export", encoding="utf-8")
+    _occupy(taken[0])
 
     # Cancelled: nothing is decided and nothing is touched.
     _press(monkeypatch, None)
@@ -940,7 +960,7 @@ def test_the_operator_can_send_the_export_somewhere_else(
     out.mkdir()
     window.export_edit.setText(str(out))
     ids = window._all_matching_ids()
-    window._would_write(ids, out)[0].write_text("an older export", encoding="utf-8")
+    _occupy(window._would_write(ids, out)[0])
 
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
@@ -968,7 +988,7 @@ def test_the_operator_can_call_the_copies_something_else(
     out.mkdir()
     window.export_edit.setText(str(out))
     ids = window._all_matching_ids()
-    window._would_write(ids, out)[0].write_text("an older export", encoding="utf-8")
+    _occupy(window._would_write(ids, out)[0])
 
     _press(monkeypatch, "export_other_name")
     monkeypatch.setattr(
@@ -1064,7 +1084,7 @@ def test_the_window_offers_to_merge_anyway_when_masks_are_in_the_way(
     # Write the reduced copies the way an export would, then give both a mask
     # store, as Andreas's libraries have.
     ExportWorker(_every_photo(index_with_two_libraries), str(out), index_with_two_libraries).run()
-    copies = sorted(out.glob("*.lrcat"))
+    copies = sorted((out / COPIES_FOLDER).glob("*.lrcat"))
     assert len(copies) == 2
     for copy in copies:
         _mask_store(copy, "000001.blob")
@@ -1076,6 +1096,10 @@ def test_the_window_offers_to_merge_anyway_when_masks_are_in_the_way(
         return gui_app.QMessageBox.Yes
 
     monkeypatch.setattr(gui_app.QMessageBox, "question", staticmethod(question))
+    # The merge that follows loses AI mask data, so the window shows how to
+    # compute it again -- a modal box, which a headless test must not wait on.
+    guided = []
+    monkeypatch.setattr(MetaSearchWindow, "show_recompute_guide", lambda self, *a: guided.append(a))
     window._merge_skipped(
         Unmerged(
             "masks",
@@ -1091,6 +1115,7 @@ def test_the_window_offers_to_merge_anyway_when_masks_are_in_the_way(
     assert copies[0].name in asked[0]
     assert pump(lambda: (out / "Zusammen.lrcat").exists())
     assert tr_text("merge_not_done") in window.export_view.toPlainText()
+    assert pump(lambda: bool(guided)), "the recompute guide was not offered"
     window.close()
 
 
@@ -1386,6 +1411,51 @@ def test_the_mask_list_speaks_the_reader_s_language(qt_app, index_with_a_library
     window = MetaSearchWindow(language="de", index_path=index_with_a_library)
     spoken = window._readable([Value("ai_sky", "ai_sky", 3), Value("none", "none", 9)])
     assert [v.label for v in spoken] == ["KI: Himmel", "Keine Maske"]
+    window.close()
+
+
+def test_the_recompute_guide_says_how_in_both_languages(qt_app, monkeypatch):
+    """Andreas found it: Update AI Settings brings missing AI masks back.
+
+    Shown after a merge that left mask data behind, and on the menu any time.
+    The real method is called here, with only the modal step taken away.
+    """
+    from lrcompanion.metasearch.gui import app as gui_app
+
+    seen = []
+
+    def exec_(box):
+        seen.append((box.text(), box.informativeText()))
+        return 0
+
+    # Undo the autouse stand-in, so the real method runs; only the modal step
+    # is taken away.
+    monkeypatch.undo()
+    monkeypatch.setattr(gui_app.QMessageBox, "exec", exec_)
+    for language, words in (("de", "KI-Einstellungen aktualisieren"), ("en", "Update AI Settings")):
+        window = MetaSearchWindow(language=language)
+        assert window.recompute_action.text()
+        window.recompute_action.trigger()
+        text, steps = seen[-1]
+        assert words in steps
+        assert "⌥⌘U" in steps
+        window.close()
+
+
+def test_the_guide_after_a_merge_names_the_catalog_and_the_list(qt_app, monkeypatch, tmp_path):
+    from pathlib import Path as P
+
+    from lrcompanion.metasearch.gui import app as gui_app
+    from lrcompanion.metasearch.merge import Merged
+
+    seen = []
+    monkeypatch.undo()
+    monkeypatch.setattr(gui_app.QMessageBox, "exec", lambda box: seen.append(box.text()) or 0)
+    window = MetaSearchWindow(language="de")
+    merged = Merged(P("Lila.lrcat"), (), 83, (), 0, masks_report=P("Lila-masks-left-behind.csv"))
+    window.show_recompute_guide(merged, 2)
+    assert "Lila.lrcat" in seen[0] and "Lila-masks-left-behind.csv" in seen[0]
+    assert "Verloren ist nichts" in seen[0]
     window.close()
 
 

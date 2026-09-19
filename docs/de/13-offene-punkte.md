@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r41.0.0 · Build-Datum 2026-09-19**
+**Revision r42.0.0 · Build-Datum 2026-09-19**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -803,6 +803,18 @@ geschriebenen Kopien noch einmal, ohne den Export zu wiederholen. Die
 Kommandozeile hatte `--accept-mask-loss` schon und weist nun darauf hin, wenn
 sie verweigert.
 
+**r42.0.0: nicht verloren, neu berechnet.** Die zurückbleibenden Maskendaten
+sind nicht endgültig weg. Lightroom Classic berechnet eine KI-Maske aus den
+Entwicklungseinstellungen neu, die weiterhin sagen, was die Maske ist:
+*KI-Einstellungen aktualisieren* (⌥⌘U / Strg+Alt+U), für ein einzelnes Foto
+oder eine ganze Auswahl in der Rasteransicht. Andreas hat es gefunden und am
+19.09.2026 an einem zusammengeführten Katalog bestätigt. Das Fenster zeigt die
+Schritte, sobald ein Zusammenführen Maskendaten zurückgelassen hat, und
+jederzeit unter *Aktionen*; die Kommandozeile gibt sie aus. Außerdem liegen die
+verkleinerten Kopien jetzt in einem eigenen Unterordner,
+`Auswahl-Bibliotheken/`, sodass im Exportordner liegt, was man öffnet, und
+nicht alles, woraus es entstand.
+
 ### O-41 · Welche Bibliotheken zurückliegen, und sie hochziehen ✔ r32.0.0
 Andreas' eigener Entwurf, aufgebracht am 18. September 2026, nachdem r31.0.0
 ein Zusammenführen über Lightroom-Versionen hinweg verweigern musste:
@@ -979,6 +991,15 @@ Bibliothek enthält: Dann geht nichts verloren, und Lightroom bekommt eine
 Handvoll Kataloge statt eines. **Als Nächstes:** entscheiden, ob das besser
 ist als die ehrliche Rückfrage von heute — es tauscht eine Entscheidung gegen
 mehrere Dateien.
+
+**Seit r42.0.0 kaum noch nötig.** Andreas hat am 19.09.2026 herausgefunden,
+dass Lightroom Classic fehlende KI-Masken neu berechnet — *KI-Einstellungen
+aktualisieren*, ⌥⌘U, für ein Foto oder eine ganze Auswahl —, und es an einem
+zusammengeführten Katalog bestätigt. Was beim Zusammenführen zurückbleibt, ist
+damit Arbeit für Lightroom und kein Verlust, und das Fenster sagt direkt nach
+dem Zusammenführen, wie. Gruppierte Exporte sparten nur noch diesen Schritt;
+der Punkt bleibt stehen für den Fall einer Sammlung, bei der das Neuberechnen
+langsam ist oder nicht gewünscht.
 
 ### O-44 · Lightrooms Vorschauen bleiben beim „Ersetzen“ liegen
 Ersetzen entfernt den Katalog, sein `.lrcat-data` und die beiden
