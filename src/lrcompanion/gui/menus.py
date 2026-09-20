@@ -18,7 +18,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QObject, Qt
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox
 
 from ..logging_setup import get_logger
@@ -45,19 +45,31 @@ def tr(key: str, language: str = "en") -> str:
     return german if language == "de" else english
 
 
-class Reveal:
+class Reveal(QObject):
     """The right-click menu for one table, and what its entries do.
 
     *rows* is asked for the row under the pointer and answers with a library, a
     folder, a file -- whichever that table knows. A table of libraries gives a
     library; the search results give all three.
+
+    A ``QObject`` **owned by its table**, and that is not decoration. PySide
+    holds a bound method connected to a signal only weakly: built as a plain
+    Python object and not kept anywhere, this was collected the moment the
+    window finished building itself, and the connection went quietly dead --
+    a right click then did nothing at all, in every window, which is how
+    r43.0.0 shipped. Parenting it to the table means Qt keeps it for exactly
+    as long as there is a table to click on, and nobody has to remember to
+    store it. (r44.0.1)
     """
 
     def __init__(self, table, rows, language: str = "en", parent=None):
+        super().__init__(table)
         self.table = table
         self.rows = rows
         self.language = language
-        self.parent = parent or table
+        # Not ``self.parent``: that is a QObject method, and shadowing it
+        # would break anything that asks this object who owns it.
+        self.owner = parent or table
         table.setContextMenuPolicy(Qt.CustomContextMenu)
         table.customContextMenuRequested.connect(self._asked)
 
@@ -68,7 +80,7 @@ class Reveal:
         file_name = _path(found.get("file"))
         if not (library or folder or file_name):
             return
-        menu = QMenu(self.parent)
+        menu = QMenu(self.owner)
         manager = file_manager(self.language)
         if library:
             menu.addAction(tr("open_library", self.language), lambda: self._open(library))
@@ -87,6 +99,16 @@ class Reveal:
         wanted = library or file_name or folder
         menu.addSeparator()
         menu.addAction(tr("copy_path", self.language), lambda: _copy(wanted))
+        self.show_menu(menu, position)
+
+    def show_menu(self, menu, position) -> None:
+        """Put the menu on the screen and wait there until it is done with.
+
+        Its own small method so that a test can build the menu through the
+        real path -- the signal, the lookup, the entries -- without a modal
+        menu that a headless run would wait on for ever. ``QMenu.exec`` cannot
+        be replaced from Python; this can.
+        """
         menu.exec(self.table.viewport().mapToGlobal(position))
 
     # -- what the entries do ---------------------------------------------
@@ -111,12 +133,12 @@ class Reveal:
         """A path whose drive is not attached is the ordinary case here."""
         if path.exists():
             return False
-        QMessageBox.information(self.parent, "", tr("gone", self.language).format(p=path))
+        QMessageBox.information(self.owner, "", tr("gone", self.language).format(p=path))
         return True
 
     def _failed(self, error) -> None:
         log.info("Could not reveal: %s", error)
-        QMessageBox.warning(self.parent, "", tr("failed", self.language).format(e=error))
+        QMessageBox.warning(self.owner, "", tr("failed", self.language).format(e=error))
 
 
 def _path(value) -> Optional[Path]:

@@ -146,7 +146,7 @@ verified against Andreas's own drive, add the row in the same commit.
 At the time this file was last touched: **r44.0.0 "Eingefärbt"**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-1,020 tests, all green. Check `src/lrcompanion/version.py` and
+1,022 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 
@@ -176,6 +176,22 @@ stylesheet on the application makes Qt draw every tick box itself, and its
 idea of one without a rule is a bare check mark with no box — an unticked row
 shows nothing, which is r40.0.x again. `stylesheet_for` draws them
 deliberately; if you add a rule there, render a value list and look at it.
+
+**A signal connected to a bound method needs something to hold the object.**
+PySide keeps such a connection only weakly. `Reveal` was built, connected and
+stored nowhere, so it was collected the moment each window finished building
+itself: the right-click menu of r43.0.0 never appeared anywhere, in any
+window, and nobody noticed for a revision. It is a `QObject` parented to its
+table now. Anything that connects a signal in a constructor and is not a
+`QObject` with a parent has this fault — check before shipping it.
+
+**A test that calls the handler is not a test of the feature.** All six tests
+of that menu called the lookup method directly and passed while a right click
+did nothing at all. Drive the real path: emit the signal the widget emits, and
+prove the test by reverting the fix and watching it fail. Where the real path
+ends in something modal, give it a small method of its own
+(`Reveal.show_menu`) so a headless run can stop just short of it —
+`QMenu.exec` cannot be replaced from Python.
 
 **A backlog entry that is built and not struck out stops being read.** Two of
 the six items in r34 had been finished in r20 and were still listed as open.

@@ -16,6 +16,32 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [44.0.1] — 2026-09-20
+
+### Fixed
+
+- **A right click on a library did nothing.** The menu shipped in r43.0.0 was
+  never reachable: PySide holds a bound method connected to a signal only
+  weakly, and the object carrying the menu was stored nowhere, so it was
+  collected as soon as the window had finished building itself and the
+  connection went quietly dead. It is now a `QObject` owned by its table,
+  which lives exactly as long as there is a table to click on. All seven
+  lists in four windows were affected.
+- The library lookup asked `self.sender()` for the table that was clicked.
+  That answers about signals connected to the *window*, and the menu's signal
+  is connected to the menu — so it named no table and the search guessed
+  between the two. The clicked table is now handed in.
+
+### Notes
+
+- Every test of the menu called the lookup method directly, so all of them
+  passed while the feature did nothing. There is now one that goes the whole
+  way — the signal, the lookup, the entries that come back — and it fails
+  without the fix. The modal `QMenu.exec` sits behind `Reveal.show_menu` so a
+  headless run can build the menu without waiting on one.
+
+---
+
 ## [44.0.0] — 2026-09-20 — "Eingefärbt"
 
 Andreas asked for a window design based on light turquoise tones, and for

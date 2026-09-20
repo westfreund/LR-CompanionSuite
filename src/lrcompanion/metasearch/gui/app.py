@@ -887,7 +887,12 @@ class MetaSearchWindow(QMainWindow):
         self.library_table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.library_table.setSelectionBehavior(QTableWidget.SelectRows)
         # Right-click a library to open it, or to see where it is (r43.0.0).
-        Reveal(self.library_table, self._library_at, self.language, self)
+        Reveal(
+            self.library_table,
+            lambda where: self._library_at(where, self.library_table),
+            self.language,
+            self,
+        )
         libraries.addWidget(self.library_table)
         library_actions = QHBoxLayout()
         # An index that can take a library in but not let it go turns every
@@ -904,25 +909,24 @@ class MetaSearchWindow(QMainWindow):
         column.addWidget(self.libraries_group, 1)
         return page
 
-    def _library_at(self, position) -> dict:
-        """The library under the pointer, in whichever table asked.
+    def _library_at(self, position, table) -> dict:
+        """The library under the pointer in *table*.
 
         Both tables keep the catalog's path on the row's first item, so the
-        answer is the same question asked twice.
+        answer is the same question asked twice -- but of the table that was
+        clicked, which has to be handed in. The first cut asked
+        ``self.sender()``, which answers about signals connected to *this
+        window*; the menu's signal is connected to the menu, so it named no
+        table at all and the search fell back to guessing between the two.
         """
-        table = self.sender() if hasattr(self, "sender") else None
-        table = table if isinstance(table, QTableWidget) else None
-        for candidate in (table, self.library_table, self.cv_table):
-            if candidate is None:
-                continue
-            item = candidate.itemAt(position)
-            if item is None:
-                continue
-            first = candidate.item(item.row(), 0)
-            path = first.data(Qt.UserRole) if first is not None else None
-            if path:
-                return {"library": path, "folder": str(Path(str(path)).parent)}
-        return {}
+        item = table.itemAt(position)
+        if item is None:
+            return {}
+        first = table.item(item.row(), 0)
+        path = first.data(Qt.UserRole) if first is not None else None
+        if not path:
+            return {}
+        return {"library": path, "folder": str(Path(str(path)).parent)}
 
     def _hit_at(self, position) -> dict:
         """The photograph under the pointer: its library, folder and file."""
@@ -1141,7 +1145,12 @@ class MetaSearchWindow(QMainWindow):
         self.cv_table.verticalHeader().setVisible(False)
         self.cv_table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.cv_table.setSelectionBehavior(QTableWidget.SelectRows)
-        Reveal(self.cv_table, self._library_at, self.language, self)
+        Reveal(
+            self.cv_table,
+            lambda where: self._library_at(where, self.cv_table),
+            self.language,
+            self,
+        )
         header = self.cv_table.horizontalHeader()
         for index in range(6):
             header.setSectionResizeMode(index, QHeaderView.ResizeToContents)

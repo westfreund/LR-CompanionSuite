@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r44.0.0 · Build-Datum 2026-09-20**
+**Revision r44.0.1 · Build-Datum 2026-09-20**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -699,6 +699,21 @@ pre-flight checks, execute with a progress callback. Then:
   catch something: two accents were too pale the first time it ran. Finally,
   the default scheme is part of the interface: if the screenshots in the
   documentation are generated, generate them in it.
+* **A signal connected to a bound method needs something to hold the object.**
+  PySide keeps such a connection only weakly. A helper that installs a context
+  menu was built, connected and stored nowhere, so it was collected the moment
+  each window finished building itself: the menu never appeared, in any
+  window, and it took a revision and the person asking "is this implemented?
+  it does not work here" to find out. Make such a helper a `QObject` with a
+  parent -- then the toolkit keeps it for as long as there is a widget to
+  click on, and nobody has to remember to store it.
+* **A test that calls the handler is not a test of the feature.** Every test
+  of that menu called its lookup method directly and passed while a right
+  click did nothing at all. Drive the path the person drives: emit the signal
+  the widget emits, and *prove* the test by reverting the fix and watching it
+  fail. Where the real path ends in something modal, give that step a small
+  method of its own so a headless run can stop just short of it -- a
+  toolkit's `exec` usually cannot be replaced from the test.
 * **A map of the code is a hand-kept list beside a directory that grows.** Two
   modules were missing from the architecture document, each for a couple of
   revisions, which is about how long it takes for a map to stop being consulted
@@ -892,7 +907,7 @@ offenen Fragen.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # 1.020 Tests sollten grün sein
+python -m pip install -e '.[dev]' && pytest        # 1.022 Tests sollten grün sein
 ```
 
 Danach in dieser Reihenfolge lesen:

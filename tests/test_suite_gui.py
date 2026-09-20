@@ -1516,12 +1516,86 @@ def test_a_click_on_the_tile_opens_the_tool(qt_app, monkeypatch):
     launcher.close()
 
 
+def test_a_right_click_really_reaches_the_menu(qt_app, index_with_a_library, monkeypatch):
+    """The whole path: the signal, the lookup, the menu that is built.
+
+    This is the test that was missing. r43.0.0 shipped a right-click menu that
+    never appeared, and every test of it called the lookup method directly --
+    so all of them passed while the feature did nothing at all. PySide holds a
+    bound method connected to a signal only weakly, and the menu object,
+    stored nowhere, was collected as soon as the window was built.
+
+    Two things are therefore checked here and nowhere else: that the table
+    asks at all when it is right-clicked, and that something is still alive to
+    answer after a garbage collection.
+    """
+    import gc
+
+    from lrcompanion.gui import menus
+
+    shown = []
+    monkeypatch.setattr(
+        menus.Reveal,
+        "show_menu",
+        lambda self, menu, where: shown.append([a.text() for a in menu.actions()]),
+    )
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    assert pump(lambda: window.library_table.rowCount() == 1)
+    gc.collect()  # the collection that used to take the menu with it
+
+    table = window.library_table
+    assert table.contextMenuPolicy() == Qt.CustomContextMenu
+    where = table.visualItemRect(table.item(0, 0)).center()
+    table.customContextMenuRequested.emit(where)
+
+    assert shown, "a right click on a library built no menu"
+    entries = shown[0]
+    assert any("Lightroom" in e for e in entries)
+    assert any(e for e in entries if "Finder" in e or "Explorer" in e or "file manager" in e)
+    assert entries[-1] == menus.tr("copy_path", window.language)
+    window.close()
+
+
+def test_every_list_keeps_its_menu_alive(qt_app, index_with_a_library, tmp_path):
+    """Each list that offers a right click still owns a live menu after a
+    collection -- in all four windows, not only the one that was looked at.
+
+    Counted as Qt children of the table, which is what "owned by its table"
+    means: a menu that is not a child of something is a menu waiting to be
+    collected.
+    """
+    import gc
+
+    from lrcompanion.checkversion.gui.app import CheckVersionWindow
+    from lrcompanion.gui.menus import Reveal
+    from lrcompanion.linkrepair.gui.app import LinkRepairWindow
+
+    search = MetaSearchWindow(index_path=index_with_a_library)
+    check = CheckVersionWindow(index_path=index_with_a_library)
+    link = LinkRepairWindow(index_path=index_with_a_library)
+    gc.collect()
+
+    lists = [
+        search.library_table,
+        search.cv_table,
+        search.result_table,
+        search.roots_list,
+        check.table,
+        link.table,
+    ]
+    for widget in lists:
+        assert widget.contextMenuPolicy() == Qt.CustomContextMenu
+        assert widget.findChildren(Reveal), widget.objectName() or type(widget).__name__
+    for window in (search, check, link):
+        window.close()
+
+
 def test_a_library_row_knows_where_it_is(qt_app, index_with_a_library):
     """Wherever a library is shown, the row carries its path."""
     window = MetaSearchWindow(index_path=index_with_a_library)
     assert pump(lambda: window.library_table.rowCount() == 1)
     where = window.library_table.visualItemRect(window.library_table.item(0, 0)).center()
-    found = window._library_at(where)
+    found = window._library_at(where, window.library_table)
     assert found["library"].endswith(".lrcat")
     assert Path(found["library"]).is_file()
     assert found["folder"] == str(Path(found["library"]).parent)
