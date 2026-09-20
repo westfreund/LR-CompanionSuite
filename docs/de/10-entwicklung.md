@@ -1,6 +1,6 @@
 # Entwicklung und Fortsetzung
 
-**Revision r42.0.0 · Build-Datum 2026-09-19**
+**Revision r43.0.0 · Build-Datum 2026-09-20**
 
 Dieses Dokument existiert, damit die Arbeit später fortgesetzt werden kann —
 von Ihnen, von jemand anderem oder von einem KI-Assistenten — ohne den Kontext
@@ -27,7 +27,7 @@ siehe die Verifikationstabelle in [12-historie.md](12-historie.md).
 | Bibliotheksstände | vollständig: LR-CheckVersion (`lrcheck`), Statistik, sieben Zustandsprüfungen, Führung durch veraltete Bibliotheken |
 | Verknüpfungsreparatur | vollständig: Plan, Anwenden (geprüfte Sicherung, Journal, Undo), eigenes Fenster, eigener Befehl `lrlink` (O-34) |
 | GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
-| Tests | 1.005 Tests, 84 % Abdeckung |
+| Tests | 1.011 Tests, 84 % Abdeckung |
 | CI | GitLab, Python 3.9–3.13 |
 | Dokumentation | vollständig, EN und DE |
 | Installationsskripte | macOS, Linux, Windows |

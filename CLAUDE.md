@@ -143,10 +143,10 @@ verified against Andreas's own drive, add the row in the same commit.
 
 ## Where things stand
 
-At the time this file was last touched: **r42.0.0 "Nachberechnet"**, four tools
+At the time this file was last touched: **r43.0.0 "Angeklickt"**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-1,005 tests, all green. Check `src/lrcompanion/version.py` and
+1,011 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 
@@ -183,8 +183,10 @@ open and one of them was wrong until r38.0.0.
 **AI mask data left behind by a merge is not lost.** Lightroom Classic
 recomputes it: *Update AI Settings*, ⌥⌘U (confirmed by Andreas, 19 Sep 2026).
 Never write "lost" about it again; the window shows the steps after such a
-merge (`show_recompute_guide`), and window tests neutralise that modal with an
-autouse fixture in `tests/test_suite_gui.py`. The reduced copies live in
+merge (`show_recompute_guide`), and window tests neutralise that modal -- and the
+"keep these settings?" question after an export -- with an autouse fixture in
+`tests/test_suite_gui.py`. Anything else that pops a modal by itself belongs
+in that fixture too, or the suite hangs. The reduced copies live in
 `subset.COPIES_FOLDER` below the export folder; use `inside_export_folder()`,
 not `is_export_folder()`, to ask whether a catalog is export output.
 

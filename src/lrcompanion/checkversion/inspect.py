@@ -568,23 +568,16 @@ def open_in_lightroom(catalog: str | Path) -> bool:
     button by position, which breaks on the next Lightroom release, breaks
     silently, and breaks against a real library.
     """
+    from ..reveal import RevealError, open_with_system
+
     path = Path(catalog).expanduser()
     if not path.is_file():
         raise CheckVersionError("no catalog at {p}".format(p=path))
-    import subprocess
-    import sys
-
-    if sys.platform == "darwin":
-        command = ["open", str(path)]
-    elif os.name == "nt":  # pragma: no cover - not exercised on this machine
-        command = ["cmd", "/c", "start", "", str(path)]
-    else:  # pragma: no cover - Lightroom does not run on Linux
-        command = ["xdg-open", str(path)]
     log.info("Handing %s to Lightroom", path)
     try:
-        subprocess.run(command, check=True)
-    except (OSError, subprocess.CalledProcessError) as error:
-        raise CheckVersionError("could not open {p}: {e}".format(p=path, e=error)) from error
+        open_with_system(path)
+    except RevealError as error:
+        raise CheckVersionError(str(error)) from error
     return True
 
 

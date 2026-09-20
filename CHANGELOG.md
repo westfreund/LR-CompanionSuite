@@ -16,6 +16,32 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [43.0.0] — 2026-09-20 — "Angeklickt"
+
+Four things from Andreas using the suite.
+
+### Added
+
+- **A tile opens its tool wherever it is clicked**, not only on its button. The
+  button stays: it says what the click will do, and it is what a keyboard
+  reaches. The pointer says the tile is clickable before it is clicked.
+- **A right click on a library opens it in Lightroom**, and on a library, a
+  folder or a photograph shows it in the Finder (Explorer on Windows) — in the
+  library list, the CheckVersion tab, the search results, the library folders,
+  and the tables in the LR-CheckVersion and LR-LinkRepair windows. Also **copy
+  the path**. A photograph is shown in its folder, never opened: "where is
+  this?" is not a request to start an editor. A library whose drive is in a
+  cupboard says so rather than failing.
+- **After a finished export the window offers to keep the settings** as a
+  profile — the one chosen, by name, or a new one. It stays quiet when the
+  chosen profile already says exactly this.
+- **`lrcompanion/reveal.py`**, which knows what each platform does with a path,
+  and **`gui/menus.py`**, the one right-click menu all seven tables share —
+  three copies of "Show in Finder" would have drifted apart.
+  `checkversion.open_in_lightroom` now goes through `reveal` too.
+
+---
+
 ## [42.0.0] — 2026-09-19 — "Nachberechnet"
 
 Andreas found that Lightroom Classic brings missing AI masks back —

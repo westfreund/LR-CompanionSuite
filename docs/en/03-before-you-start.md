@@ -1,6 +1,6 @@
 # Before you start
 
-**Revision r42.0.0 · Build date 2026-09-19**
+**Revision r43.0.0 · Build date 2026-09-20**
 
 Two things about your library have to be true before LR-FolderCraft touches
 anything. Neither is difficult, both are easy to overlook, and both were found

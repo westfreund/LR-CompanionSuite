@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r42.0.0 · Build-Datum 2026-09-19**
+**Revision r43.0.0 · Build-Datum 2026-09-20**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -769,6 +769,34 @@ beide Bedeutungen zugleich.
 
 Lange Arbeiten laufen in eigenen Threads, das Fenster bleibt also bedienbar,
 während 47 Bibliotheken eingelesen werden.
+
+### Rechtsklick auf eine Bibliothek, einen Ordner oder ein Foto
+
+Überall, wo eines davon angezeigt wird — die Bibliotheksliste, der Reiter
+CheckVersion, die Suchtreffer, die Bibliotheksordner im Reiter „Einstellungen“
+sowie dieselben Tabellen in den Fenstern LR-CheckVersion und LR-LinkRepair —,
+bietet ein Rechtsklick an:
+
+- **In Lightroom öffnen** für eine Bibliothek. Das System öffnet sie; Lightroom
+  fragt, was es fragt, und du antwortest.
+- **Im Finder zeigen** (unter Windows im Explorer) für die Bibliothek, den
+  Ordner oder das Foto — es öffnet sich ein Fenster mit der ausgewählten Datei.
+  Ein Foto wird *gezeigt*, nie geöffnet: „Wo liegt das?“ ist keine
+  Aufforderung, einen Editor zu starten.
+- **Pfad kopieren**, für alles Übrige.
+
+Liegt das Laufwerk einer Bibliothek im Schrank, wird das gesagt, statt zu
+scheitern.
+
+### Die Einstellungen nach dem Export behalten
+
+Beim Export bewährt sich eine Arbeitsweise, also bietet das Fenster genau dort
+an, sie zu behalten: Ist der Export — und das Zusammenführen, falls angekreuzt
+— fertig, wird gefragt, ob die Einstellungen als Profil gespeichert werden
+sollen. Mit gewähltem Profil wird es beim Namen genannt und beschrieben, ohne
+Auswahl wird angeboten, eines anzulegen. Nichts gefragt wird, wenn das gewählte
+Profil bereits genau dies enthält — das wäre eine Frage mit nur einer
+sinnvollen Antwort und ohne Wirkung.
 
 ## Die Terminaloberfläche
 

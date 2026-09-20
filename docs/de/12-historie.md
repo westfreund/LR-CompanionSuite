@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r42.0.0 · Build-Datum 2026-09-19**
+**Revision r43.0.0 · Build-Datum 2026-09-20**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -141,6 +141,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r40.0.3** | 19.09. |  | Andreas zum dritten Mal: Die Kästchen werden nicht angezeigt, nur das erste jeder Liste. Diesmal auf seinem Mac gerendert statt hergeleitet: Qts macOS-Stil 6.10 zeichnet in einer Liste das Kästchen nur für die erste Zeile, angehakt oder nicht — und eine schlichte QListWidget wie vor allen Änderungen dieser Woche tat genau dasselbe. Es war also von Anfang an seine erste Meldung („nur eine Checkbox“); r40.0.1 und r40.0.2 haben echte Fehler daneben behoben, aber diesen nicht. Die Listen werden jetzt im Fusion-Stil gezeichnet, der der Palette in hell und dunkel folgt. Die Lehre ist die billige: erst das Bild ansehen, dann erklären. |
 | **r41.0.0** | 19.09. | Maskiert | Andreas wünschte sich Bearbeitungspunkte als Auswahlkriterium, vor allem KI-Masken. O-36 hatte *ob* ein Foto eine KI-Maske trägt als Schalter auf die Kommandozeile gebracht; das Fenster bot nichts, und *welche* Art, sagte nichts. Jetzt zwei Wertelisten, Masken und Bearbeitungen, mit *keine Maske* darunter — der Antwort darauf, was beim Zusammenführen nicht verloren gehen kann. Was Lightrooms Maskenzahlen bedeuten, wurde an seinen neun Bibliotheken ermittelt, mit Lightrooms Standardnamen für Masken als Beleg und nie als Regel. Der erste Wurf las den Untertyp einer Maske *hinter* ihrem `What`, doch Lightroom schreibt die Felder alphabetisch, er steht also davor; alle 85 KI-Masken landeten unter „sonstige“, bis der Abgleich mit den Namen es zeigte. Eine Spalte, durch eine abgeschnittene Tabelle gelesen (`1:122`, tatsächlich `1:1225` Schwarzweißbilder), hätte beinahe als Fehler in umgekehrter Richtung gegolten. `hasRetouch` erwies sich als Folge von Kennzeichen. In eine Kopie seines Index eingelesen: 64 Fotos mit KI-Maske, 37 davon mit Himmel, in vier Sekunden für neun Bibliotheken. Der Blick auf das fertige Fenster zeigte dann die neue Zeile unterhalb des sichtbaren Rands: Der Kriterienbereich hatte eine feste Höhe von 330 Pixeln aus der Zeit, als das Formular kleiner war. Jetzt wird sie am Formular gemessen. |
 | **r42.0.0** | 19.09. | Nachberechnet | Die gute Nachricht brachte Andreas selbst: Lightroom Classic berechnet fehlende KI-Masken neu — Einstellungen > KI-Einstellungen aktualisieren, ⌥⌘U, für ein Foto oder eine ganze Auswahl in der Rasteransicht —, und er hat es an einem zusammengeführten Katalog bestätigt. Jede Warnung dieses Projekts über beim Zusammenführen „verlorene“ KI-Masken hatte den Schaden übertrieben: Die Entwicklungseinstellungen sagen weiterhin, was jede Maske ist, nur ihre Bildpunkte müssen neu berechnet werden. Das Fenster zeigt die Schritte jetzt direkt nach so einem Zusammenführen und jederzeit unter Aktionen, die Kommandozeile gibt sie aus, und aus „verloren“ wurde überall „in Lightroom neu berechnen“. Außerdem wünschte er die verkleinerten Kopien in einem eigenen Ordner, Auswahl-Bibliotheken, damit im Exportordner liegt, was man öffnet; die Markierung bleibt eine Ebene höher, also sucht alles, was wissen will, ob ein Katalog Exportausgabe ist, jetzt in jedem Ordner darüber. |
+| **r43.0.0** | 20.09. | Angeklickt | Vier Dinge aus Andreas' Benutzung der Suite: Eine Kachel soll ihr Werkzeug öffnen, wo immer man sie anklickt; ein Rechtsklick auf eine Bibliothek soll sie in Lightroom öffnen; ein Rechtsklick auf einen Ordner ein Finder-Fenster dort; und ein fertiger Export soll anbieten, die Einstellungen zu behalten. Alle vier waren Dinge, die die Oberfläche hätte abnehmen können und nicht abnahm — der Pfad stand auf der Zeile, und ihn aus einer Tabelle abzulesen, um ihn anderswo einzutippen, ist genau das, wofür es Programme gibt. Das Menü liegt in einem Modul statt in jedem Fenster: sieben Tabellen in vier Fenstern, und drei Fassungen von „Im Finder zeigen“ wären auseinandergelaufen. |
 
 ---
 
@@ -598,7 +599,7 @@ Jeder Zyklus endete bitidentisch am Ausgangszustand: zehn Katalogtabellen, alle
 Pfade und alle 51.063 Dateien auf der Platte.
 
 **Die meisten Fehler, die zählten, fanden echte Läufe, nicht die Testsuite.**
-Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.005 Tests. Das
+Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.011 Tests. Das
 Muster hielt bis zum Schluss: Jeder Eintrag ab dem 17. September begann damit,
 dass Andreas das Werkzeug benutzte und berichtete, was er sah.
 

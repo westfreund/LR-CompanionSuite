@@ -1,6 +1,6 @@
 # Development and continuation
 
-**Revision r42.0.0 · Build date 2026-09-19**
+**Revision r43.0.0 · Build date 2026-09-20**
 
 This document exists so that work can be picked up later — by you, by someone
 else, or by an AI assistant — without reconstructing context from the code.
@@ -26,7 +26,7 @@ against real libraries as it was built — see the verification table in
 | Library versions | complete: LR-CheckVersion (`lrcheck`), statistics, seven health checks, walking outdated libraries through Lightroom |
 | Link repair | complete: plan, apply (verified backup, journal, undo), own window, own command `lrlink` (O-34) |
 | GUI | complete: Qt in five tabs, all settings, folder decisions, profiles, progress |
-| Tests | 1,005 tests, 84 % coverage |
+| Tests | 1,011 tests, 84 % coverage |
 | CI | GitLab, Python 3.9–3.13 |
 | Docs | complete, EN and DE |
 | Installers | macOS, Linux, Windows |

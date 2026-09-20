@@ -7,7 +7,9 @@ graphical front ends are an optional extra.
 from __future__ import annotations
 
 import os
+import sys
 import time
+from pathlib import Path
 
 import pytest
 
@@ -15,7 +17,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtCore import QCoreApplication, Qt  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtWidgets import QApplication, QTableWidget  # noqa: E402
 
 from lrcompanion.metasearch.gui.app import MetaSearchWindow  # noqa: E402
 from lrcompanion.metasearch.gui.i18n import TEXT as SEARCH_TEXT  # noqa: E402
@@ -34,15 +36,18 @@ def qt_app():
 
 
 @pytest.fixture(autouse=True)
-def _no_modal_recompute_guide(monkeypatch):
-    """A merge that leaves AI mask data behind shows a modal guide.
+def _no_modal_offers(monkeypatch):
+    """The two things an export offers by itself are modal boxes.
 
-    Modal means a headless test waits on it for ever -- the suite once ran
+    Modal means a headless test waits on one for ever -- the suite once ran
     ten minutes for exactly that reason. Recorded instead; a test that wants
-    to see it offered patches it again for itself.
+    to see one offered patches it again for itself.
     """
     shown = []
     monkeypatch.setattr(MetaSearchWindow, "show_recompute_guide", lambda self, *a: shown.append(a))
+    monkeypatch.setattr(
+        MetaSearchWindow, "offer_to_save_settings", lambda self: shown.append(("save",))
+    )
     return shown
 
 
@@ -1456,6 +1461,152 @@ def test_the_guide_after_a_merge_names_the_catalog_and_the_list(qt_app, monkeypa
     window.show_recompute_guide(merged, 2)
     assert "Lila.lrcat" in seen[0] and "Lila-masks-left-behind.csv" in seen[0]
     assert "Verloren ist nichts" in seen[0]
+    window.close()
+
+
+# -- a click on the tile, a right click on a row (r43.0.0) --------------------
+
+
+def test_a_click_on_the_tile_opens_the_tool(qt_app, monkeypatch):
+    """Andreas: the tile should start the tool, not only its button.
+
+    A card with a mark, a name and a description reads as something to click.
+    """
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QMouseEvent
+
+    opened = []
+    monkeypatch.setattr(Launcher, "open_tool", lambda self, key: opened.append(key))
+    launcher = Launcher()
+    tile = launcher.tiles[0]
+    middle = QPointF(tile.rect().center())
+
+    def release(button):
+        return QMouseEvent(
+            QMouseEvent.MouseButtonRelease,
+            middle,
+            tile.mapToGlobal(middle),
+            button,
+            button,
+            Qt.NoModifier,
+        )
+
+    tile.mouseReleaseEvent(release(Qt.LeftButton))
+    QCoreApplication.processEvents()
+    assert opened == [TOOLS[0].key]
+
+    tile.open_button.click()
+    QCoreApplication.processEvents()
+    assert opened == [TOOLS[0].key] * 2
+
+    # A right click is for the menu, not for opening.
+    tile.mouseReleaseEvent(release(Qt.RightButton))
+    QCoreApplication.processEvents()
+    assert len(opened) == 2
+    launcher.close()
+
+
+def test_a_library_row_knows_where_it_is(qt_app, index_with_a_library):
+    """Wherever a library is shown, the row carries its path."""
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    assert pump(lambda: window.library_table.rowCount() == 1)
+    where = window.library_table.visualItemRect(window.library_table.item(0, 0)).center()
+    found = window._library_at(where)
+    assert found["library"].endswith(".lrcat")
+    assert Path(found["library"]).is_file()
+    assert found["folder"] == str(Path(found["library"]).parent)
+    window.close()
+
+
+def test_a_search_hit_knows_its_library_its_folder_and_itself(qt_app, index_with_a_library):
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.keywords_edit.setText("Urlaub")
+    window.do_search()
+    assert pump(lambda: bool(window.hits))
+    where = window.result_table.visualItemRect(window.result_table.item(0, 1)).center()
+    found = window._hit_at(where)
+    hit = window.hits[0]
+    assert found["library"] == hit.catalog_path
+    assert found["folder"] == hit.folder
+    assert found["file"].endswith(hit.file_name)
+    window.close()
+
+
+def test_the_menu_hands_the_path_to_the_system_and_to_nothing_else(qt_app, tmp_path, monkeypatch):
+    from lrcompanion import reveal as reveal_module
+    from lrcompanion.gui.menus import Reveal
+
+    asked = []
+    monkeypatch.setattr(reveal_module.subprocess, "run", lambda cmd, **k: asked.append(cmd))
+    catalog = tmp_path / "Lib.lrcat"
+    catalog.write_bytes(b"")
+
+    entry = Reveal(QTableWidget(1, 1), lambda _p: {"library": str(catalog)})
+    entry._open(catalog)
+    entry._show(catalog)
+    assert str(catalog) in " ".join(asked[0])
+    assert str(catalog) in " ".join(asked[1])
+    if sys.platform == "darwin":
+        # A photograph is shown in its folder, never opened as one.
+        assert asked[0] == ["open", str(catalog)]
+        assert asked[1] == ["open", "-R", str(catalog)]
+        entry._show(tmp_path)
+        assert asked[2] == ["open", str(tmp_path)]
+
+
+def test_a_library_whose_drive_is_in_a_cupboard_says_so(qt_app, tmp_path, monkeypatch):
+    from lrcompanion import reveal as reveal_module
+    from lrcompanion.gui import menus as menus_module
+    from lrcompanion.gui.menus import Reveal
+
+    asked, said = [], []
+    monkeypatch.setattr(reveal_module.subprocess, "run", lambda cmd, **k: asked.append(cmd))
+    monkeypatch.setattr(
+        menus_module.QMessageBox, "information", staticmethod(lambda *a, **k: said.append(a[-1]))
+    )
+    entry = Reveal(QTableWidget(1, 1), lambda _p: {})
+    entry._open(tmp_path / "Cupboard" / "Lib.lrcat")
+    assert asked == []
+    assert said and "Cupboard" in said[0]
+
+
+def test_the_settings_are_offered_for_keeping_after_an_export(
+    qt_app, index_with_a_library, monkeypatch
+):
+    """Andreas: an export is where a way of working proves itself."""
+    from lrcompanion.metasearch.gui import app as gui_app
+    from lrcompanion.metasearch.gui.profiles import list_profiles, load_profile, save_profile
+
+    monkeypatch.undo()  # the autouse stand-in, so the real offer runs
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    asked = []
+    monkeypatch.setattr(
+        gui_app.QMessageBox,
+        "question",
+        staticmethod(lambda *a, **k: asked.append(a[-3]) or gui_app.QMessageBox.Yes),
+    )
+    monkeypatch.setattr(
+        gui_app.QInputDialog, "getText", staticmethod(lambda *a, **k: ("Nach dem Export", True))
+    )
+
+    # Nothing chosen: it offers to make one.
+    window.keywords_edit.setText("Urlaub")
+    window.offer_to_save_settings()
+    assert "Nach dem Export" in list_profiles()
+    assert asked
+
+    # Chosen and unchanged: nothing to keep, so nothing is asked.
+    save_profile(window._as_profile("Gleich"))
+    window._refresh_profiles("Gleich")
+    before = len(asked)
+    window.offer_to_save_settings()
+    assert len(asked) == before
+
+    # Chosen and changed: asked, and the change goes into that profile.
+    window.camera_edit.setText("Nikon")
+    window.offer_to_save_settings()
+    assert len(asked) == before + 1
+    assert load_profile("Gleich").filter.camera == "Nikon"
     window.close()
 
 

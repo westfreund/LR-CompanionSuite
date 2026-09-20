@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 from typing import Optional
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAction, QColor, QGuiApplication, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -61,7 +61,16 @@ def tinted(family: str, size: int, colour: QColor) -> QPixmap:
 
 
 class Tile(QFrame):
-    """One tool, offered."""
+    """One tool, offered.
+
+    The whole tile opens it, not only the button: a card with a name, a mark
+    and a description reads as something to click, and clicking it did nothing
+    until r43.0.0. The button stays -- it is what says *what* the click will do,
+    and what a keyboard reaches.
+    """
+
+    #: Emitted when the tile itself is clicked, button aside.
+    clicked = Signal()
 
     def __init__(self, tool, language: str, parent=None):
         super().__init__(parent)
@@ -99,6 +108,10 @@ class Tile(QFrame):
 
         self.open_button = QPushButton()
         column.addWidget(self.open_button, 0, Qt.AlignLeft)
+        # The pointer says the tile is clickable before it is clicked.
+        self.setCursor(Qt.PointingHandCursor)
+        for passive in (self.mark, self.name, self.what, self.hint):
+            passive.setCursor(Qt.PointingHandCursor)
         self.retranslate(language)
 
     def retranslate(self, language: str) -> None:
@@ -117,6 +130,16 @@ class Tile(QFrame):
         """
         width = max(self.what.width(), self.minimumWidth() - 40)
         self.what.setMinimumHeight(self.what.heightForWidth(width))
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802 - Qt naming
+        """A left click anywhere on the tile opens the tool.
+
+        On release rather than on press, so that a click begun on the tile and
+        carried off it does nothing -- the same as a button.
+        """
+        super().mouseReleaseEvent(event)
+        if event.button() == Qt.LeftButton and self.rect().contains(event.position().toPoint()):
+            self.clicked.emit()
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt naming
         super().resizeEvent(event)
@@ -200,7 +223,9 @@ class Launcher(QMainWindow):
         grid.setSpacing(14)
         for position, tool in enumerate(TOOLS):
             tile = Tile(tool, self.language)
-            tile.open_button.clicked.connect(self._opener(tool))
+            opener = self._opener(tool)
+            tile.open_button.clicked.connect(opener)
+            tile.clicked.connect(opener)
             self.tiles.append(tile)
             grid.addWidget(tile, position // COLUMNS, position % COLUMNS)
         self.coming = ComingTile(self.language)

@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r42.0.0 · Build-Datum 2026-09-19**
+**Revision r43.0.0 · Build-Datum 2026-09-20**
 
 ## Leitregel
 
@@ -72,6 +72,7 @@ LR-FolderCraft/
 │   │   ├── app.py                   die Textual-Anwendung
 │   │   └── app.tcss                 deren Stylesheet
 │   ├── preferences.py               was sich die ganze Suite merkt: die Sprache
+│   ├── reveal.py                    einen Pfad ans System geben: öffnen, zeigen
 │   ├── bands.py                     ISO-, Brennweiten- und Blendenbereiche, geteilt
 │   ├── metasearch/                  LR-MetaSearch, streng getrennt
 │   │   ├── store.py                die Indexdatei und ihr Schema
@@ -108,10 +109,11 @@ LR-FolderCraft/
 │   └── gui/
 │       ├── app.py                   das Qt-Hauptfenster, in fünf Reitern
 │       ├── workers.py               Katalog / Plan / Ausführung in Threads
+│       ├── menus.py                 das Rechtsklick-Menü, das alle Listen teilen
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           1.005 Tests, synthetischer Katalog als Fixture
+├── tests/                           1.011 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```
@@ -325,7 +327,9 @@ Siehe [index.md](../index.md).
 Der Startbildschirm. Seine ganze Aufgabe ist zu sagen, was die Suite enthält,
 und aus dem Weg zu gehen — und eine offensichtliche Stelle zu haben, an die das
 nächste Werkzeug kommt. Ein Werkzeug wird in `suite/__init__.py` in eine Liste
-eingetragen, und die Kachel entsteht.
+eingetragen, und die Kachel entsteht. Die ganze Kachel öffnet ihr Werkzeug,
+nicht nur ihre Schaltfläche: Eine Karte mit Zeichen, Namen und Beschreibung
+liest sich als etwas zum Anklicken.
 
 ### `gui/`
 

@@ -60,6 +60,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ...gui.menus import Reveal
 from ...logging_setup import get_logger, setup_logging
 from ...preferences import language as preferred_language
 from ...preferences import set_language as remember_language
@@ -324,6 +325,7 @@ class MetaSearchWindow(QMainWindow):
         roots_column = QVBoxLayout(self.roots_group)
         self.roots_list = QListWidget()
         self.roots_list.setSelectionMode(QListWidget.ExtendedSelection)
+        Reveal(self.roots_list, self._root_at, self.language, self)
         roots_column.addWidget(self.roots_list, 1)
         roots_actions = QHBoxLayout()
         self.add_root_button = QPushButton()
@@ -572,6 +574,7 @@ class MetaSearchWindow(QMainWindow):
         self.result_table = QTableWidget(0, self.RESULT_COLUMNS)
         self.result_table.verticalHeader().setVisible(False)
         self.result_table.setSelectionBehavior(QTableWidget.SelectRows)
+        Reveal(self.result_table, self._hit_at, self.language, self)
         self.result_table.setEditTriggers(QTableWidget.NoEditTriggers)
         header = self.result_table.horizontalHeader()
         for index in range(self.RESULT_COLUMNS):
@@ -860,6 +863,8 @@ class MetaSearchWindow(QMainWindow):
         self.library_table.verticalHeader().setVisible(False)
         self.library_table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.library_table.setSelectionBehavior(QTableWidget.SelectRows)
+        # Right-click a library to open it, or to see where it is (r43.0.0).
+        Reveal(self.library_table, self._library_at, self.language, self)
         libraries.addWidget(self.library_table)
         library_actions = QHBoxLayout()
         # An index that can take a library in but not let it go turns every
@@ -875,6 +880,42 @@ class MetaSearchWindow(QMainWindow):
         libraries.addLayout(library_actions)
         column.addWidget(self.libraries_group, 1)
         return page
+
+    def _library_at(self, position) -> dict:
+        """The library under the pointer, in whichever table asked.
+
+        Both tables keep the catalog's path on the row's first item, so the
+        answer is the same question asked twice.
+        """
+        table = self.sender() if hasattr(self, "sender") else None
+        table = table if isinstance(table, QTableWidget) else None
+        for candidate in (table, self.library_table, self.cv_table):
+            if candidate is None:
+                continue
+            item = candidate.itemAt(position)
+            if item is None:
+                continue
+            first = candidate.item(item.row(), 0)
+            path = first.data(Qt.UserRole) if first is not None else None
+            if path:
+                return {"library": path, "folder": str(Path(str(path)).parent)}
+        return {}
+
+    def _hit_at(self, position) -> dict:
+        """The photograph under the pointer: its library, folder and file."""
+        item = self.result_table.itemAt(position)
+        if item is None or item.row() >= len(self.hits):
+            return {}
+        hit = self.hits[item.row()]
+        return {
+            "library": hit.catalog_path,
+            "folder": hit.folder,
+            "file": str(Path(hit.folder) / hit.file_name) if hit.folder else "",
+        }
+
+    def _root_at(self, position) -> dict:
+        item = self.roots_list.itemAt(position)
+        return {"folder": item.text()} if item is not None else {}
 
     def _selected_libraries(self) -> List[str]:
         rows = sorted({item.row() for item in self.library_table.selectedItems()})
@@ -1077,6 +1118,7 @@ class MetaSearchWindow(QMainWindow):
         self.cv_table.verticalHeader().setVisible(False)
         self.cv_table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.cv_table.setSelectionBehavior(QTableWidget.SelectRows)
+        Reveal(self.cv_table, self._library_at, self.language, self)
         header = self.cv_table.horizontalHeader()
         for index in range(6):
             header.setSectionResizeMode(index, QHeaderView.ResizeToContents)
@@ -1139,7 +1181,11 @@ class MetaSearchWindow(QMainWindow):
                     notes,
                 ]
             ):
-                self.cv_table.setItem(row, col, QTableWidgetItem(str(value)))
+                cell = QTableWidgetItem(str(value))
+                if col == 0:
+                    cell.setData(Qt.UserRole, str(report.path))
+                    cell.setToolTip(str(report.path))
+                self.cv_table.setItem(row, col, cell)
         self.cv_table.resizeColumnsToContents()
         self.cv_health.setText(self._say_health(ordered))
 
@@ -1890,8 +1936,9 @@ class MetaSearchWindow(QMainWindow):
             return
         self._write_profile(name)
 
-    def _write_profile(self, name: str) -> None:
-        profile = SearchProfile(
+    def _as_profile(self, name: str = "") -> SearchProfile:
+        """Everything now set on screen, as a profile would hold it."""
+        return SearchProfile(
             name=name,
             scan_roots=list(self.scan_roots),
             scan_excludes=list(self.scan_excludes),
@@ -1905,6 +1952,9 @@ class MetaSearchWindow(QMainWindow):
             duplicates_near=self.near_check.isChecked(),
             show_copies=self.copies_toggle.isChecked(),
         )
+
+    def _write_profile(self, name: str) -> None:
+        profile = self._as_profile(name)
         try:
             save_search_profile(profile)
         except ProfileError as exc:
@@ -2081,7 +2131,13 @@ class MetaSearchWindow(QMainWindow):
                     ),
                 ]
             ):
-                self.library_table.setItem(row, column, QTableWidgetItem(str(value)))
+                cell = QTableWidgetItem(str(value))
+                if column == 0:
+                    # Where the library is, carried on the row rather than
+                    # looked up again: the right-click menu needs a path.
+                    cell.setData(Qt.UserRole, catalog.full_path)
+                    cell.setToolTip(catalog.full_path)
+                self.library_table.setItem(row, column, cell)
         self.library_table.resizeColumnsToContents()
 
     def _refresh_completions(self, index: Index) -> None:
@@ -2322,8 +2378,45 @@ class MetaSearchWindow(QMainWindow):
         if unmerged is None:
             self.export_view.appendPlainText(tr("export_done", self.language))
             self.say(tr("export_done", self.language))
+            self.offer_to_save_settings()
             return
         self._merge_skipped(unmerged)
+
+    def offer_to_save_settings(self) -> None:
+        """After an export that worked, offer to keep the way it was set up.
+
+        Asked for by Andreas on 20 September 2026: an export is where a way of
+        working proves itself, and that is the moment to be able to keep it.
+        Only asked when there is something to keep -- nothing is offered when
+        the chosen profile already says exactly this, which would be a
+        question with one sensible answer and no effect.
+        """
+        chosen = self.current_profile()
+        if chosen:
+            try:
+                stored = load_search_profile(chosen)
+            except ProfileError:
+                stored = None
+            if stored is not None and stored.to_dict() == self._as_profile(chosen).to_dict():
+                return
+        question = (
+            tr("save_settings_into", self.language).format(n=chosen)
+            if chosen
+            else tr("save_settings_new", self.language)
+        )
+        answer = QMessageBox.question(
+            self,
+            METASEARCH_NAME,
+            question,
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.Yes,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        if chosen:
+            self._write_profile(chosen)
+        else:
+            self.new_profile()
 
     def _merge_skipped(self, unmerged) -> None:
         """Say that the step somebody ticked did not happen, and why.
@@ -2433,6 +2526,7 @@ class MetaSearchWindow(QMainWindow):
         lost = [photo for photo in merged.masks_left_behind if photo.ai]
         if lost:
             self.show_recompute_guide(merged, len(lost))
+        self.offer_to_save_settings()
 
     def show_recompute_guide(self, merged=None, count: int = 0) -> None:
         """How to have Lightroom compute AI masks again, step by step."""

@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ...gui.menus import Reveal
 from ...gui.workers import run_in_thread, wait_for_threads
 from ...logging_setup import get_logger, setup_logging
 from ...preferences import language as preferred_language
@@ -135,10 +136,22 @@ class LinkRepairWindow(QMainWindow):
         row.addWidget(self.refresh_button)
         return holder
 
+    def _candidate_at(self, position) -> dict:
+        """The catalog on this row, and where its photographs are said to be."""
+        item = self.table.itemAt(position)
+        candidates = self.plan.candidates if self.plan else ()
+        if item is None or item.row() >= len(candidates):
+            return {}
+        candidate = candidates[item.row()]
+        return {"library": candidate.catalog_path, "folder": candidate.proposed or candidate.was}
+
     def _table(self) -> QTableWidget:
         table = QTableWidget(0, len(COLUMNS))
         table.setEditTriggers(QTableWidget.NoEditTriggers)
         table.setSelectionBehavior(QTableWidget.SelectRows)
+        # The catalog whose link is broken, and the folder it should point at
+        # -- both a right click away (r43.0.0).
+        Reveal(table, self._candidate_at, self.language, self)
         table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
         table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
@@ -319,7 +332,11 @@ class LinkRepairWindow(QMainWindow):
                 tr("status_proven" if candidate.proven else "status_unproven", self.language),
             )
             for column, value in enumerate(values):
-                self.table.setItem(row, column, QTableWidgetItem(value))
+                cell = QTableWidgetItem(value)
+                if column == 0:
+                    cell.setData(Qt.UserRole, candidate.catalog_path)
+                    cell.setToolTip(candidate.catalog_path)
+                self.table.setItem(row, column, cell)
         self.apply_button.setEnabled(bool(plan.actionable))
 
     def _apply(self) -> None:

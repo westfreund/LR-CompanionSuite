@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r42.0.0 · Build date 2026-09-19**
+**Revision r43.0.0 · Build date 2026-09-20**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -137,6 +137,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r40.0.3** | 19 Sep |  | Andreas, a third time: the boxes are not shown, only the first in each list. Rendered on his Mac this time instead of reasoned about: Qt 6.10's macOS style draws an item view's tick box for the first row only, checked or not -- and a plain QListWidget from before any of this week's changes did exactly the same. So it had been his first report all along ("only one checkbox"); r40.0.1 and r40.0.2 fixed genuine faults next to it, and neither of them was this. The lists are drawn in Fusion now, which follows the palette in light and dark. The lesson is the cheap one: look at the picture before explaining it. |
 | **r41.0.0** | 19 Sep | Maskiert | Andreas asked for editing points as a selection criterion, above all AI masks. O-36 had made *whether* a photograph has an AI mask a command-line flag; the window offered nothing and nothing said *which* kind. Two value lists now, Masks and Edits, with *no mask* among them -- the answer to what a merge cannot lose. The meaning of Lightroom's mask numbers was taken from his own nine libraries, with Lightroom's default mask names as evidence and never as the rule. The first cut read each mask's subtype *after* its `What`, but Lightroom writes the fields alphabetically, so it comes before; all 85 AI masks landed under "other" until the check against the names showed it. A column read through a truncated table (`1:122`, really `1:1225` black-and-white photographs) nearly passed for a bug the other way round. `hasRetouch` turned out to be a string of flags. Read into a copy of his index: 64 photographs with an AI mask, 37 of them a sky, in four seconds for nine libraries. Looking at the finished window then showed the new row below the visible edge: the criteria area had a fixed height of 330 pixels from when the form was smaller. It is measured from the form now. |
 | **r42.0.0** | 19 Sep | Nachberechnet | Andreas brought the good news himself: Lightroom Classic computes missing AI masks again -- Settings > Update AI Settings, ⌥⌘U, one photograph or a whole selection in the Library grid -- and he confirmed it on a merged catalog. Every warning this project had written about AI masks "lost" in a merge had overstated the damage: the develop settings still say what each mask is, only its pixels have to be computed again. The window now shows the steps straight after such a merge and under Actions at any time, the command line prints them, and "lost" became "recompute in Lightroom" everywhere. He also asked for the reduced copies to go into a folder of their own, Auswahl-Bibliotheken, so the export folder holds what is opened; the marker stays one level up, so everything that asks whether a catalog is export output now looks in every folder above it. |
+| **r43.0.0** | 20 Sep | Angeklickt | Four things from Andreas using the suite: a tile should open its tool wherever it is clicked, a right click on a library should open it in Lightroom, a right click on a folder should open a Finder window there, and a finished export should offer to keep the settings. All four were things the interface could have saved somebody and did not -- the path was there on the row, and reading it out of a table to type it somewhere else is exactly what a program is for. The menu lives in one module rather than in each window: seven tables across four windows, and three copies of "Show in Finder" would have drifted apart. |
 
 ---
 
@@ -564,7 +565,7 @@ Every cycle ended byte-identical to where it started: ten catalog tables, every
 path, and all 51,063 files on disk.
 
 **Most of the defects that mattered were found by real runs, not by the test
-suite.** Its job is to keep them fixed — 1,005 tests by now. The pattern held to
+suite.** Its job is to keep them fixed — 1,011 tests by now. The pattern held to
 the end: every entry from 17 September onward began with Andreas using the
 tool and reporting what he saw.
 

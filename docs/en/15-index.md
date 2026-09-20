@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r42.0.0 · Build date 2026-09-19**
+**Revision r43.0.0 · Build date 2026-09-20**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -731,6 +731,30 @@ never carries both meanings at once.
 
 Long jobs run on worker threads, so the window stays usable while 47 libraries
 are read in.
+
+### A right click on a library, a folder or a photograph
+
+Wherever one is shown — the library list, the CheckVersion tab, the search
+results, the library folders on the Settings tab, and the same tables in the
+LR-CheckVersion and LR-LinkRepair windows — a right click offers:
+
+- **Open in Lightroom** for a library. The system opens it; Lightroom asks
+  whatever it asks, and you answer it.
+- **Show in Finder** (Explorer on Windows) for the library, the folder, or the
+  photograph — a window opens with the file selected. A photograph is *shown*,
+  never opened: "where is this?" is not a request to start an editor.
+- **Copy the path**, for everything else.
+
+A library whose drive is in a cupboard says so rather than failing.
+
+### Keeping the settings after an export
+
+An export is where a way of working proves itself, so that is where the window
+offers to keep it: once the export — and the merge, if it was ticked — is
+done, it asks whether to save the settings as a profile. With a profile
+chosen it offers that one by name and writes into it; with none chosen it
+offers to make one. It stays quiet when the chosen profile already says exactly
+this, which would be a question with one sensible answer and no effect.
 
 ## The terminal interface
 

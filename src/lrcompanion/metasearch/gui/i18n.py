@@ -63,6 +63,22 @@ TEXT = {
     ),
     "profile_label": ("Profile", "Profil"),
     "profile_load": ("Load", "Laden"),
+    "save_settings_into": (
+        "The export is done. Keep this way of working in the profile “{n}”?\n\n"
+        "Library folders, search criteria and the export settings — as they are "
+        "now.",
+        "Der Export ist fertig. Diese Arbeitsweise im Profil „{n}“ festhalten?\n\n"
+        "Bibliotheksordner, Suchkriterien und Exporteinstellungen — so, wie sie "
+        "jetzt sind.",
+    ),
+    "save_settings_new": (
+        "The export is done. Keep this way of working as a profile?\n\n"
+        "Library folders, search criteria and the export settings, under a name "
+        "you give it — ready to run again.",
+        "Der Export ist fertig. Diese Arbeitsweise als Profil festhalten?\n\n"
+        "Bibliotheksordner, Suchkriterien und Exporteinstellungen, unter einem "
+        "Namen deiner Wahl — bereit, es wieder zu tun.",
+    ),
     "profile_new": ("New…", "Neu…"),
     "profile_save": ("Save", "Speichern"),
     "profile_none": ("(no profile)", "(kein Profil)"),

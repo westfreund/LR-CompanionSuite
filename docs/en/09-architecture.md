@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r42.0.0 · Build date 2026-09-19**
+**Revision r43.0.0 · Build date 2026-09-20**
 
 ## Guiding rule
 
@@ -70,6 +70,7 @@ LR-FolderCraft/
 │   │   ├── app.py                   the Textual application
 │   │   └── app.tcss                 its stylesheet
 │   ├── preferences.py               what the whole suite remembers: the language
+│   ├── reveal.py                    handing a path to the system: open it, show it
 │   ├── bands.py                     ISO, focal length and aperture ranges, shared
 │   ├── metasearch/                  LR-MetaSearch, strictly separate
 │   │   ├── store.py                the index file and its schema
@@ -106,10 +107,11 @@ LR-FolderCraft/
 │   └── gui/
 │       ├── app.py                   the Qt main window, in five tabs
 │       ├── workers.py               catalog / plan / apply on worker threads
+│       ├── menus.py                 the right-click menu every list shares
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           1,005 tests, synthetic catalog fixture
+├── tests/                           1,011 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```
@@ -312,7 +314,9 @@ See [index.md](../index.md).
 
 The launcher. Its whole job is to say what the suite contains and get out of
 the way -- and to have an obvious place for the next tool to go. A tool is added
-to one list in `suite/__init__.py` and the tile appears.
+to one list in `suite/__init__.py` and the tile appears. The whole tile opens
+its tool, not only its button: a card with a mark, a name and a description
+reads as something to click.
 
 ### `gui/`
 

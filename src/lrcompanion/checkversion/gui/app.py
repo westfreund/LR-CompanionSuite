@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ...gui.menus import Reveal
 from ...logging_setup import get_logger, setup_logging
 from ...metasearch.store import Index
 from ...preferences import language as preferred_language
@@ -155,6 +156,9 @@ class CheckVersionWindow(QMainWindow):
         self.table = QTableWidget(0, len(COLUMNS))
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
+        # Right-click a library to open it, or to see where it lies (r43.0.0).
+        # Every row already carries its path, for the statistics below.
+        Reveal(self.table, self._library_at, self.language, self)
         self.table.setSelectionMode(QTableWidget.SingleSelection)
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.table.itemSelectionChanged.connect(self._show_statistics)
@@ -331,6 +335,14 @@ class CheckVersionWindow(QMainWindow):
         # nothing below would be redrawn -- and the panel would still say the
         # health was not checked when it just had been.
         self._show_statistics()
+
+    def _library_at(self, position) -> dict:
+        item = self.table.itemAt(position)
+        if item is None:
+            return {}
+        first = self.table.item(item.row(), 0)
+        path = first.data(Qt.UserRole) if first is not None else None
+        return {"library": path, "folder": str(Path(str(path)).parent)} if path else {}
 
     def _selected(self) -> Optional[Report]:
         rows = {item.row() for item in self.table.selectedItems()}
