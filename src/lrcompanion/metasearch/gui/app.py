@@ -60,7 +60,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ...gui import theme
 from ...gui.menus import Reveal
+from ...gui.theme import ColourMenu, mark_ink
 from ...logging_setup import get_logger, setup_logging
 from ...preferences import language as preferred_language
 from ...preferences import set_language as remember_language
@@ -173,7 +175,7 @@ class MetaSearchWindow(QMainWindow):
         from PySide6.QtCore import QByteArray, QRectF
         from PySide6.QtSvg import QSvgRenderer
 
-        colour = self.palette().windowText().color()
+        colour = mark_ink(self)
         text = logo_for(size, "metasearch").read_text(encoding="utf-8")
         text = text.replace("currentColor", colour.name(QColor.HexRgb))
         renderer = QSvgRenderer(QByteArray(text.encode("utf-8")))
@@ -184,6 +186,25 @@ class MetaSearchWindow(QMainWindow):
         renderer.render(painter, QRectF(0, 0, size, size))
         painter.end()
         return QPixmap.fromImage(image)
+
+    def changeEvent(self, event) -> None:  # noqa: N802 - Qt naming
+        """Re-tint the mark when the colours change under it.
+
+        Qt sends this to every widget when the application palette changes --
+        which happens both when a colour scheme is chosen and when the system
+        switches between light and dark -- so the one handler covers both.
+        """
+        from PySide6.QtCore import QEvent
+
+        super().changeEvent(event)
+        if event.type() in (QEvent.PaletteChange, QEvent.ApplicationPaletteChange):
+            self._recolour()
+
+    def _recolour(self) -> None:
+        """Put right the two things a palette cannot reach by itself."""
+        if hasattr(self, "mark"):
+            self.mark.setPixmap(self._tinted(44))
+        self.setWindowIcon(self._icon())
 
     def _masthead(self) -> QWidget:
         holder = QWidget()
@@ -267,6 +288,8 @@ class MetaSearchWindow(QMainWindow):
         self.recompute_action = QAction(self)
         self.recompute_action.triggered.connect(lambda: self.show_recompute_guide())
         self.actions_menu.addAction(self.language_action)
+        self.colour_menu = ColourMenu(self, self.language, self._recolour)
+        self.actions_menu.addMenu(self.colour_menu)
         self.actions_menu.addAction(self.recompute_action)
         self.actions_menu.addAction(self.about_action)
 
@@ -1420,6 +1443,7 @@ class MetaSearchWindow(QMainWindow):
         self.status_label.setText(tr("ready", language))
         self.actions_menu.setTitle(tr("menu_actions", language))
         self.language_action.setText(tr("language", language))
+        self.colour_menu.retranslate(language)
         self.about_action.setText(tr("about", language))
         self.recompute_action.setText(tr("recompute_menu", language))
         self.index_label.setText(
@@ -2568,6 +2592,7 @@ def run(argv: Optional[list] = None) -> int:
     """Open the window on its own."""
     setup_logging(tag="lrms-gui")
     application = QApplication.instance() or QApplication(list(argv or sys.argv))
+    theme.apply(application)
     # The stored preference, unless this start said otherwise. The window's
     # own default stays English so that a test constructing one is not at the
     # mercy of the machine it runs on.

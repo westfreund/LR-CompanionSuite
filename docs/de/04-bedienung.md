@@ -1,6 +1,6 @@
 # Bedienung
 
-**Revision r43.0.0 · Build-Datum 2026-09-20**
+**Revision r44.0.0 · Build-Datum 2026-09-20**
 
 > **Lightroom Classic vor `apply` schließen.** Das Werkzeug verweigert den
 > Start, wenn es Lightrooms Sperrdatei findet — ein Katalog, den Lightroom
@@ -320,6 +320,36 @@ lrfc gui --lang de /Volumes/Fotos/2019/2019.lrcat   # deutsch, Katalog gleich mi
 Ohne Neustart lässt sich die Sprache auch im Fenster umschalten, im Menü
 **Aktionen**. Der Eintrag zeigt immer die **andere** Sprache an, in der
 deutschen Oberfläche also „English".
+
+### Die Farben
+
+**Aktionen → Farben** bietet sieben Schemata an, und das gewählte gilt für
+jedes Fenster der Suite — den Launcher, alle vier Werkzeuge und jeden Dialog,
+den sie öffnen. Es wird neben der Sprache gemerkt, der nächste Start hat also
+die Farbe, die Sie verlassen haben.
+
+| Schema | Wofür |
+| --- | --- |
+| **Türkis, dunkel** | Die Voreinstellung. Lightrooms eigenes Grau mit türkisem Akzent, zum Arbeiten daneben auf einem Bildschirm. |
+| **Türkis, hell** | Derselbe Akzent auf fast weißem Fenster, für einen hellen Raum. |
+| **Schiefer, dunkel** | Ein kühleres, blau akzentuiertes Dunkel, falls Türkis nicht Ihre Farbe ist. |
+| **Bernstein, dunkel** | Warmes Dunkel, das manchen spätabends leichter fällt. |
+| **Lila, dunkel** | Dunkel mit violettem Akzent. |
+| **Papier, hell** | Ein warmes Gebrochen-Weiß, näher an einer gedruckten Seite als an einem Bildschirm. |
+| **Systemfarben** | Was das Betriebssystem zeichnet — so sah die Suite vor r44.0.0 aus. |
+
+Die dunklen Schemata sind bewusst voreingestellt: Die Suite steht neben
+Lightroom, oft auf demselben Bildschirm, und ein helles Fenster neben einem
+dunklen ist eine Lampe im Augenwinkel, während man eine Belichtung beurteilt.
+
+Dieselbe Wahl geht auch im Terminal — wichtig, falls ein Fenster in Farben
+zurückbleibt, die Sie nicht lesen können:
+
+```bash
+lrcs --colours teal-dark      # oder teal-light, slate-dark, amber-dark,
+lrcs --colours system         # lilac-dark, paper — und der Weg zurück
+lrcs --list                   # nennt eingestellte Sprache und Farben
+```
 
 ### Was sich das Fenster merkt
 

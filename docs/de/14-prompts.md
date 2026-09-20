@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r43.0.0 · Build-Datum 2026-09-20**
+**Revision r44.0.0 · Build-Datum 2026-09-20**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -672,6 +672,33 @@ pre-flight checks, execute with a progress callback. Then:
   platform and look: Qt 6.10's macOS style drew the box on the first row of an
   item view and no other, the report said exactly that three times, and two
   plausible fixes for other faults came first.
+* **A colour scheme belongs to the application, not to a window, and its
+  colours belong to the core as data.** Keep the schemes in a plain module a
+  command line can read without Qt being importable, and let exactly one
+  module turn one into a palette; a test that imports the data module and
+  finds no Qt in `sys.modules` holds that line. Set the palette on the
+  application object, or a dialog and a tool opened from a launcher stay the
+  old colour and half the screen changes. Prefer the palette to a stylesheet:
+  Qt derives disabled text, hover and alternating rows from it, and every
+  stylesheet rule stops following the scheme and has to be maintained per
+  scheme afterwards. Two traps cost an afternoon between them. Qt **clears a
+  style's `objectName` the moment that style becomes the application's**, so a
+  way back to the system look cannot be kept as a name read too late, and a
+  test asserting on that name passes or fails depending on what ran before it
+  — check the style *object* you kept, never its name. And a widget that
+  re-tints itself on a palette change asks which scheme is in force from
+  *inside* `setPalette`, so note the scheme **before** applying the palette.
+  Beware one trap that only looking finds: putting **any** stylesheet on the
+  application makes Qt draw every check indicator itself, and its idea of one
+  without an explicit rule is a bare check mark with no box -- so an unticked
+  row shows nothing at all, which is the tick-box fault above returning by
+  another door. Draw the indicators in the stylesheet deliberately, and render
+  a list of tick boxes and look at it whenever you touch that stylesheet.
+  Check contrast with a test rather than with your eye — 4.5:1 for text, 3:1
+  for secondary writing, against every ground it sits on — and expect it to
+  catch something: two accents were too pale the first time it ran. Finally,
+  the default scheme is part of the interface: if the screenshots in the
+  documentation are generated, generate them in it.
 * **A map of the code is a hand-kept list beside a directory that grows.** Two
   modules were missing from the architecture document, each for a couple of
   revisions, which is about how long it takes for a map to stop being consulted
@@ -865,7 +892,7 @@ offenen Fragen.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # 1.011 Tests sollten grün sein
+python -m pip install -e '.[dev]' && pytest        # 1.020 Tests sollten grün sein
 ```
 
 Danach in dieser Reihenfolge lesen:

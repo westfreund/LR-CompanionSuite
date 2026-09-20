@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r43.0.0 · Build date 2026-09-20**
+**Revision r44.0.0 · Build date 2026-09-20**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -946,6 +946,19 @@ and belong to the catalog that was just replaced. They are Lightroom's, not
 ours, so removing them unasked would be the wrong instinct; naming them in the
 dialog would not. **Next:** list them among what is in the way, and let the
 operator decide.
+
+### O-46 · A colour scheme per profile, not only per suite
+r44.0.0 makes the scheme one setting for the whole suite, which is what
+Andreas chose when asked. His reason for wanting schemes at all, though, was
+that "a different colour setting would then be usable for different
+applications" — and a *search profile* is what a different application looks
+like here: "lila" is one way of working, a duplicate hunt is another. Hanging
+a scheme on a profile would mean opening a profile changes the window's
+colour, which is a strong and useful signal about which way of working is
+loaded, and a jarring one if it happens without warning. **Next:** if it is
+wanted, an optional `colours` field on a search profile, empty meaning *leave
+the window as it is* — never a required one, or every old profile would drag
+the suite back to whatever was default when it was saved.
 
 ### O-20 · Localisation beyond EN/DE
 `rules.py` holds month and weekday names in a dictionary keyed by language, and

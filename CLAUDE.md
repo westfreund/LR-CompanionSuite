@@ -143,10 +143,10 @@ verified against Andreas's own drive, add the row in the same commit.
 
 ## Where things stand
 
-At the time this file was last touched: **r43.0.0 "Angeklickt"**, four tools
+At the time this file was last touched: **r44.0.0 "Eingefärbt"**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-1,011 tests, all green. Check `src/lrcompanion/version.py` and
+1,020 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 
@@ -158,6 +158,24 @@ into one catalog, r32 LR-CheckVersion, r33 the launcher looked at properly,
 r34 the backlog gone through (O-8, O-11, O-16, O-17, O-18, O-19). O-37 to O-41
 in [docs/en/13-open-issues.md](docs/en/13-open-issues.md) record what was
 decided and why.
+
+**The colours are one setting for the whole suite, and they live in
+`colours.py` as data.** No Qt in that module — `gui/theme.py` is the only
+place that turns a scheme into a palette, and a test holds the line. Two
+traps, both found by tests rather than by eye: Qt **clears a style's
+`objectName` the moment that style becomes the application's**, so the way
+back to the system look cannot be kept as a name read too late, and any test
+asserting on that name passes or fails depending on what ran before it (check
+the style *object*, not its name). And a widget re-tinting itself on
+`PaletteChange` asks which scheme is in force from **inside** `setPalette` —
+so note the scheme *before* applying the palette, or half the window changes
+colour and the tiles keep the old one. Every scheme's contrast is checked by a
+test (4.5:1 text, 3:1 muted, both grounds); two accents failed it the first
+time and were darkened. And the one only *looking* could find: **any**
+stylesheet on the application makes Qt draw every tick box itself, and its
+idea of one without a rule is a bare check mark with no box — an unticked row
+shows nothing, which is r40.0.x again. `stylesheet_for` draws them
+deliberately; if you add a rule there, render a value list and look at it.
 
 **A backlog entry that is built and not struck out stops being read.** Two of
 the six items in r34 had been finished in r20 and were still listed as open.

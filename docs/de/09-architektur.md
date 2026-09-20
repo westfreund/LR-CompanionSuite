@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r43.0.0 · Build-Datum 2026-09-20**
+**Revision r44.0.0 · Build-Datum 2026-09-20**
 
 ## Leitregel
 
@@ -71,7 +71,8 @@ LR-FolderCraft/
 │   ├── tui/
 │   │   ├── app.py                   die Textual-Anwendung
 │   │   └── app.tcss                 deren Stylesheet
-│   ├── preferences.py               was sich die ganze Suite merkt: die Sprache
+│   ├── preferences.py               was sich die Suite merkt: Sprache, Farben
+│   ├── colours.py                   die Farbschemata als Daten — kein Qt darin
 │   ├── reveal.py                    einen Pfad ans System geben: öffnen, zeigen
 │   ├── bands.py                     ISO-, Brennweiten- und Blendenbereiche, geteilt
 │   ├── metasearch/                  LR-MetaSearch, streng getrennt
@@ -110,10 +111,11 @@ LR-FolderCraft/
 │       ├── app.py                   das Qt-Hauptfenster, in fünf Reitern
 │       ├── workers.py               Katalog / Plan / Ausführung in Threads
 │       ├── menus.py                 das Rechtsklick-Menü, das alle Listen teilen
+│       ├── theme.py                 ein Schema als Qt-Palette und das Menü dazu
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           1.011 Tests, synthetischer Katalog als Fixture
+├── tests/                           1.020 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```

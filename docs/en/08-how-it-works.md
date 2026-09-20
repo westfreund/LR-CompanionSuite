@@ -1,6 +1,6 @@
 # How it works
 
-**Revision r43.0.0 · Build date 2026-09-20**
+**Revision r44.0.0 · Build date 2026-09-20**
 
 ## Why the catalog has to be edited directly
 

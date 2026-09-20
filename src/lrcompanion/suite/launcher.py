@@ -28,6 +28,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..gui import theme
+from ..gui.theme import ColourMenu, mark_ink
 from ..logging_setup import get_logger, setup_logging
 from ..preferences import language as preferred_language
 from ..preferences import set_language as remember_language
@@ -87,7 +89,7 @@ class Tile(QFrame):
         column = QVBoxLayout(self)
         head = QHBoxLayout()
         self.mark = QLabel()
-        self.mark.setPixmap(tinted(tool.family, 48, self.palette().windowText().color()))
+        self.mark.setPixmap(tinted(tool.family, 48, mark_ink(self)))
         head.addWidget(self.mark)
         self.name = QLabel("<b>{n}</b>".format(n=tool.name))
         self.name.setTextFormat(Qt.RichText)
@@ -130,6 +132,15 @@ class Tile(QFrame):
         """
         width = max(self.what.width(), self.minimumWidth() - 40)
         self.what.setMinimumHeight(self.what.heightForWidth(width))
+
+    def changeEvent(self, event) -> None:  # noqa: N802 - Qt naming
+        """Re-tint the tool's mark when the colours change under the tile."""
+        from PySide6.QtCore import QEvent
+
+        super().changeEvent(event)
+        changed = (QEvent.PaletteChange, QEvent.ApplicationPaletteChange)
+        if event.type() in changed and hasattr(self, "mark"):
+            self.mark.setPixmap(tinted(self.tool.family, 48, mark_ink(self)))
 
     def mouseReleaseEvent(self, event) -> None:  # noqa: N802 - Qt naming
         """A left click anywhere on the tile opens the tool.
@@ -185,7 +196,7 @@ class Launcher(QMainWindow):
 
     def _icon(self) -> QIcon:
         icon = QIcon()
-        colour = self.palette().windowText().color()
+        colour = mark_ink(self)
         for size in (16, 24, 32, 64, 128, 256):
             icon.addPixmap(tinted("suite", size, colour))
         return icon
@@ -196,7 +207,7 @@ class Launcher(QMainWindow):
 
         head = QHBoxLayout()
         self.mark = QLabel()
-        self.mark.setPixmap(tinted("suite", 52, self.palette().windowText().color()))
+        self.mark.setPixmap(tinted("suite", 52, mark_ink(self)))
         head.addWidget(self.mark)
         column = QVBoxLayout()
         self.title = QLabel("<b>{n}</b>".format(n=SUITE_NAME))
@@ -242,6 +253,8 @@ class Launcher(QMainWindow):
         self.about_action = QAction(self)
         self.about_action.triggered.connect(self.show_about)
         self.actions_menu.addAction(self.language_action)
+        self.colour_menu = ColourMenu(self, self.language, self._recolour)
+        self.actions_menu.addMenu(self.colour_menu)
         self.actions_menu.addAction(self.about_action)
 
     def _opener(self, tool):
@@ -300,7 +313,26 @@ class Launcher(QMainWindow):
         self.coming.retranslate(language)
         self.actions_menu.setTitle(tr("menu_actions", language))
         self.language_action.setText(tr("language", language))
+        self.colour_menu.retranslate(language)
         self.about_action.setText(tr("about", language))
+
+    def changeEvent(self, event) -> None:  # noqa: N802 - Qt naming
+        """Re-tint when the colours change, whoever changed them."""
+        from PySide6.QtCore import QEvent
+
+        super().changeEvent(event)
+        if event.type() in (QEvent.PaletteChange, QEvent.ApplicationPaletteChange):
+            self._recolour()
+
+    def _recolour(self) -> None:
+        """The mark and the icon, which were tinted when they were made.
+
+        The tiles look after their own marks; a window that repainted its
+        children would be doing their work and would miss the next one added.
+        """
+        if hasattr(self, "mark"):
+            self.mark.setPixmap(tinted("suite", 52, mark_ink(self)))
+        self.setWindowIcon(self._icon())
 
     def toggle_language(self) -> None:
         self.language = "de" if self.language == "en" else "en"
@@ -321,6 +353,7 @@ def run(argv: Optional[list] = None) -> int:
     setup_logging(tag="lrcs")
     arguments = list(argv if argv is not None else sys.argv)
     application = QApplication.instance() or QApplication(arguments)
+    theme.apply(application)
     asked = "de" if any(a in ("--lang=de", "de") for a in arguments) else None
     window = Launcher(language=preferred_language(asked))
     # Set on the application, not only the window: that is what the macOS Dock

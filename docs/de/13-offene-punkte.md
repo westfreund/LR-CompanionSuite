@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r43.0.0 · Build-Datum 2026-09-20**
+**Revision r44.0.0 · Build-Datum 2026-09-20**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -1009,6 +1009,20 @@ Helper.lrdata` daneben und gehören zu dem Katalog, der gerade ersetzt wurde.
 Sie sind Lightrooms Dateien, nicht unsere; sie ungefragt zu löschen wäre der
 falsche Reflex, sie im Dialog zu benennen nicht. **Als Nächstes:** sie unter
 dem aufführen, was im Weg liegt, und die Entscheidung dem Benutzer lassen.
+
+### O-46 · Ein Farbschema je Profil, nicht nur je Suite
+r44.0.0 macht das Schema zu einer Einstellung für die ganze Suite — so hat
+Andreas es auf Nachfrage gewählt. Sein Grund, überhaupt Schemata zu wollen,
+war aber: „So wäre dann für unterschiedliche Anwendungen ein unterschiedliches
+Farbsetting verwendbar." Und eine *Suchvorlage* ist hier genau das, was eine
+unterschiedliche Anwendung ausmacht: „lila" ist eine Arbeitsweise, eine
+Dublettensuche eine andere. Ein Schema an eine Vorlage zu hängen hieße, dass
+das Laden einer Vorlage die Fensterfarbe ändert — ein starkes und nützliches
+Signal dafür, welche Arbeitsweise geladen ist, und ein irritierendes, wenn es
+unangekündigt geschieht. **Als Nächstes:** falls gewünscht, ein optionales
+Feld `colours` an der Suchvorlage, leer bedeutet *Fenster lassen, wie es ist* —
+nie ein verpflichtendes, sonst zöge jede alte Vorlage die Suite auf das
+zurück, was beim Speichern gerade voreingestellt war.
 
 ### O-20 · Weitere Sprachen über EN/DE hinaus
 `rules.py` hält Monats- und Wochentagsnamen in einem nach Sprache

@@ -33,7 +33,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ...gui import theme
 from ...gui.menus import Reveal
+from ...gui.theme import ColourMenu, mark_ink
 from ...gui.workers import run_in_thread, wait_for_threads
 from ...logging_setup import get_logger, setup_logging
 from ...preferences import language as preferred_language
@@ -78,7 +80,7 @@ class LinkRepairWindow(QMainWindow):
         from PySide6.QtCore import QByteArray, QRectF
         from PySide6.QtSvg import QSvgRenderer
 
-        colour = self.palette().windowText().color()
+        colour = mark_ink(self)
         text = logo_for(size, "linkrepair").read_text(encoding="utf-8")
         text = text.replace("currentColor", colour.name(QColor.HexRgb))
         renderer = QSvgRenderer(QByteArray(text.encode("utf-8")))
@@ -89,6 +91,25 @@ class LinkRepairWindow(QMainWindow):
         renderer.render(painter, QRectF(0, 0, size, size))
         painter.end()
         return QPixmap.fromImage(image)
+
+    def changeEvent(self, event) -> None:  # noqa: N802 - Qt naming
+        """Re-tint the mark when the colours change under it.
+
+        Qt sends this to every widget when the application palette changes --
+        which happens both when a colour scheme is chosen and when the system
+        switches between light and dark -- so the one handler covers both.
+        """
+        from PySide6.QtCore import QEvent
+
+        super().changeEvent(event)
+        if event.type() in (QEvent.PaletteChange, QEvent.ApplicationPaletteChange):
+            self._recolour()
+
+    def _recolour(self) -> None:
+        """Put right the two things a palette cannot reach by itself."""
+        if hasattr(self, "mark"):
+            self.mark.setPixmap(self._tinted(44))
+        self.setWindowIcon(self._icon())
 
     def _masthead(self) -> QWidget:
         holder = QWidget()
@@ -204,6 +225,8 @@ class LinkRepairWindow(QMainWindow):
         self.about_action = QAction(self)
         self.about_action.triggered.connect(self.show_about)
         self.actions_menu.addAction(self.language_action)
+        self.colour_menu = ColourMenu(self, self.language, self._recolour)
+        self.actions_menu.addMenu(self.colour_menu)
         self.actions_menu.addAction(self.about_action)
 
     def _retranslate(self) -> None:
@@ -221,6 +244,7 @@ class LinkRepairWindow(QMainWindow):
         self.table.horizontalHeaderItem(proof_column).setToolTip(tr("col_proof_tip", language))
         self.actions_menu.setTitle(tr("menu_actions", language))
         self.language_action.setText(tr("language", language))
+        self.colour_menu.retranslate(language)
         self.about_action.setText(tr("about", language))
 
     def toggle_language(self) -> None:
@@ -376,6 +400,7 @@ def run(argv=None, language: str = "", index_path: str = "") -> int:
     setup_logging(tag="lrlink")
     arguments = list(argv if argv is not None else sys.argv)
     application = QApplication.instance() or QApplication(arguments)
+    theme.apply(application)
     window = LinkRepairWindow(language=preferred_language(language), index_path=index_path)
     # Set on the application, not only the window: that is what the macOS Dock
     # and the Windows task bar read.

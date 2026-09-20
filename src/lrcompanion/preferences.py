@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+from . import colours
 from .config import config_dir
 from .logging_setup import get_logger
 
@@ -154,3 +155,33 @@ def set_language(code: str) -> str:
 def is_set() -> bool:
     """Whether anybody has chosen a language, as opposed to it being guessed."""
     return _read().get("language") in LANGUAGES
+
+
+def colour_scheme(default: Optional[str] = None) -> str:
+    """Which colour scheme to draw in: what was chosen, else the default one.
+
+    *default* wins, the same way it does for the language, so that a
+    ``--colours`` on a command line has the last word for that one run.
+
+    A name this revision does not know gives the default rather than an
+    error. A preferences file is a small text file on a disk: it can come from
+    a later revision, from another machine, or from somebody having a look
+    inside it, and none of those are a reason to refuse to start.
+    """
+    if default in colours.SCHEMES:
+        return str(default)
+    stored = _read().get("colour_scheme")
+    if stored in colours.SCHEMES:
+        return str(stored)
+    return colours.DEFAULT
+
+
+def set_colour_scheme(key: str) -> str:
+    """Remember *key* as the colours the whole suite should be drawn in."""
+    if key not in colours.SCHEMES:
+        raise ValueError("colour scheme must be one of {ks}".format(ks=", ".join(colours.names())))
+    data = _read()
+    data["colour_scheme"] = key
+    _write(data)
+    log.info("Colour scheme preference set to %s", key)
+    return key

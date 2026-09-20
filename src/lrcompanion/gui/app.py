@@ -108,8 +108,11 @@ from ..rules import (
 from ..runs import history, journal_of, runs_directory
 from ..safety import preconditions
 from ..version import APP_NAME, APP_URL, REVISION, SUITE_NAME, __build_date__
+from . import theme
 from .i18n import tr
 from .state import load_state, save_state
+from .theme import ColourMenu, mark_ink
+from .theme import level_ink as mark_level_ink
 from .workers import (
     ApplyWorker,
     CatalogWorker,
@@ -123,12 +126,19 @@ from .workers import (
 _CHECK_MARKS = {"ok": "\u2713", "warning": "!", "error": "\u2717"}
 
 #: Severity at a glance. Chosen to stay legible on a light and a dark theme.
-_LEVEL_COLOURS = {
-    ERROR: QColor("#b00020"),
-    WARNING: QColor("#b06000"),
-    EXCEPTION: QColor("#0057b0"),
-    NOTE: QColor("#606060"),
+#: Which named level each finding kind is drawn at. The colours themselves
+#: come from the theme, because a deep red that reads on paper disappears on
+#: a dark window -- and a pre-flight warning is the last thing that may.
+_LEVEL_NAMES = {
+    ERROR: "error",
+    WARNING: "warning",
+    EXCEPTION: "exception",
+    NOTE: "note",
 }
+
+
+def _level_ink(level, widget=None) -> QColor:
+    return mark_level_ink(_LEVEL_NAMES.get(level, "note"), widget)
 
 
 def _logo_pixmap(size: int, colour) -> QPixmap:
@@ -195,9 +205,9 @@ class PreconditionDialog(QDialog):
             )
             row.setWordWrap(True)
             row.setTextInteractionFlags(Qt.TextSelectableByMouse)
-            colour = _LEVEL_COLOURS.get({"error": ERROR, "warning": WARNING}.get(check.level, NOTE))
-            if colour is not None and check.level != "ok":
-                row.setStyleSheet("color: {c};".format(c=colour.name()))
+            if check.level != "ok":
+                kind = {"error": ERROR, "warning": WARNING}.get(check.level, NOTE)
+                row.setStyleSheet("color: {c};".format(c=_level_ink(kind, row).name()))
             layout.addWidget(row)
 
         # A blocking finding is not a matter of persuasion, so the refusal is
@@ -211,7 +221,7 @@ class PreconditionDialog(QDialog):
         if self._blocked:
             note = QLabel(tr("preconditions_blocked", language))
             note.setWordWrap(True)
-            note.setStyleSheet("color: {c};".format(c=_LEVEL_COLOURS[ERROR].name()))
+            note.setStyleSheet("color: {c};".format(c=_level_ink(ERROR, note).name()))
             layout.addWidget(note)
 
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -280,7 +290,7 @@ class RunPickerDialog(QDialog):
                 state = tr("history_failed", language)
             item = QTableWidgetItem(state)
             if not record.can_be_undone:
-                item.setForeground(_LEVEL_COLOURS[NOTE])
+                item.setForeground(_level_ink(NOTE, self))
             self.table.setItem(row, 3, item)
         self.table.itemSelectionChanged.connect(self._selection_changed)
         layout.addWidget(self.table, 1)
@@ -502,6 +512,8 @@ class MainWindow(QMainWindow):
         self.language_action = QAction(tr("language", self.language), self)
         self.language_action.triggered.connect(self.toggle_language)
         menu.addAction(self.language_action)
+        self.colour_menu = ColourMenu(self, self.language, self._recolour)
+        menu.addMenu(self.colour_menu)
 
         self.about_action = QAction(tr("about", self.language), self)
         self.about_action.triggered.connect(self.show_about)
@@ -565,16 +577,25 @@ class MainWindow(QMainWindow):
 
     def _tint_logo(self) -> None:
         """Draw the mark in the current text colour, so it follows the theme."""
-        colour = self.palette().windowText().color()
+        colour = mark_ink(self)
         # Rendered at twice the label size so it stays crisp on a retina screen.
         self.logo_label.setPixmap(_logo_pixmap(88, colour))
 
     def changeEvent(self, event) -> None:  # noqa: N802 - Qt naming
-        """Re-tint when the system switches between light and dark."""
+        """Re-tint when the colours change under the window.
+
+        Both causes arrive here: the system switching between light and dark,
+        and a colour scheme being chosen from the menu.
+        """
         from PySide6.QtCore import QEvent
 
         super().changeEvent(event)
-        if event.type() == QEvent.PaletteChange and hasattr(self, "logo_label"):
+        if event.type() in (QEvent.PaletteChange, QEvent.ApplicationPaletteChange):
+            self._recolour()
+
+    def _recolour(self) -> None:
+        """Put right the one thing a palette cannot reach by itself."""
+        if hasattr(self, "logo_label"):
             self._tint_logo()
 
     def _profile_box(self) -> QGroupBox:
@@ -991,7 +1012,7 @@ class MainWindow(QMainWindow):
         table.setRowCount(len(self.findings))
         for row, finding in enumerate(self.findings):
             level = QTableWidgetItem(tr("level_" + finding.level, self.language))
-            level.setForeground(_LEVEL_COLOURS.get(finding.level, QColor("gray")))
+            level.setForeground(_level_ink(finding.level, self))
             font = level.font()
             font.setBold(finding.level in (ERROR, WARNING))
             level.setFont(font)
@@ -1314,6 +1335,7 @@ class MainWindow(QMainWindow):
         self.purpose_label.setText(tr("purpose", language))
         self.about_action.setText(tr("about", language))
         self.language_action.setText(tr("language", language))
+        self.colour_menu.retranslate(language)
         self.history_action.setText(tr("history_menu", language))
         self.undo_action.setText(tr("undo_run", language))
         self.undo_button.setText(tr("undo_button", language))
@@ -1380,7 +1402,9 @@ class MainWindow(QMainWindow):
                 structure = make_cumulative(structure)
         except RuleError as exc:
             self.preview_label.setText(str(exc))
-            self.preview_label.setStyleSheet("color: #b00;")
+            self.preview_label.setStyleSheet(
+                "color: {c};".format(c=_level_ink(ERROR, self.preview_label).name())
+            )
             return
         self.preview_label.setStyleSheet("")
         self.preview_label.setText(describe_structure(structure, self.language))
@@ -2012,7 +2036,7 @@ class MainWindow(QMainWindow):
         """What the tool does, what it promises, and where it came from."""
         box = QMessageBox(self)
         box.setWindowTitle(tr("about", self.language))
-        box.setIconPixmap(_logo_pixmap(96, self.palette().windowText().color()))
+        box.setIconPixmap(_logo_pixmap(96, mark_ink(self)))
         box.setTextFormat(Qt.RichText)
         box.setText(self.about_html())
         box.exec()
@@ -2041,6 +2065,7 @@ def run_gui(catalog: str = "", language: Optional[str] = None, debug: bool = Fal
     """Entry point used by ``lrfc gui``."""
     setup_logging(debug=debug, quiet=True, tag="gui")
     application = QApplication.instance() or QApplication(sys.argv)
+    theme.apply(application)
     # Set on the application, not only the window: that is what the macOS Dock
     # and the Windows task bar read.
     application.setWindowIcon(window_icon())

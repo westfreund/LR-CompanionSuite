@@ -1,6 +1,6 @@
 # FAQ
 
-**Revision r43.0.0 · Build date 2026-09-20**
+**Revision r44.0.0 · Build date 2026-09-20**
 
 ## Safety and data
 
@@ -129,6 +129,16 @@ selects that mode with it.
 Yes, with `--placement new-tree --target-root /Volumes/Other/Sorted`. Files are
 copied, checksum-verified and only then removed from the source; the target is
 registered as an additional root folder in the catalog.
+
+### The window is suddenly dark — did something break?
+
+No: from r44.0.0 the suite opens in *Turquoise, dark*, which sits near
+Lightroom's own grey so the two can share a screen without one of them
+glaring. **Actions → Colours** offers six other schemes, including *System
+colours*, which is exactly how the suite looked before. The choice holds for
+every tool and is remembered between starts. If a window is ever left in
+colours you cannot read, `lrcs --colours system` in a terminal puts it back
+without opening one.
 
 ## Structures
 

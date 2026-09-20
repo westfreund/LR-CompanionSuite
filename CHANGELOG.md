@@ -16,6 +16,55 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [44.0.0] — 2026-09-20 — "Eingefärbt"
+
+Andreas asked for a window design based on light turquoise tones, and for
+schemes he could choose between and keep in the settings.
+
+### Added
+
+- **Seven colour schemes for the whole suite**, chosen under *Actions →
+  Colours* in every window and in the launcher. The choice is remembered
+  beside the language, and it holds for every tool: a window that coloured
+  only itself would be worse than one that coloured nothing.
+- **Turquoise, dark is the new default.** The suite is used beside Lightroom,
+  often on the same screen, and a bright window next to a dark one is a lamp
+  in the corner of your eye while you are judging an exposure. The other six:
+  Turquoise light, Slate dark, Amber dark, Lilac dark, Paper light, and
+  *System colours*, which is the way back to what the operating system draws.
+- **`lrcs --colours <name>`** sets the scheme from the terminal, so a window
+  left in colours you cannot read can be put right without opening one.
+
+### Changed
+
+- Each tool's mark is drawn in the scheme's accent rather than in the text
+  colour, so the colour that was chosen is visible without anything being
+  selected.
+- Tick boxes are drawn by the theme: an outline when empty, filled with the
+  accent when ticked. Not decoration — setting any stylesheet on the
+  application makes Qt draw every check indicator itself, and its idea of one
+  without a rule is a bare check mark with no box, so an unticked row shows
+  nothing at all. That is the r40.0.x fault over again, and it was found by
+  rendering the value list and looking at it.
+- Warnings, errors and notes are drawn in a pale ink on a dark window and a
+  deep one on a light window. A red that reads on paper disappears on
+  Lightroom's grey, which would have made the pre-flight warnings the least
+  readable text in the window at the moment they matter most.
+- The windows re-tint themselves when the colours change under them, whether
+  that was a choice in the menu or the system switching between light and
+  dark. LR-FolderCraft already did; the other three and the launcher's tiles
+  now do too.
+
+### Notes
+
+- Every scheme is checked for contrast by a test rather than by eye: 4.5:1 for
+  ordinary text and 3:1 for the secondary writing, against both the window and
+  the field behind it. Two accents were darkened when the test first ran.
+- The colours are data in `colours.py` with no Qt in them; only
+  `gui/theme.py` turns a scheme into a palette. A test holds that line.
+
+---
+
 ## [43.0.0] — 2026-09-20 — "Angeklickt"
 
 Four things from Andreas using the suite.

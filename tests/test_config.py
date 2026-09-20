@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -226,3 +230,81 @@ def test_an_unreadable_preferences_file_is_not_fatal(monkeypatch, tmp_path):
     path.write_text("{not json at all", encoding="utf-8")
     assert preferences.language() in ("en", "de")
     assert not preferences.is_set()
+
+
+# -- the colour schemes (r44.0.0) --------------------------------------------
+
+
+def test_every_scheme_can_be_read_off_the_screen():
+    """A scheme nobody can read is not a scheme, it is a mistake shipped.
+
+    Checked as contrast rather than by eye because there are seven of them
+    and there will be more: the writing against what it is written on, and
+    the writing on the accent against the accent. The thresholds are WCAG's
+    -- 4.5:1 for ordinary text, 3:1 for the muted secondary writing, which is
+    units and counts rather than anything you have to read closely.
+    """
+    from lrcompanion import colours
+
+    def luminance(value: str) -> float:
+        parts = [int(value[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        channels = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+    def contrast(one: str, two: str) -> float:
+        first, second = luminance(one), luminance(two)
+        lighter, darker = max(first, second), min(first, second)
+        return (lighter + 0.05) / (darker + 0.05)
+
+    for key in colours.names():
+        scheme = colours.scheme(key)
+        if scheme.key == colours.SYSTEM:
+            continue  # it has no colours of its own; that is the point of it
+        for behind in (scheme.window, scheme.base):
+            assert contrast(scheme.text, behind) >= 4.5, "{k}: text on {b}".format(k=key, b=behind)
+            assert contrast(scheme.muted, behind) >= 3.0, "{k}: muted on {b}".format(
+                k=key, b=behind
+            )
+        assert contrast(scheme.on_accent, scheme.accent) >= 4.5, "{k}: on the accent".format(k=key)
+        # A dark scheme whose window is lighter than its writing is not dark.
+        assert (luminance(scheme.window) < luminance(scheme.text)) == scheme.dark
+
+
+def test_a_colour_scheme_is_remembered_and_an_unknown_one_is_not_fatal(monkeypatch, tmp_path):
+    from lrcompanion import colours, preferences
+
+    monkeypatch.setenv("LRFC_CONFIG_DIR", str(tmp_path / "cfg"))
+    assert preferences.colour_scheme() == colours.DEFAULT
+    assert preferences.set_colour_scheme("amber-dark") == "amber-dark"
+    assert preferences.colour_scheme() == "amber-dark"
+    # An explicit choice for this one run still wins.
+    assert preferences.colour_scheme("paper") == "paper"
+
+    with pytest.raises(ValueError):
+        preferences.set_colour_scheme("chartreuse")
+
+    # A file from a later revision, or from somebody having a look inside it.
+    path = preferences.preferences_path()
+    path.write_text('{"colour_scheme": "from-a-later-revision"}', encoding="utf-8")
+    assert preferences.colour_scheme() == colours.DEFAULT
+
+
+def test_the_colours_are_data_and_know_nothing_about_qt():
+    """The rule that no core module knows about a user interface.
+
+    Colours are data: the command lines name a scheme without Qt being
+    importable at all, and only ``gui/theme.py`` turns one into a palette.
+    """
+    code = (
+        "import sys; import lrcompanion.colours, lrcompanion.preferences; "
+        "print([m for m in sys.modules if m.startswith(('PySide6', 'lrcompanion.gui'))])"
+    )
+    source = str(Path(__file__).resolve().parents[1] / "src")
+    out = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        check=True,
+        env=dict(os.environ, PYTHONPATH=source),
+    )
+    assert out.stdout.strip() == "[]", out.stdout

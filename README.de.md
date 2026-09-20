@@ -9,7 +9,7 @@
 
 **Zwei Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r43.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r44.0.0-blue)](CHANGELOG.md)
 [![Build-Datum](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
@@ -97,6 +97,10 @@ lrfc tui   # Text, im Terminal
 ```
 
 `plan` schreibt nichts. Ausgabe prüfen, dann `apply` starten.
+
+Die Fenster öffnen in *Türkis, dunkel*; **Aktionen → Farben** bietet sechs
+weitere Schemata an, darunter die Systemfarben. Die Wahl gilt für die ganze
+Suite und lässt sich auch mit `lrcs --colours <name>` setzen.
 
 ## Ordnerstrukturen
 

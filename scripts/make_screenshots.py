@@ -218,8 +218,27 @@ def shoot_launcher() -> None:
         app.processEvents()
 
 
+def dress_the_windows() -> None:
+    """Take the pictures in the scheme the suite actually starts in.
+
+    Without this the screenshots show whatever the machine running the script
+    is set to, which is how a documentation picture stops matching the
+    program: from r44.0.0 the suite opens dark, and a page of light windows
+    would be describing a version nobody has.
+    """
+    from PySide6.QtWidgets import QApplication
+
+    from lrcompanion import colours
+    from lrcompanion.gui import theme
+
+    application = QApplication.instance() or QApplication([])
+    theme.remember_style()
+    theme.apply(application, colours.DEFAULT)
+
+
 def main() -> int:
     IMAGES.mkdir(parents=True, exist_ok=True)
+    dress_the_windows()
     with tempfile.TemporaryDirectory() as tmp:
         builder = build_demo_catalog(Path(tmp))
         catalog = builder.catalog_path

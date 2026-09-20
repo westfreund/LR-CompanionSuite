@@ -1,6 +1,6 @@
 # FAQ
 
-**Revision r43.0.0 · Build-Datum 2026-09-20**
+**Revision r44.0.0 · Build-Datum 2026-09-20**
 
 ## Sicherheit und Daten
 
@@ -139,6 +139,16 @@ Ordner zu benennen wählt den Modus gleich mit.
 Ja, mit `--placement new-tree --target-root /Volumes/Anderes/Sortiert`. Die
 Dateien werden kopiert, per Prüfsumme verifiziert und erst dann an der Quelle
 entfernt; das Ziel wird als zusätzlicher Stammordner im Katalog registriert.
+
+### Das Fenster ist plötzlich dunkel — ist etwas kaputt?
+
+Nein: Ab r44.0.0 öffnet die Suite in *Türkis, dunkel*. Das liegt nahe an
+Lightrooms eigenem Grau, sodass beide sich einen Bildschirm teilen können,
+ohne dass eines blendet. **Aktionen → Farben** bietet sechs weitere Schemata
+an, darunter *Systemfarben* — genau so sah die Suite vorher aus. Die Wahl gilt
+für alle Werkzeuge und bleibt über Starts hinweg erhalten. Bleibt ein Fenster
+je in Farben zurück, die Sie nicht lesen können, setzt `lrcs --colours system`
+im Terminal es zurück, ohne dass eines geöffnet werden muss.
 
 ## Strukturen
 

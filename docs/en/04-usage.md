@@ -1,6 +1,6 @@
 # Usage
 
-**Revision r43.0.0 · Build date 2026-09-20**
+**Revision r44.0.0 · Build date 2026-09-20**
 
 > **Close Lightroom Classic before running `apply`.** The tool refuses to start
 > if it finds Lightroom's lock file, but a catalog that Lightroom opens *while*
@@ -320,6 +320,36 @@ lrfc gui --lang de /Volumes/Photos/2019/2019.lrcat  # German, catalog chosen
 The language can also be switched inside the window without restarting, from
 the **Actions** menu. The entry always names the **other** language, so in the
 English interface it reads "Deutsch".
+
+### The colours
+
+**Actions → Colours** offers seven schemes, and the one you choose holds for
+every window in the suite — the launcher, all four tools, and every dialog
+they open. It is remembered beside the language, so the next start is the
+colour you left.
+
+| Scheme | What it is for |
+| --- | --- |
+| **Turquoise, dark** | The default. Lightroom's own grey with a turquoise accent, for working beside it on one screen. |
+| **Turquoise, light** | The same accent on a near-white window, for a bright room. |
+| **Slate, dark** | A cooler, blue-accented dark, if turquoise is not your colour. |
+| **Amber, dark** | Warm dark, which some find easier late in the evening. |
+| **Lilac, dark** | Dark with a violet accent. |
+| **Paper, light** | A warm off-white, closer to a printed page than to a screen. |
+| **System colours** | Whatever the operating system draws, which is how the suite looked before r44.0.0. |
+
+The dark schemes are the default deliberately: the suite is used beside
+Lightroom, often on the same screen, and a bright window next to a dark one is
+a lamp in the corner of your eye while you are judging an exposure.
+
+The same choice can be made from the terminal, which matters if a window has
+been left in colours you cannot read:
+
+```bash
+lrcs --colours teal-dark      # or teal-light, slate-dark, amber-dark,
+lrcs --colours system         # lilac-dark, paper — and the way back
+lrcs --list                   # says which language and colours are set
+```
 
 ### What the window remembers
 

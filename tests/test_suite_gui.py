@@ -17,6 +17,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtCore import QCoreApplication, Qt  # noqa: E402
+from PySide6.QtGui import QColor  # noqa: E402
 from PySide6.QtWidgets import QApplication, QTableWidget  # noqa: E402
 
 from lrcompanion.metasearch.gui.app import MetaSearchWindow  # noqa: E402
@@ -1323,12 +1324,21 @@ def test_every_row_can_show_its_tick_box(qt_app):
     from lrcompanion.metasearch.gui.facets import FacetDialog
 
     dialog = _stars_dialog()
-    assert dialog.list.style().objectName().lower() == "fusion"
-    assert dialog._plain_style is dialog.list.style()
+    # Checked as the decision, not as what ``style()`` happens to return. Two
+    # things get in the way of the obvious assertion. Qt clears a style's
+    # objectName once that style becomes the application's, so the *name* was
+    # "fusion" or "" depending on which tests had run before this one. And an
+    # application stylesheet -- which a colour scheme sets -- makes Qt wrap
+    # each widget's style in a proxy at polish time, so the *object* is no
+    # longer the one that was handed over. The Fusion drawing survives both:
+    # the proxy sits on top of the style the widget was given.
+    assert dialog.list.testAttribute(Qt.WA_SetStyle)
+    assert dialog._plain_style.objectName().lower() == "fusion"
     dialog.close()
 
     tree = FacetDialog(None, "K", [Value("A", "A", 1)], language="de", hierarchical=True)
-    assert tree.tree.style().objectName().lower() == "fusion"
+    assert tree.tree.testAttribute(Qt.WA_SetStyle)
+    assert tree._plain_style.objectName().lower() == "fusion"
     tree.close()
 
 
@@ -1620,3 +1630,155 @@ def test_a_finding_without_words_is_left_out_rather_than_shown_raw(qt_app):
 
     assert _note("index_behind", "de") == "seit dem Einlesen aktualisiert"
     assert _note("no-such-finding", "de") == ""
+
+
+# -- the colours (r44.0.0) ----------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def _colours_put_back(qt_app):
+    """Whatever a test chooses, the next one starts from the same window.
+
+    The palette goes on the QApplication, which the whole module shares: a
+    test that left it turquoise would hand the next one a different window to
+    look at, and the failure would land in the wrong test.
+    """
+    from lrcompanion import colours
+    from lrcompanion.gui import theme
+
+    theme.remember_style()
+    before = theme.current()
+    yield
+    # Put back by applying, not by saving the objects: the application owns
+    # its style and deletes the one it replaces, so a saved pointer is a
+    # dangling one. The system scheme is what a fresh application looks like.
+    theme.apply(qt_app, colours.SYSTEM if before == colours.SYSTEM else before)
+    if before == colours.SYSTEM:
+        theme._current = ""
+
+
+def test_a_chosen_colour_scheme_reaches_every_window(qt_app, monkeypatch, tmp_path):
+    """One choice, the whole suite -- the same promise the language makes.
+
+    The palette is set on the application rather than on a window, so a tool
+    opened from the launcher, a dialog and a message box are all the colour
+    that was chosen. A window that themed only itself would be worse than one
+    that themed nothing.
+    """
+    from lrcompanion import colours, preferences
+    from lrcompanion.gui import theme
+
+    monkeypatch.setenv("LRFC_CONFIG_DIR", str(tmp_path / "cfg"))
+    launcher = Launcher()
+    launcher.colour_menu.choose("amber-dark")
+
+    assert preferences.colour_scheme() == "amber-dark"
+    assert theme.current() == "amber-dark"
+    amber = colours.scheme("amber-dark")
+    assert qt_app.palette().window().color().name() == amber.window
+    # A chosen row is tinted, not painted over: the highlight lies between the
+    # accent and the field it sits in, and the writing on it stays the
+    # ordinary text colour rather than becoming a second thing to read.
+    highlight = qt_app.palette().highlight().color()
+    assert highlight.name() not in (amber.accent, amber.base)
+    for channel in ("red", "green", "blue"):
+        accent = getattr(QColor(amber.accent), channel)()
+        base = getattr(QColor(amber.base), channel)()
+        assert min(accent, base) <= getattr(highlight, channel)() <= max(accent, base)
+    assert qt_app.palette().highlightedText().color().name() == amber.text
+    # A window built afterwards is that colour without being told.
+    other = MetaSearchWindow()
+    assert other.palette().window().color().name() == amber.window
+    assert other.colour_menu.actions_by_key["amber-dark"].isChecked()
+    other.close()
+    launcher.close()
+
+
+def test_the_system_colours_are_a_way_back_and_not_a_seventh_colour(qt_app, monkeypatch, tmp_path):
+    from lrcompanion import colours
+    from lrcompanion.gui import theme
+
+    monkeypatch.setenv("LRFC_CONFIG_DIR", str(tmp_path / "cfg"))
+    theme.remember_style()
+    window = MetaSearchWindow()
+    window.colour_menu.choose("lilac-dark")
+    assert qt_app.styleSheet()
+    window.colour_menu.choose(colours.SYSTEM)
+    assert qt_app.styleSheet() == ""
+    assert theme.current() == colours.SYSTEM
+    window.close()
+
+
+def test_a_mark_is_re_tinted_when_the_colours_change_under_it(qt_app, monkeypatch, tmp_path):
+    """The one thing a palette cannot reach: a picture drawn in a colour.
+
+    The marks are single-colour SVGs tinted with the text colour when they
+    are built. Without this they keep the colour they were born in, and a
+    dark window gets a mark nobody can see.
+    """
+    monkeypatch.setenv("LRFC_CONFIG_DIR", str(tmp_path / "cfg"))
+    window = MetaSearchWindow()
+    window.colour_menu.choose("paper")
+    QCoreApplication.processEvents()
+    light = window.mark.pixmap().toImage()
+    window.colour_menu.choose("teal-dark")
+    QCoreApplication.processEvents()
+    dark = window.mark.pixmap().toImage()
+    assert light != dark
+    window.close()
+
+
+def test_every_tile_re_tints_with_the_window(qt_app, monkeypatch, tmp_path):
+    monkeypatch.setenv("LRFC_CONFIG_DIR", str(tmp_path / "cfg"))
+    launcher = Launcher()
+    launcher.colour_menu.choose("paper")
+    QCoreApplication.processEvents()
+    before = [tile.mark.pixmap().toImage() for tile in launcher.tiles]
+    launcher.colour_menu.choose("teal-dark")
+    QCoreApplication.processEvents()
+    after = [tile.mark.pixmap().toImage() for tile in launcher.tiles]
+    assert all(one != two for one, two in zip(before, after))
+    assert len(after) == len(TOOLS)
+    launcher.close()
+
+
+def test_the_scheme_names_are_offered_in_both_languages(qt_app):
+    from lrcompanion import colours
+
+    window = MetaSearchWindow(language="de")
+    assert window.colour_menu.actions_by_key["teal-dark"].text() == "Türkis, dunkel"
+    window.colour_menu.retranslate("en")
+    assert window.colour_menu.actions_by_key["teal-dark"].text() == "Turquoise, dark"
+    # Every scheme is offered, and none is offered twice.
+    assert list(window.colour_menu.actions_by_key) == list(colours.names())
+    window.close()
+
+
+def test_a_warning_stays_readable_on_a_dark_window(qt_app, monkeypatch, tmp_path):
+    """A deep red reads on paper and vanishes on Lightroom's grey.
+
+    Which would make the pre-flight warnings -- the ones that say a catalog is
+    open, or a drive is a backup -- the least readable text in the window, at
+    the moment they matter most.
+    """
+    from lrcompanion.gui import theme
+
+    monkeypatch.setenv("LRFC_CONFIG_DIR", str(tmp_path / "cfg"))
+
+    def contrast(ink, behind) -> float:
+        def luminance(colour):
+            parts = [c / 255 for c in (colour.red(), colour.green(), colour.blue())]
+            bits = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+            return 0.2126 * bits[0] + 0.7152 * bits[1] + 0.0722 * bits[2]
+
+        first, second = luminance(ink), luminance(behind)
+        return (max(first, second) + 0.05) / (min(first, second) + 0.05)
+
+    for scheme in ("teal-dark", "paper"):
+        theme.apply(qt_app, scheme)
+        window = qt_app.palette().window().color()
+        assert theme.on_a_dark_window() == (scheme == "teal-dark")
+        for level in ("error", "warning", "exception", "note", "ok"):
+            assert contrast(theme.level_ink(level), window) >= 3.0, "{s}: {l}".format(
+                s=scheme, l=level
+            )
