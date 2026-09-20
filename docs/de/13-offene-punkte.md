@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r44.0.1 · Build-Datum 2026-09-20**
+**Revision r44.1.0 · Build-Datum 2026-09-20**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -973,12 +973,13 @@ nicht mehr als eine Idee.
 
 ### O-42 · Der Ort des Index, aus dem Fenster heraus
 `--index PFAD` gibt es bei jedem `lrms`-Befehl, auch bei `lrms gui`, und
-`LRFC_CONFIG_DIR` verschiebt das ganze Konfigurationsverzeichnis. Was fehlt,
-ist ein Weg, ihn im Fenster zu sehen und zu ändern — wer die Suite über eine
-Kachel öffnet, hat keine Kommandozeile, an die sich ein Schalter hängen ließe.
-**Als Nächstes:** aktueller Pfad, Größe und eine Auswahl im Reiter
-„Einstellungen“, gemerkt in den Einstellungen neben der Sprache. Von Andreas
-am 18.09.2026 aufgeworfen, als er fragte, wo der Index liegt.
+`LRFC_CONFIG_DIR` verschiebt das ganze Konfigurationsverzeichnis. Das Sehen
+ist erledigt: Der Reiter Bibliotheken nennt die Indexdatei seit r39.0.0.
+**Es fehlt das Ändern** aus dem Fenster heraus, wo jemand, der die Suite über
+eine Kachel geöffnet hat, keine Kommandozeile für einen Schalter hat.
+**Als Nächstes:** eine Auswahl neben dieser Angabe, in den Einstellungen
+gemerkt, neben Sprache und Farben. Von Andreas am 18. September 2026
+aufgeworfen, als er fragte, wo der Index liegt.
 
 ### O-43 · In Gruppen exportieren, damit keine Maskendaten verloren gehen
 Beim Zusammenführen kann nur der `.lrcat-data`-Speicher einer Bibliothek
@@ -1010,6 +1011,51 @@ Sie sind Lightrooms Dateien, nicht unsere; sie ungefragt zu löschen wäre der
 falsche Reflex, sie im Dialog zu benennen nicht. **Als Nächstes:** sie unter
 dem aufführen, was im Weg liegt, und die Entscheidung dem Benutzer lassen.
 
+### O-48 · Eine Sache dort erreichen, wo sie angezeigt wird ✔ r43.0.0
+Andreas, 20. September 2026, nach einem Tag Benutzung: Eine Kachel im
+Startbildschirm soll ihr Werkzeug starten, wenn man die Kachel anklickt, nicht
+nur ihren Knopf; ein Rechtsklick auf eine Bibliothek soll sie in Lightroom
+öffnen; ein Rechtsklick auf einen Ordner ein Fenster dort; und ein fertiger
+Export soll anbieten, die Einstellungen zu behalten, die ihn erzeugt haben.
+Vier Wünsche derselben Gestalt — die Oberfläche kannte den Pfad und ließ ihn
+von einer Zeile ablesen und anderswo eintippen.
+
+**Geliefert.** Die ganze Kachel ist anklickbar und sagt das mit dem
+Mauszeiger. Ein gemeinsames Modul (`gui/menus.py`, über dem Qt-freien
+`reveal.py`) legt *In Lightroom öffnen*, *Im Finder/Explorer zeigen* und
+*Pfad kopieren* auf sechs Listen in drei Fenstern; eine Bibliothek, deren
+Laufwerk im Schrank liegt, sagt das, statt zu scheitern. Nach einem Export —
+und dessen Zusammenführung, falls verlangt — bietet LR-MetaSearch an, die
+Einstellungen zu behalten: in die gewählte Vorlage, wenn sie sich geändert
+hat, als neue, wenn keine gewählt ist, und stillschweigend gar nicht, wenn
+sich nichts geändert hat.
+
+**Es funktionierte bis r44.0.1 überhaupt nicht.** Das Menü-Objekt wurde
+eingesammelt, sobald das jeweilige Fenster fertig gebaut war, denn PySide hält
+eine an ein Signal gebundene Methode nur schwach — eine Revision lang tat also
+jeder Rechtsklick nirgends etwas. Und ein Fenster blieb ganz außen vor: O-47.
+
+### O-49 · Ein eigenes Fensterdesign ✔ r44.0.0
+Andreas, 20. September 2026: „Könnte man auf ein auf leichten Türkistönen
+basierendes Fensterdesign umstellen? Vielleicht sogar einstellbare
+Farbschemata?“
+
+**Geliefert** als sieben Schemata unter *Aktionen → Farben*, eine Wahl für die
+ganze Suite, neben der Sprache gemerkt und im Terminal mit
+`lrcs --colours <name>` setzbar — das ist der Weg zurück, wenn ein Fenster in
+Farben zurückbleibt, die niemand lesen kann. Türkis dunkel ist voreingestellt,
+denn die Suite steht neben Lightroom, und ein helles Fenster neben einem
+dunklen ist eine Lampe im Augenwinkel. Die Farben sind Daten in `colours.py`,
+ohne Qt darin; allein `gui/theme.py` macht daraus eine Palette, und ein Test
+hält diese Linie. Der Kontrast jedes Schemas wird von einem Test geprüft, nicht
+vom Auge.
+
+**Was das Lernen kostete:** Ein Anwendungs-Stylesheet lässt Qt jedes
+Ankreuzfeld selbst zeichnen, und ohne eigene Regel ist das ein bloßer Haken
+ohne Kasten — eine nicht angehakte Zeile zeigt gar nichts, r40.0.x durch eine
+andere Tür. Das Farbschema zeichnet sie jetzt bewusst. Siehe auch O-46, den
+Teil des Wunsches, der nicht gebaut wurde.
+
 ### O-46 · Ein Farbschema je Profil, nicht nur je Suite
 r44.0.0 macht das Schema zu einer Einstellung für die ganze Suite — so hat
 Andreas es auf Nachfrage gewählt. Sein Grund, überhaupt Schemata zu wollen,
@@ -1023,6 +1069,21 @@ unangekündigt geschieht. **Als Nächstes:** falls gewünscht, ein optionales
 Feld `colours` an der Suchvorlage, leer bedeutet *Fenster lassen, wie es ist* —
 nie ein verpflichtendes, sonst zöge jede alte Vorlage die Suite auf das
 zurück, was beim Speichern gerade voreingestellt war.
+
+### O-47 · LR-FolderCrafts Fenster hat keinen Rechtsklick
+Andreas bat um einen Rechtsklick „an allen Stellen, an denen Bibliotheken
+angezeigt werden“. r43.0.0 gab ihn sechs Listen in drei Fenstern — den
+Bibliotheken von LR-MetaSearch, seinen Suchtreffern und seinen Suchordnern,
+der Tabelle von LR-CheckVersion und den Kandidaten von LR-LinkRepair — und
+ließ ausgerechnet das Fenster aus, das zuerst da war. LR-FolderCraft zeigt
+einen Katalogpfad im Reiter Bibliothek und einen Ordnerbaum unter Ordner &
+Regeln, und keines von beidem bietet an, etwas zu öffnen oder zu zeigen. Das
+Menü liegt in einem gemeinsamen Modul (`gui/menus.py`), das ist also ein
+Einhängen und zwei Nachschlagefunktionen, kein Entwurf. **Als Nächstes:**
+`Reveal` am Katalogfeld und an der Ordnertabelle, wobei die Ordnerzeile mit
+ihrem echten Pfad auf der Platte antwortet, nicht mit ihrem Anzeigenamen.
+Gefunden bei der Dokumentationsprüfung in r44.1.0 — auf demselben Weg kam auch
+die falsche Zahl („sieben Listen in vier Fenstern“) ans Licht.
 
 ### O-20 · Weitere Sprachen über EN/DE hinaus
 `rules.py` hält Monats- und Wochentagsnamen in einem nach Sprache

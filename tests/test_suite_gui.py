@@ -1558,7 +1558,8 @@ def test_a_right_click_really_reaches_the_menu(qt_app, index_with_a_library, mon
 
 def test_every_list_keeps_its_menu_alive(qt_app, index_with_a_library, tmp_path):
     """Each list that offers a right click still owns a live menu after a
-    collection -- in all four windows, not only the one that was looked at.
+    collection -- in all three windows that have one, not only the one that
+    was looked at. LR-FolderCraft's window has none yet (O-47).
 
     Counted as Qt children of the table, which is what "owned by its table"
     means: a menu that is not a child of something is a menu waiting to be

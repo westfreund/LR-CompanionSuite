@@ -7,10 +7,10 @@
 
 # LR-CompanionSuite
 
-**Three tools that sit beside Adobe Lightroom Classic rather than replacing it.**
+**Four tools that sit beside Adobe Lightroom Classic rather than replacing it.**
 
-[![Revision](https://img.shields.io/badge/revision-r44.0.1-blue)](CHANGELOG.md)
-[![Build date](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r44.1.0-blue)](CHANGELOG.md)
+[![Build date](https://img.shields.io/badge/build-2026--09--20-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20GPL--3.0--or--later-green)](LICENSE)
 
@@ -26,7 +26,10 @@
 | <img src="docs/images/brand/metasearch-64-dark.png" width="48" alt=""> | **LR-MetaSearch** · `lrms` | Search across every library you own, find what is held twice, and build catalogs out of a selection. Reads only. |
 | <img src="docs/images/brand/linkrepair-64-dark.png" width="48" alt=""> | **LR-LinkRepair** · `lrlink` | Mend catalog links that lead nowhere after a drive was renamed or a library moved — never without proof, never on a drive marked as a backup. |
 
-`lrcs` opens a launcher that offers all three.
+| <img src="docs/images/brand/checkversion-64-dark.png" width="48" alt=""> | **LR-CheckVersion** · `lrcheck` | What state every library is in — photographs, folders, flags, stars and colours — and which are behind the version Lightroom writes today. Reads only; the upgrading stays your confirmation in Lightroom. |
+
+`lrcs` opens a launcher that offers all four. Clicking anywhere on a tile
+starts its tool.
 
 ---
 
@@ -104,7 +107,7 @@ and can also be set with `lrcs --colours <name>`.
 
 ## Folder structures
 
-A structure is a list of levels; each level is a template. Twelve presets ship
+A structure is a list of levels; each level is a template. Fourteen presets ship
 with the tool:
 
 | Preset | Result |
@@ -207,8 +210,7 @@ because Lightroom already harvested the EXIF at import.
   catalog, so Lightroom has one to open instead of several to import; it is
   built only from the copies and is never handed over unless it passes its
   checks. Only one library's masking store can come along, so it is the one
-  the merged photographs actually need — and any photograph that would lose
-  its masks is named, in the window and in a CSV beside the result — together
+  the merged photographs actually need — and any photograph whose mask data stays behind is named, in the window and in a CSV beside the result — together
   with how Lightroom computes them again (*Update AI Settings*, ⌥⌘U). The
   reduced copies sit in `Auswahl-Bibliotheken/`, one level below the result.
 - Search by keyword, camera, lens, library, drive, folder name, part of a file
@@ -235,7 +237,13 @@ because Lightroom already harvested the EXIF at import.
   never dropped.
 - **Named profiles** bundle which folders to scan, the search criteria and
   the export target under a name — load one on the Settings tab, the first
-  tab there is, before doing anything else.
+  tab there is, before doing anything else. A finished export offers to keep
+  the settings that produced it, into that profile or as a new one.
+- **A right click reaches the thing itself.** Wherever a library, a folder or
+  a photograph is listed — here, in LR-CheckVersion and in LR-LinkRepair —
+  the menu opens the library in Lightroom, shows it in the Finder or
+  Explorer, or copies its path. A library whose drive is in a cupboard says
+  so instead of failing.
 
 [**Full documentation →**](docs/en/15-index.md)
 

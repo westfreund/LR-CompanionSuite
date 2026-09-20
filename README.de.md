@@ -7,10 +7,10 @@
 
 # LR-CompanionSuite
 
-**Zwei Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
+**Vier Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r44.0.1-blue)](CHANGELOG.md)
-[![Build-Datum](https://img.shields.io/badge/build-2026--09--17-lightgrey)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r44.1.0-blue)](CHANGELOG.md)
+[![Build-Datum](https://img.shields.io/badge/build-2026--09--20-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
 
@@ -26,7 +26,10 @@
 | <img src="docs/images/brand/metasearch-64-dark.png" width="48" alt=""> | **LR-MetaSearch** · `lrms` | Über alle Bibliotheken suchen, Doppeltes finden und aus einer Auswahl Kataloge bauen. Liest nur. |
 | <img src="docs/images/brand/linkrepair-64-dark.png" width="48" alt=""> | **LR-LinkRepair** · `lrlink` | Katalogverknüpfungen reparieren, die ins Leere zeigen, nachdem ein Laufwerk umbenannt oder eine Bibliothek verschoben wurde — nie ohne Beweis, nie auf einem als Backup markierten Laufwerk. |
 
-`lrcs` öffnet einen Startbildschirm, der alle drei anbietet.
+| <img src="docs/images/brand/checkversion-64-dark.png" width="48" alt=""> | **LR-CheckVersion** · `lrcheck` | In welchem Zustand jede Bibliothek ist — Fotos, Ordner, Flags, Sterne und Farben — und welche hinter dem Stand zurückliegen, den Lightroom heute schreibt. Liest nur; das Aktualisieren bleibt deine Bestätigung in Lightroom. |
+
+`lrcs` öffnet einen Startbildschirm, der alle vier anbietet. Ein Klick
+irgendwo auf eine Kachel startet ihr Werkzeug.
 
 ---
 
@@ -104,7 +107,7 @@ Suite und lässt sich auch mit `lrcs --colours <name>` setzen.
 
 ## Ordnerstrukturen
 
-Eine Struktur ist eine Liste von Ebenen; jede Ebene ist ein Template. Zwölf
+Eine Struktur ist eine Liste von Ebenen; jede Ebene ist ein Template. Vierzehn
 Vorlagen sind eingebaut:
 
 | Vorlage | Ergebnis |
@@ -218,8 +221,7 @@ Stichwörter, eingelesen in 26 Sekunden** — ohne eine einzige Bilddatei zu
   zum Öffnen hat statt mehrerer zum Importieren; er entsteht nur aus den Kopien
   und wird nur herausgegeben, wenn er seine Prüfungen besteht. Nur der
   Maskenspeicher einer Bibliothek kann mitkommen — es ist der, den die
-  zusammengeführten Fotos wirklich brauchen —, und jedes Foto, das seine
-  Masken verlöre, wird benannt: im Fenster und in einer CSV neben dem Ergebnis —
+  zusammengeführten Fotos wirklich brauchen —, und jedes Foto, dessen Maskendaten zurückbleiben, wird benannt: im Fenster und in einer CSV neben dem Ergebnis —
   samt der Anleitung, wie Lightroom sie neu berechnet (*KI-Einstellungen
   aktualisieren*, ⌥⌘U). Die verkleinerten Kopien liegen in
   `Auswahl-Bibliotheken/`, eine Ebene unter dem Ergebnis.
@@ -249,7 +251,14 @@ Stichwörter, eingelesen in 26 Sekunden** — ohne eine einzige Bilddatei zu
   entfernt.
 - **Benannte Profile** bündeln einzulesende Ordner, Suchkriterien und
   Exportziel unter einem Namen — im Reiter Einstellungen laden, dem ersten
-  Reiter, noch vor allem anderen.
+  Reiter, noch vor allem anderen. Ein fertiger Export bietet an, die
+  Einstellungen zu behalten, die ihn erzeugt haben: in diese Vorlage oder als
+  neue.
+- **Ein Rechtsklick erreicht die Sache selbst.** Überall, wo eine Bibliothek,
+  ein Ordner oder ein Foto aufgelistet ist — hier, in LR-CheckVersion und in
+  LR-LinkRepair —, öffnet das Menü die Bibliothek in Lightroom, zeigt sie im
+  Finder oder Explorer oder kopiert ihren Pfad. Eine Bibliothek, deren
+  Laufwerk im Schrank liegt, sagt das, statt zu scheitern.
 
 [**Vollständige Dokumentation →**](docs/de/15-bibliotheksindex.md)
 

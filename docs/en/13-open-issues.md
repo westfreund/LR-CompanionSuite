@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r44.0.1 · Build date 2026-09-20**
+**Revision r44.1.0 · Build date 2026-09-20**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -912,12 +912,12 @@ still nothing more than an idea.
 
 ### O-42 · The index's own location, from the window
 `--index PATH` works on every `lrms` command, `lrms gui` included, and
-`LRFC_CONFIG_DIR` moves the whole configuration directory. What is missing is a
-way to see and change it from the window, where somebody who opened the suite
-from a tile has no command line to pass a flag on. **Next:** the current path,
-its size and a chooser on the Settings tab, remembered in the preferences
-beside the language. Raised by Andreas on 18 September 2026 while asking where
-the index lives.
+`LRFC_CONFIG_DIR` moves the whole configuration directory. Seeing it is done:
+the Libraries tab has named the index file since r39.0.0. **What is missing is
+changing it** from the window, where somebody who opened the suite from a tile
+has no command line to pass a flag on. **Next:** a chooser beside that label,
+remembered in the preferences beside the language and the colours. Raised by
+Andreas on 18 September 2026 while asking where the index lives.
 
 ### O-43 · Exporting in groups so no masking data is lost
 Only one library's `.lrcat-data` can come along in a merge (see O-40). Since
@@ -947,6 +947,47 @@ ours, so removing them unasked would be the wrong instinct; naming them in the
 dialog would not. **Next:** list them among what is in the way, and let the
 operator decide.
 
+### O-48 · Reaching a thing from where it is shown ✔ r43.0.0
+Andreas, 20 September 2026, after a day of using the suite: a launcher tile
+should start its tool when the tile is clicked, not only its button; a right
+click on a library should open it in Lightroom; a right click on a folder
+should open a window there; and a finished export should offer to keep the
+settings that produced it. Four wishes with one shape — the interface knew the
+path and made him read it off a row and type it somewhere else.
+
+**Delivered.** The whole tile is clickable and says so with the pointer. A
+shared module (`gui/menus.py`, over the Qt-free `reveal.py`) puts *Open in
+Lightroom*, *Show in Finder/Explorer* and *Copy the path* on six lists in
+three windows; a library whose drive is in a cupboard says so instead of
+failing. After an export — and its merge, if one was asked for —
+LR-MetaSearch offers to keep the settings: into the chosen profile if it has
+changed, as a new one if none is chosen, and silently not at all if nothing
+has.
+
+**It did not work at all until r44.0.1.** The menu object was collected the
+moment each window finished building itself, because PySide holds a bound
+method connected to a signal only weakly, so every right click did nothing
+anywhere for one revision. And one window was left out entirely — O-47.
+
+### O-49 · A window design of one's own ✔ r44.0.0
+Andreas, 20 September 2026: "could we move to a window design based on light
+turquoise tones? Perhaps even a settable colour scheme?"
+
+**Delivered** as seven schemes under *Actions → Colours*, one choice for the
+whole suite, remembered beside the language and settable from a terminal with
+`lrcs --colours <name>` — which is the way back when a window has been left in
+colours nobody can read. Turquoise dark is the default, because the suite is
+used beside Lightroom and a bright window next to a dark one is a lamp in the
+corner of your eye. The colours are data in `colours.py` with no Qt in them;
+`gui/theme.py` alone turns a scheme into a palette, and a test holds that
+line. Every scheme's contrast is checked by a test rather than by eye.
+
+**What it cost to learn:** an application stylesheet makes Qt draw every tick
+box itself, and without a rule that is a bare check mark with no box — an
+unticked row showing nothing, which is r40.0.x returning by another door. The
+theme draws them deliberately now. See also O-46, which is the part of the
+wish that was not built.
+
 ### O-46 · A colour scheme per profile, not only per suite
 r44.0.0 makes the scheme one setting for the whole suite, which is what
 Andreas chose when asked. His reason for wanting schemes at all, though, was
@@ -959,6 +1000,19 @@ loaded, and a jarring one if it happens without warning. **Next:** if it is
 wanted, an optional `colours` field on a search profile, empty meaning *leave
 the window as it is* — never a required one, or every old profile would drag
 the suite back to whatever was default when it was saved.
+
+### O-47 · LR-FolderCraft's window has no right click
+Andreas asked for a right click "everywhere libraries are shown". r43.0.0 gave
+it to six lists in three windows — LR-MetaSearch's libraries, its search hits
+and its scan roots, the LR-CheckVersion table and the LR-LinkRepair
+candidates — and left out the one window that was there first. LR-FolderCraft
+shows a catalog path on its Library tab and a folder tree on Folders & rules,
+and neither offers to open or reveal anything. The menu is one shared module
+(`gui/menus.py`), so this is an install and two lookups, not a design.
+**Next:** `Reveal` on the catalog field and on the folder table, with the
+folder row answering with its real path on disk rather than its display name.
+Found by the r44.1.0 documentation audit, which is also how the wrong count
+("seven lists in four windows") came to light.
 
 ### O-20 · Localisation beyond EN/DE
 `rules.py` holds month and weekday names in a dictionary keyed by language, and

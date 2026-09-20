@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r44.0.1 · Build-Datum 2026-09-20**
+**Revision r44.1.0 · Build-Datum 2026-09-20**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -116,6 +116,16 @@ Spaltennamen des Lightroom-Katalogs) ohnehin englisch sind.
 Build a cross-platform command line tool with a text user interface that
 reorganises the folder structure of an Adobe Lightroom Classic library, without
 breaking the catalog's connection to the image files.
+
+That is where this began, and it is still the first thing to build. What it
+grew into, and what the requirements below are really describing, is a *suite*:
+four tools that share one core, one configuration and one launcher window —
+the folder reorganiser, an index and search across every library you own, a
+mender for catalog links that lead nowhere, and a report on what state each
+library is in. Build the first one properly and the others are additions to a
+shape that already exists; build it as one program with four modes and they
+are not. A tool of the suite owns its command, its mark, its window and its
+chapter of the documentation.
 
 ## Problem
 
@@ -714,6 +724,40 @@ pre-flight checks, execute with a progress callback. Then:
   fail. Where the real path ends in something modal, give that step a small
   method of its own so a headless run can stop just short of it -- a
   toolkit's `exec` usually cannot be replaced from the test.
+* **Stamping a revision on every document is a job for an anchored regex, not
+  for `sed`.** Some documents keep old revision numbers on purpose — a history
+  table, a backlog, an FAQ that says "since rN" — and a blind replace across
+  the tree rewrites history into a lie. Touch only the one header line, one
+  substitution per file, then grep for the new number and look at every hit.
+* **Adding a second tool to the suite touches more than you think, in order:**
+  the single version file and the packaging entry point, a package for the new
+  tool modelled on the last one, an icon pair created before anything else,
+  the launcher's registry, a full bilingual documentation sweep, and every
+  install script. In a script that repeats a section per command, check *every*
+  item and not the first: one installer pointed every command shim at the same
+  executable, correct for the first two and wrong for the third.
+* **Validate a generated asset with a parser that reports a position.** A
+  double hyphen inside an XML comment renders a blank image and the toolkit
+  says only "not valid"; a real parser names the line and column.
+* **A synthetic fixture is a newer file than the ones in the wild.** Guard
+  every new database column with a check that it exists before joining on it,
+  add a regression test that removes it from the fixture, and verify against a
+  real file when one can be had.
+* **One module owns opening the data store.** State the platform quirk once
+  (here: a photography drive is exFAT, exFAT has no advisory locking, and the
+  obvious read-only open then fails) and make one function the only way in —
+  or a later feature grows its own opener and gets it wrong, which is exactly
+  what happened twice.
+* **The window icon the task bar reads is the application's, not the
+  window's.** Set it on both. Same shape as the palette rule above.
+* **A screenshot generator re-renders everything.** Expect cosmetic diffs in
+  the images you did not change — and look at each one before discarding it as
+  noise, because anything that changed because the *interface* changed is not
+  noise. A launcher picture was reverted as noise ten releases running while
+  it showed two tiles for three.
+* **An appearance setting must be reachable without the window.** Offer
+  `--colours <name>` on the command line too: a scheme that makes a window
+  unreadable cannot be changed from inside that window.
 * **A map of the code is a hand-kept list beside a directory that grows.** Two
   modules were missing from the architecture document, each for a couple of
   revisions, which is about how long it takes for a map to stop being consulted
@@ -831,9 +875,13 @@ pre-flight checks, execute with a progress callback. Then:
 
 * Folder structures as an ordered list of levels; each level a template of
   literal text plus placeholders. Unlimited levels, freely combinable.
-* Placeholders for year, 2-digit year, month, day, hour, minute, month name,
-  short month, quarter, ISO week, ISO year, weekday, day of year, camera model,
-  camera slug, camera serial, lens, file format, extension, original folder.
+* Placeholders for year, 2-digit year, month, padded and unpadded day, hour,
+  minute, month name, short month, quarter, ISO week, ISO year, weekday, short
+  weekday, day of year, camera model, camera slug, camera serial, lens, lens
+  slug, file format, extension, lower-case extension, original folder, folder
+  label — and, from the photograph itself, rating, colour label, ISO band and
+  focal-length band. Thirty of them by the end, which is worth knowing before
+  you write the list into prose somewhere: derive that number, never type it.
 * Ready made presets (day, year/month/day, year/week, camera/day, ...).
 * Two placement modes: build the structure below the current folder, or build a
   new tree elsewhere and register it as an additional root folder.
@@ -876,9 +924,13 @@ pre-flight checks, execute with a progress callback. Then:
 * Unique revisioning where every feature extension is a MAJOR bump. Revision
   and build date shown in every interface and every log header, from a single
   source of truth.
-* Documentation in English and German, kept in parallel: overview, installation,
-  usage, structures, how it works, safety, architecture, development
-  continuation, versioning, FAQ, open issues, prompts.
+* Documentation in English and German, kept in parallel: overview,
+  installation, before you start, usage, structures, safety, FAQ, how it
+  works, architecture, development continuation, versioning, history, open
+  issues, prompts, and a chapter per tool beyond the first. Number the files
+  so the two trees can be compared by a test. The history is the one nobody
+  forces you to write and the one that turns out to matter: it is where the
+  record of what has actually been proven against real data lives.
 * Installation scripts for macOS, Linux and Windows creating an isolated
   virtual environment.
 * Tests against a synthetic catalog so no Lightroom installation is required.
@@ -896,29 +948,47 @@ user's library without explicit consent. Commit and push at every milestone.
 ## 3. Entwicklung fortsetzen
 
 Der zum Weiterarbeiten nötige Kontext steht in
-[10-entwicklung.md](10-entwicklung.md) — aktueller Stand, was *nicht* erledigt ist,
-Teststrategie, wo welche Änderung hingehört und die vorbereitete
-GUI-Schnittstelle. [13-offene-punkte.md](13-offene-punkte.md) enthält den
-priorisierten Rückstand, die bereits getroffenen Entscheidungen und die noch
-offenen Fragen.
+[10-entwicklung.md](10-entwicklung.md) — aktueller Stand, was *nicht* erledigt
+ist, Teststrategie und wo welche Änderung hingehört.
+[13-offene-punkte.md](13-offene-punkte.md) enthält den priorisierten Rückstand,
+die bereits getroffenen Entscheidungen und die noch offenen Fragen.
+
+Drei Dinge sind nachweislich nicht erledigt, und sie sind die ehrliche Antwort
+auf „was fehlt noch": Das Windows-Installationsskript lief noch nie unter
+Windows (O-3), nur ein Lightroom-Katalogschema ist gegen eine echte Bibliothek
+verifiziert (O-4), und LR-FolderCrafts Fenster ist das einzige ohne
+Rechtsklick-Menü (O-47).
 
 ### Die Kurzfassung
 
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # 1.022 Tests sollten grün sein
+python -m pip install -e '.[dev]' && pytest        # 1.025 Tests sollten grün sein
 ```
+
+*Benutzt* wird die Suite aus einer eigenen, nicht-editierbaren Installation,
+nicht aus diesem Arbeitsverzeichnis — `~/.local/share/lr-companion-suite/venv`
+mit Startern in `~/.local/bin`. Nach jeder Änderung, die jemand sehen soll,
+`./install/install-macos.sh --with-gui --no-path` erneut laufen lassen; es ist
+idempotent und benutzt die vorhandene Umgebung weiter. Wer das auslässt,
+betrachtet einen Stand von vor der eigenen Änderung.
 
 Danach in dieser Reihenfolge lesen:
 
 1. `CLAUDE.md` — die Übergabe, und was man nicht neu herleiten muss
 2. `docs/de/10-entwicklung.md` — wo die Dinge stehen
-3. `docs/de/13-offene-punkte.md` — was als Nächstes ansteht (beginnend bei O-1)
-4. `docs/de/08-funktionsweise.md` — die Katalog-Interna
-5. `src/lrcompanion/planner.py` — das Herzstück des Ordnerwerkzeugs
-6. `src/lrcompanion/metasearch/store.py` — der Index und was er enthält
-7. `src/lrcompanion/gui/app.py` — das Qt-Frontend, falls die Oberfläche dran ist
+3. `docs/de/09-architektur.md` — die Modulkarte und die Regel, dass kein
+   Kernmodul eine Oberfläche kennt
+4. `docs/de/13-offene-punkte.md` — was als Nächstes ansteht. O-1 und O-2 sind
+   geschlossen; die lebenden beginnen bei O-3, die aktuelle Arbeit ab O-42
+5. `docs/de/08-funktionsweise.md` — die Katalog-Interna
+6. `src/lrcompanion/planner.py` — das Herzstück des Ordnerwerkzeugs
+7. `src/lrcompanion/metasearch/store.py` — der Index und was er enthält
+8. `src/lrcompanion/suite/launcher.py` und `src/lrcompanion/colours.py` — die
+   Suite als Ganzes: das Fenster, das die Werkzeuge anbietet, und die
+   Einstellungen, die der Person gehören und nicht einem Werkzeug
+9. `src/lrcompanion/gui/app.py` — das Qt-Frontend, falls die Oberfläche dran ist
 
 ### Prompt zum Fortsetzen mit einem KI-Assistenten
 
@@ -942,8 +1012,9 @@ nummeriert) und docs/de/08-funktionsweise.md (Katalog-Interna und
 Ausführungsreihenfolge).
 
 Konventionen: Python-3.9-Basis mit `from __future__ import annotations`; kein
-Kernmodul darf aus cli, tui, gui oder metasearch importieren (ein Test wacht
-darüber); jede Zustandsänderung läuft über logging_setup.step(); jede
+Kernmodul darf aus einer Oberfläche (cli, tui, gui) oder aus dem Paket eines
+Werkzeugs importieren — metasearch, linkrepair, checkversion, suite (ein Test
+wacht über zwei davon, die Regel gilt für alle); jede Zustandsänderung läuft über logging_setup.step(); jede
 Feature-Erweiterung erhöht die Hauptversion und bekommt ein deutsches
 Einwort-Codename, verhaltensneutrale Arbeit erhöht die Nebenversion; die
 gesamte Dokumentation existiert auf Englisch und Deutsch und beide Fassungen

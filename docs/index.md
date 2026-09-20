@@ -3,14 +3,14 @@ hide:
   - navigation
 ---
 
-# Three tools that sit beside Adobe Lightroom Classic
+# Four tools that sit beside Adobe Lightroom Classic
 
 <p align="center">
   <img src="images/brand/suite-128-dark.png" alt="LR-CompanionSuite" width="96" height="96">
 </p>
 
 **LR-CompanionSuite** is free, open source, and has no account, no telemetry and
-no cost. It holds three tools:
+no cost. It holds four tools:
 
 | | | |
 | :---: | --- | --- |
@@ -19,7 +19,7 @@ no cost. It holds three tools:
 | <img src="images/brand/linkrepair-64-dark.png" width="40" alt=""> | **LR-LinkRepair** · `lrlink` | Mend catalog links that lead nowhere after a drive was renamed or a library moved — never without proof, never on a drive marked as a backup. |
 | <img src="images/brand/checkversion-64-dark.png" width="40" alt=""> | **LR-CheckVersion** · `lrcheck` | What state every library is in — photographs, folders, flags, stars, colours — and which are behind the version Lightroom writes today. Reads only. |
 
-`lrcs` opens a launcher offering all three.
+`lrcs` opens a launcher offering all four.
 
 [Install them](en/02-installation.md) ·
 [Read the safety story](en/06-safety.md) ·
@@ -200,10 +200,10 @@ window already keeps.
 ---
 ---
 
-# Drei Werkzeuge, die neben Adobe Lightroom Classic stehen
+# Vier Werkzeuge, die neben Adobe Lightroom Classic stehen
 
 **LR-CompanionSuite** ist frei, quelloffen, ohne Konto, ohne Telemetrie,
-kostenlos. Sie enthält drei Werkzeuge:
+kostenlos. Sie enthält vier Werkzeuge:
 
 | | | |
 | :---: | --- | --- |
@@ -212,7 +212,7 @@ kostenlos. Sie enthält drei Werkzeuge:
 | <img src="images/brand/linkrepair-64-dark.png" width="40" alt=""> | **LR-LinkRepair** · `lrlink` | Katalogverknüpfungen reparieren, die ins Leere zeigen, nachdem ein Laufwerk umbenannt oder eine Bibliothek verschoben wurde — nie ohne Beweis, nie auf einem als Backup markierten Laufwerk. |
 | <img src="images/brand/checkversion-64-dark.png" width="40" alt=""> | **LR-CheckVersion** · `lrcheck` | In welchem Zustand jede Bibliothek ist — Fotos, Ordner, Flags, Sterne, Farben — und welche hinter dem Stand zurückliegen, den Lightroom heute schreibt. Liest nur. |
 
-`lrcs` öffnet einen Startbildschirm, der alle drei anbietet.
+`lrcs` öffnet einen Startbildschirm, der alle vier anbietet.
 
 [Installieren](de/02-installation.md) ·
 [Wie sicher das ist](de/06-sicherheit.md) ·

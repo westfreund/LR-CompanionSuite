@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r44.0.1 · Build date 2026-09-20**
+**Revision r44.1.0 · Build date 2026-09-20**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -224,6 +224,10 @@ lrms find --keyword Wedding --paths               # paths only, one per line
 | `--min-rating` | at least this many stars |
 | `--with-gps` | only photographs with a position |
 | `--include-copies` | count virtual copies too |
+| `--min-iso`, `--max-iso` | ISO at least / at most this |
+| `--min-focal`, `--max-focal` | focal length in mm, at least / at most |
+| `--only-copies` | virtual copies *instead of* the originals |
+| `--include-superseded` | also search libraries the scan judged to be copies of another |
 | `--has-ai-masks` | only photographs with an AI-based mask (Select Sky/Subject, Denoise) |
 | `--has-masks` | only photographs with any local adjustment mask |
 | `--group NAME` | every photograph in this saved group, in addition to the above |
@@ -464,11 +468,15 @@ Lightroom itself and is therefore right: develop settings, keywords,
 collections, ratings, all of it.
 
 ```
-  Selection.lrcat                    20 of 6,043  (10.5 MB)
+  Auswahl-Bibliotheken/shootings-Auswahl.lrcat      20 of 6,043  (10.5 MB)
 
 Open each in Lightroom, then use File > Import from Another Catalog to merge
-them into the catalog you want.
+them into the catalog you want — or tick the merge and have one built for you.
 ```
+
+Each copy is named after the library it came from, so it cannot be taken for
+that library, and they sit in `Auswahl-Bibliotheken/` one level below the
+export folder.
 
 ### Where the export goes
 
@@ -661,7 +669,8 @@ Note:
 - The original is only read. The copy is taken together with its write-ahead
   log, so whatever Lightroom did last comes along.
 - A virtual copy brings its master with it — it cannot exist without one.
-- The target directory has to be empty.
+- The target folder does not have to be empty — only the names this run is
+  about to write must be free, and it says which are not.
 - The `.lrcat-data` directory comes along; see above.
 - The **image files are not copied.** The reduced catalog points at the same
   files as before. To take the photographs along, use Lightroom's option to

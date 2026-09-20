@@ -5,7 +5,7 @@ open it; wherever a folder is shown, a right click should open a window there.
 Both were already possible -- by reading a path out of a table and typing it
 somewhere else, which is the kind of thing an interface exists to save.
 
-One module, because there are seven such tables across four windows and the
+One module, because there are six such lists across three windows and the
 wording has to be the same in all of them. The strings live here rather than in
 each window's own table: they say what the *system* does, not what the tool
 does, and three copies of "Show in Finder" would have drifted apart.

@@ -1,6 +1,6 @@
 # FAQ
 
-**Revision r44.0.1 · Build date 2026-09-20**
+**Revision r44.1.0 · Build date 2026-09-20**
 
 ## Safety and data
 
@@ -129,6 +129,19 @@ selects that mode with it.
 Yes, with `--placement new-tree --target-root /Volumes/Other/Sorted`. Files are
 copied, checksum-verified and only then removed from the source; the target is
 registered as an additional root folder in the catalog.
+
+### Does a merge lose my AI masks?
+
+No — it leaves their *data* behind, which is not the same thing. The develop
+settings still say what every mask is; only the pixels Lightroom computed have
+to be computed again. Select the photographs in the Grid and use **Settings ›
+Update AI Settings** (⌥⌘U on a Mac, Ctrl+Alt+U on Windows). Andreas confirmed
+this on a merged catalog of his own.
+
+Only one library's masking store can travel with a merge, so LR-MetaSearch
+picks the one the merged photographs actually need, names every photograph
+whose data stays behind — in the window and in a CSV beside the result — and
+shows the steps above straight afterwards. The command line prints them too.
 
 ### The window is suddenly dark — did something break?
 

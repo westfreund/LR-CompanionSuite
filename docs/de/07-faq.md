@@ -1,6 +1,6 @@
 # FAQ
 
-**Revision r44.0.1 · Build-Datum 2026-09-20**
+**Revision r44.1.0 · Build-Datum 2026-09-20**
 
 ## Sicherheit und Daten
 
@@ -139,6 +139,21 @@ Ordner zu benennen wählt den Modus gleich mit.
 Ja, mit `--placement new-tree --target-root /Volumes/Anderes/Sortiert`. Die
 Dateien werden kopiert, per Prüfsumme verifiziert und erst dann an der Quelle
 entfernt; das Ziel wird als zusätzlicher Stammordner im Katalog registriert.
+
+### Gehen beim Zusammenführen meine KI-Masken verloren?
+
+Nein — es bleiben ihre *Daten* zurück, und das ist nicht dasselbe. Die
+Entwicklungseinstellungen sagen weiterhin, was jede Maske ist; nur die von
+Lightroom berechneten Bildpunkte müssen neu berechnet werden. Die Fotos in der
+Rasteransicht auswählen und **Einstellungen › KI-Einstellungen aktualisieren**
+benutzen (⌥⌘U am Mac, Strg+Alt+U unter Windows). Andreas hat das an einem
+eigenen zusammengeführten Katalog bestätigt.
+
+Nur der Maskenspeicher einer Bibliothek kann beim Zusammenführen mitkommen,
+also wählt LR-MetaSearch den, den die zusammengeführten Fotos wirklich
+brauchen, benennt jedes Foto, dessen Daten zurückbleiben — im Fenster und in
+einer CSV neben dem Ergebnis — und zeigt die Schritte oben direkt danach. Die
+Kommandozeile gibt sie ebenfalls aus.
 
 ### Das Fenster ist plötzlich dunkel — ist etwas kaputt?
 

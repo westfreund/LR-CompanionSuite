@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r44.0.1 · Build date 2026-09-20**
+**Revision r44.1.0 · Build date 2026-09-20**
 
 ## Guiding rule
 
@@ -104,6 +104,7 @@ LR-FolderCraft/
 │   ├── suite/                       the launcher over all four
 │   │   ├── __init__.py             the list of tools
 │   │   ├── launcher.py             the window of tiles
+│   │   ├── i18n.py                 the launcher's own strings, EN and DE
 │   │   └── cli.py                  the `lrcs` command
 │   └── gui/
 │       ├── app.py                   the Qt main window, in five tabs
@@ -113,7 +114,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           1,022 tests, synthetic catalog fixture
+├── tests/                           1,025 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```

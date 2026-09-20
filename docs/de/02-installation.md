@@ -1,6 +1,6 @@
 # Installation
 
-**Revision r44.0.1 · Build-Datum 2026-09-20**
+**Revision r44.1.0 · Build-Datum 2026-09-20**
 
 LR-FolderCraft ist ein Python-Paket. Die Installationsskripte legen eine
 isolierte virtuelle Umgebung an, sodass am System-Python nichts verändert wird.
@@ -31,7 +31,8 @@ Das Skript:
 2. prüft, ob `venv` und `sqlite3` vorhanden sind,
 3. legt `~/.local/share/lr-companion-suite/venv` an,
 4. installiert LR-FolderCraft samt TUI,
-5. schreibt die Starter `lrcs`, `lrfc` und `lrms` nach `~/.local/bin`,
+5. schreibt die Starter `lrcs`, `lrfc`, `lrms`, `lrlink` und `lrcheck` nach
+   `~/.local/bin` (dazu einen Alias `lr-companion-suite`),
 6. **nimmt dieses Verzeichnis in den PATH auf**, indem es eine Zeile an die
    Startdatei anhängt, die Ihre Shell tatsächlich liest (`~/.zshrc` bei zsh,
    `~/.bash_profile` oder `~/.bashrc` bei bash,
@@ -112,12 +113,14 @@ powershell -ExecutionPolicy Bypass -File .\install\install-windows.ps1
 `-ExecutionPolicy Bypass` gilt nur für diesen einen Aufruf und ändert die
 Systemrichtlinie nicht.
 
-Das Skript legt `%LOCALAPPDATA%\LR-CompanionSuite\venv` an, schreibt `lrfc.cmd`
-nach `%LOCALAPPDATA%\Programs\bin` und ergänzt dieses Verzeichnis im
+Das Skript legt `%LOCALAPPDATA%\LR-CompanionSuite\venv` an, schreibt `lrcs.cmd`,
+`lrfc.cmd`, `lrms.cmd`, `lrlink.cmd`, `lrcheck.cmd` und
+`lr-companion-suite.cmd` nach `%LOCALAPPDATA%\Programs\bin` und ergänzt dieses Verzeichnis im
 **Benutzer**-PATH (nicht im System-PATH). **Danach ein neues Terminalfenster
 öffnen**, damit die PATH-Änderung wirkt.
 
-Optionen: `-NoTui`, `-WithGui`, `-NoGui`, `-Check`, `-Recreate`, `-Prefix VERZ`,
+Optionen: `-NoTui`, `-WithGui`, `-NoGui`, `-NoApp`, `-Check`, `-Recreate`,
+`-Prefix VERZ`,
 `-BinDir VERZ`, `-Uninstall`. Es prüft und repariert genauso wie das
 macOS-Skript.
 
@@ -229,6 +232,22 @@ auf macOS also, was in den Systemeinstellungen steht, und nicht, was `LANG` im
 Terminal gerade behauptet.
 
 Abgelegt wird sie in `preferences.json` neben den Profilen.
+
+
+### Die Farben
+
+Dieselbe Datei merkt sich, in welchem Farbschema alle Fenster gezeichnet
+werden. Gewählt wird es in jedem Fenster unter **Aktionen → Farben** oder im
+Terminal:
+
+```bash
+lrcs --colours teal-dark       # die Voreinstellung: Türkis auf Lightrooms Grau
+lrcs --colours system          # was das Betriebssystem zeichnet
+lrcs --list                    # nennt eingestellte Sprache und Farben
+```
+
+Sieben Schemata stehen zur Wahl; die [Bedienung](04-bedienung.md#die-farben)
+beschreibt sie.
 
 ## Deinstallation
 

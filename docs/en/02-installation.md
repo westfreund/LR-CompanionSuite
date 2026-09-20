@@ -1,6 +1,6 @@
 # Installation
 
-**Revision r44.0.1 · Build date 2026-09-20**
+**Revision r44.1.0 · Build date 2026-09-20**
 
 LR-FolderCraft is a Python package. The installers create an isolated virtual
 environment so nothing is added to your system Python.
@@ -30,7 +30,8 @@ The installer:
 2. checks that `venv` and `sqlite3` are available,
 3. creates `~/.local/share/lr-companion-suite/venv`,
 4. installs LR-FolderCraft with the TUI extra,
-5. writes launchers `lrcs`, `lrfc` and `lrms` into `~/.local/bin`,
+5. writes launchers `lrcs`, `lrfc`, `lrms`, `lrlink` and `lrcheck` into
+   `~/.local/bin` (plus an `lr-companion-suite` alias),
 6. **puts that directory on your PATH** by appending one line to the startup
    file your shell actually reads (`~/.zshrc` for zsh, `~/.bash_profile` or
    `~/.bashrc` for bash, `~/.config/fish/config.fish` for fish), unless it is
@@ -109,13 +110,14 @@ powershell -ExecutionPolicy Bypass -File .\install\install-windows.ps1
 The `-ExecutionPolicy Bypass` applies to this one invocation only; it does not
 change your system policy.
 
-The installer creates `%LOCALAPPDATA%\LR-CompanionSuite\venv`, writes `lrfc.cmd`
+The installer creates `%LOCALAPPDATA%\LR-CompanionSuite\venv`, writes `lrcs.cmd`, `lrfc.cmd`, `lrms.cmd`, `lrlink.cmd`, `lrcheck.cmd` and
+`lr-companion-suite.cmd`
 into `%LOCALAPPDATA%\Programs\bin` and adds that directory to your **user**
 PATH (not the system PATH). **Open a new terminal window afterwards** so the
 PATH change takes effect.
 
-Options: `-NoTui`, `-WithGui`, `-NoGui`, `-Check`, `-Recreate`, `-Prefix DIR`,
-`-BinDir DIR`, `-Uninstall`. It checks and repairs the same way the macOS
+Options: `-NoTui`, `-WithGui`, `-NoGui`, `-NoApp`, `-Check`, `-Recreate`,
+`-Prefix DIR`, `-BinDir DIR`, `-Uninstall`. It checks and repairs the same way the macOS
 script does.
 
 ### No Python?
@@ -222,6 +224,20 @@ somebody chooses, the computer's own setting decides — on macOS that is what
 System Settings says, not what the terminal's `LANG` happens to be.
 
 It is kept in `preferences.json` beside the profiles.
+
+
+### The colours
+
+The same file remembers which colour scheme every window is drawn in. It is
+chosen under **Actions → Colours** in any window, or from a terminal:
+
+```bash
+lrcs --colours teal-dark       # the default: turquoise on Lightroom's grey
+lrcs --colours system          # whatever the operating system draws
+lrcs --list                    # says which language and colours are set
+```
+
+Seven schemes are offered; [Usage](04-usage.md#the-colours) describes them.
 
 ## Uninstalling
 

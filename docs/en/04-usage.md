@@ -1,6 +1,6 @@
 # Usage
 
-**Revision r44.0.1 · Build date 2026-09-20**
+**Revision r44.1.0 · Build date 2026-09-20**
 
 > **Close Lightroom Classic before running `apply`.** The tool refuses to start
 > if it finds Lightroom's lock file, but a catalog that Lightroom opens *while*
@@ -308,6 +308,25 @@ next time it is plugged into a Mac.
 library is shared with a system that struggles with Unicode. Illegal characters
 (`< > : " / \ | ? *`), trailing dots and Windows device names (`CON`, `LPT1`, …)
 are always handled, on every platform.
+
+## The launcher
+
+```bash
+lrcs                                              # the window that offers all four
+lrcs --list                                       # name them instead, and say
+                                                  # which language and colours are set
+```
+
+One tile per tool, each with its mark, its name, what it does and the command
+that starts it without the launcher. **Clicking anywhere on a tile starts that
+tool** — the button is still there, because it says what the click will do and
+because a keyboard reaches it, but the whole card is the target. A tool opened
+this way is a window of its own; the launcher stays open behind it, and
+closing the launcher does not close what it opened.
+
+The **Actions** menu carries the two settings that belong to the person rather
+than to a tool: the language and the colours. Both hold for every window in
+the suite.
 
 ## The graphical interface
 
@@ -747,9 +766,10 @@ into a state it was never in. Now each catalog's runs are under that catalog.
 
 The **catalog backup is deliberately not there.** A 700 MB copy beside the
 original, on the same drive, survives a mistake but not the drive. It keeps
-going to the configuration directory and `run.json` records where. Point
-`--backup-dir` at the catalog folder if portability matters more to you than
-surviving a dead disk.
+going to the configuration directory and `run.json` records where. Set `LRFC_BACKUP_DIR` to the catalog folder if portability matters more to
+you than surviving a dead disk — or put a `backup_dir` in a saved profile.
+There is no `--backup-dir` flag: it was written here for one that never
+existed.
 
 If the volume is read-only or full, the run still happens: the records fall
 back to the configuration directory and the result says so.

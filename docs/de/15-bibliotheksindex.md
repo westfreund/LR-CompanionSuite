@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r44.0.1 · Build-Datum 2026-09-20**
+**Revision r44.1.0 · Build-Datum 2026-09-20**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -234,6 +234,10 @@ lrms find --keyword Hochzeit --paths              # nur Pfade, zeilenweise
 | `--min-rating` | mindestens so viele Sterne |
 | `--with-gps` | nur Fotos mit Position |
 | `--include-copies` | virtuelle Kopien mitzählen |
+| `--min-iso`, `--max-iso` | ISO mindestens / höchstens |
+| `--min-focal`, `--max-focal` | Brennweite in mm, mindestens / höchstens |
+| `--only-copies` | virtuelle Kopien *statt* der Originale |
+| `--include-superseded` | auch Bibliotheken durchsuchen, die der Scan für Kopien einer anderen hält |
 | `--has-ai-masks` | nur Fotos mit KI-basierter Maske (Himmel/Motiv auswählen, Denoise) |
 | `--has-masks` | nur Fotos mit irgendeiner lokalen Korrekturmaske |
 | `--group NAME` | jedes Foto in dieser gespeicherten Gruppe, zusätzlich zum Obigen |
@@ -486,7 +490,7 @@ Lightroom selbst geschrieben und ist damit richtig — Entwicklungseinstellungen
 Stichwörter, Sammlungen, Bewertungen, alles.
 
 ```
-  Auswahl.lrcat                      20 von 6.043  (10,5 MB)
+  Auswahl-Bibliotheken/shootings-Auswahl.lrcat      20 von 6.043  (10,5 MB)
 
 Jeden in Lightroom öffnen und über Datei > Aus anderem Katalog importieren
 in den gewünschten Katalog zusammenführen.
@@ -695,7 +699,8 @@ Beachten Sie:
   Write-Ahead-Log, damit auch das mitkommt, was Lightroom zuletzt getan hat.
 - Eine virtuelle Kopie zieht ihr Original mit — ohne dieses kann sie nicht
   bestehen.
-- Der Zielordner muss leer sein.
+- Der Zielordner muss nicht leer sein — frei sein müssen nur die Namen, die
+  dieser Lauf schreiben wird, und er sagt, welche es nicht sind.
 - Das `.lrcat-data`-Verzeichnis kommt mit; siehe oben.
 - Die **Bilddateien werden nicht mitkopiert.** Der reduzierte Katalog verweist
   auf dieselben Dateien wie zuvor. Wer die Fotos mitnehmen will, benutzt in

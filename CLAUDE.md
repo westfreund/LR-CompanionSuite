@@ -27,7 +27,7 @@ Lint: `ruff check src tests && ruff format --check src tests`.
 
 **Andy runs the suite from a separate, non-editable install**, not this
 checkout's own `.venv`: `~/.local/share/lr-companion-suite/venv`, with
-wrapper scripts at `~/.local/bin/{lrcs,lrfc,lrms,lrlink}`. After any change he
+wrapper scripts at `~/.local/bin/{lrcs,lrfc,lrms,lrlink,lrcheck}`. After any change he
 should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
 (idempotent, reuses the existing venv) — otherwise he is testing a stale build.
 
@@ -143,10 +143,10 @@ verified against Andreas's own drive, add the row in the same commit.
 
 ## Where things stand
 
-At the time this file was last touched: **r44.0.0 "Eingefärbt"**, four tools
+At the time this file was last touched: **r44.1.0**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-1,022 tests, all green. Check `src/lrcompanion/version.py` and
+1,025 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 
@@ -192,6 +192,21 @@ prove the test by reverting the fix and watching it fail. Where the real path
 ends in something modal, give it a small method of its own
 (`Reveal.show_menu`) so a headless run can stop just short of it —
 `QMenu.exec` cannot be replaced from Python.
+
+**A figure in prose goes stale in about two revisions, and a test that cannot
+fail hides it.** The r44.1.0 audit found the English README saying three tools
+and the German one two, both preset counts three short, the status tables
+counting eight pre-flight checks where there are nine and a tenth, and the
+versioning chapter quoting r43.0.0 to explain where the single source of truth
+lives. Worse than any of them: two tests existed to catch exactly this and
+could not. The flag check descended one level of subcommand, so the whole of
+`lrms find` went unchecked — six options were documented nowhere. The
+versioning check asked whether the current version appeared *anywhere in the
+file*, which the revision header at the top satisfied. **When you write a test
+that guards a document, make it fail on purpose once** — revert the fix and
+watch it go red — or you have written a comment. And prefer a test that reads
+the structure (the architecture map is now parsed as a tree, so two files
+called `i18n.py` can be told apart) over one that greps for a name.
 
 **A backlog entry that is built and not struck out stops being read.** Two of
 the six items in r34 had been finished in r20 and were still listed as open.

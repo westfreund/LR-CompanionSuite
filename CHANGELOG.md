@@ -16,6 +16,63 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [44.1.0] — 2026-09-20
+
+A documentation audit on its own, not as part of a change. Nothing here alters
+what the programs do.
+
+### Fixed in the documentation
+
+- **The suite has four tools.** The English README said three, the German one
+  said two, and neither table listed LR-CheckVersion. The website page said
+  three above a table of four.
+- **Fourteen presets**, not twelve, in both READMEs.
+- **Nine pre-flight checks**, and a tenth when sources are missing — the
+  status tables said eight.
+- **Six right-click lists in three windows**, not "seven in four": the
+  LR-FolderCraft window has none, which is now O-47 rather than a wrong
+  number.
+- The build-date badges had read 17 September since r38.
+- The versioning chapter quoted r43.0.0 and "Angeklickt" to explain where the
+  single source of truth lives.
+- `--backup-dir` does not exist and never did; the backup location comes from
+  `LRFC_BACKUP_DIR` or a profile's `backup_dir`.
+- The library index chapter still listed "the target directory has to be
+  empty" among its notes, 175 lines below the paragraph that replaced that
+  rule in r36.0.0.
+- The installers write five launchers and six Windows shims, not one and
+  three, and `-NoApp` was missing from the Windows options.
+- Six `lrms find` options were documented nowhere: `--min-iso`, `--max-iso`,
+  `--min-focal`, `--max-focal`, `--only-copies`, `--include-superseded`.
+- The revision table promised "every revision, in order" and had its last
+  three rows backwards; its lead-in still counted thirty-nine.
+
+### Added to the documentation
+
+- The launcher has a section of its own, and the colour choice is named where
+  the suite's other remembered settings are.
+- The verification table carries what was proven on 20 September, including
+  the two faults found by rendering a window and looking at it.
+
+### Tests
+
+Five, and two of them are repairs of tests that could not fail:
+
+- The flag check descended exactly one level of subcommand, so the whole of
+  `lrms find` was never checked. It now walks every parser, and immediately
+  found the six undocumented options above.
+- The versioning-example check asked whether the current version appeared
+  anywhere in the file — which the revision header at the top satisfied,
+  while the example below it sat three revisions back. It now reads the
+  assignment itself.
+- New: the revision rows must be in ascending order and match the changelog;
+  the tool count in prose must match `TOOLS`; the number of right-click lists
+  must match the code.
+
+1,025 tests.
+
+---
+
 ## [44.0.1] — 2026-09-20
 
 ### Fixed
@@ -25,8 +82,9 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
   weakly, and the object carrying the menu was stored nowhere, so it was
   collected as soon as the window had finished building itself and the
   connection went quietly dead. It is now a `QObject` owned by its table,
-  which lives exactly as long as there is a table to click on. All seven
-  lists in four windows were affected.
+  which lives exactly as long as there is a table to click on. All six lists
+  in three windows were affected — LR-FolderCraft's window has no such menu
+  yet, which is O-47.
 - The library lookup asked `self.sender()` for the table that was clicked.
   That answers about signals connected to the *window*, and the menu's signal
   is connected to the menu — so it named no table and the search guessed

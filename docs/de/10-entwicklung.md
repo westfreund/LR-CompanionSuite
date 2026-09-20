@@ -1,6 +1,6 @@
 # Entwicklung und Fortsetzung
 
-**Revision r44.0.1 · Build-Datum 2026-09-20**
+**Revision r44.1.0 · Build-Datum 2026-09-20**
 
 Dieses Dokument existiert, damit die Arbeit später fortgesetzt werden kann —
 von Ihnen, von jemand anderem oder von einem KI-Assistenten — ohne den Kontext
@@ -19,7 +19,7 @@ siehe die Verifikationstabelle in [12-historie.md](12-historie.md).
 | Katalog lesen/schreiben | vollständig, getestet |
 | Template-Engine | vollständig, 30 Platzhalter, 14 Vorlagen |
 | Planer | vollständig: Anker, Konflikte, Sidecars, Volume-Wechsel, idempotent |
-| Sicherheit | vollständig: 8 Prüfungen, Backup, Journal, Rollback, Undo, Verifikation |
+| Sicherheit | vollständig: 9 Vorabprüfungen (eine zehnte, wenn Quellen fehlen), Backup, Journal, Rollback, Undo, Verifikation |
 | CLI | vollständig: 13 Befehle (`lrfc`) |
 | TUI | vollständig: Laden, Planen, Ausführen, Live-Vorschau, EN/DE |
 | Index | vollständig: Einlesen (mit Ausnahmen und übergangenen Exportordnern), Suche mit Wertelisten, Dubletten, Export und Zusammenführen — Kommandozeile, Fenster und Terminal |
@@ -28,7 +28,7 @@ siehe die Verifikationstabelle in [12-historie.md](12-historie.md).
 | Verknüpfungsreparatur | vollständig: Plan, Anwenden (geprüfte Sicherung, Journal, Undo), eigenes Fenster, eigener Befehl `lrlink` (O-34) |
 | GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
 | Aussehen | fertig: sieben Farbschemata, eine Wahl für die ganze Suite, neben der Sprache gemerkt; Kontrast per Test geprüft |
-| Tests | 1.022 Tests, 84 % Abdeckung |
+| Tests | 1.025 Tests, 84 % Abdeckung |
 | CI | GitLab, Python 3.9–3.13 |
 | Dokumentation | vollständig, EN und DE |
 | Installationsskripte | macOS, Linux, Windows |

@@ -1,6 +1,6 @@
 # Bedienung
 
-**Revision r44.0.1 · Build-Datum 2026-09-20**
+**Revision r44.1.0 · Build-Datum 2026-09-20**
 
 > **Lightroom Classic vor `apply` schließen.** Das Werkzeug verweigert den
 > Start, wenn es Lightrooms Sperrdatei findet — ein Katalog, den Lightroom
@@ -308,6 +308,25 @@ wenn die Bibliothek mit einem System geteilt wird, das mit Unicode Mühe hat.
 Unzulässige Zeichen (`< > : " / \ | ? *`), abschließende Punkte und
 Windows-Gerätenamen (`CON`, `LPT1`, …) werden ohnehin immer behandelt, auf
 jeder Plattform.
+
+## Der Startbildschirm
+
+```bash
+lrcs                                              # das Fenster, das alle vier anbietet
+lrcs --list                                       # sie stattdessen aufzählen und sagen,
+                                                  # welche Sprache und Farben gesetzt sind
+```
+
+Eine Kachel je Werkzeug, mit Marke, Namen, dem, was es tut, und dem Befehl,
+der es ohne den Startbildschirm startet. **Ein Klick irgendwo auf die Kachel
+startet dieses Werkzeug** — der Knopf bleibt, weil er sagt, was der Klick tun
+wird, und weil eine Tastatur ihn erreicht, aber die ganze Karte ist das Ziel.
+Ein so geöffnetes Werkzeug ist ein eigenes Fenster; der Startbildschirm bleibt
+dahinter stehen, und ihn zu schließen schließt nicht, was er geöffnet hat.
+
+Das Menü **Aktionen** trägt die beiden Einstellungen, die der Person gehören
+und nicht einem Werkzeug: die Sprache und die Farben. Beide gelten für jedes
+Fenster der Suite.
 
 ## Die grafische Oberfläche
 
@@ -764,7 +783,9 @@ Die **Katalogsicherung liegt bewusst nicht dort.** Eine 700-MB-Kopie neben dem
 Original, auf demselben Laufwerk, übersteht einen Fehler, aber nicht das
 Laufwerk. Sie geht weiterhin ins Konfigurationsverzeichnis, und `run.json`
 vermerkt wohin. Wer Portabilität höher gewichtet als die Unabhängigkeit vom
-Laufwerk, richtet `--backup-dir` auf den Katalogordner.
+Laufwerk, setzen Sie `LRFC_BACKUP_DIR` auf den Katalogordner — oder tragen Sie
+`backup_dir` in eine gespeicherte Vorlage ein. Einen Schalter `--backup-dir`
+gibt es nicht; er stand hier für etwas, das es nie gab.
 
 Ist das Volume schreibgeschützt oder voll, läuft der Lauf trotzdem: Die
 Aufzeichnungen fallen auf das Konfigurationsverzeichnis zurück, und das Ergebnis

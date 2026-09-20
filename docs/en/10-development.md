@@ -1,6 +1,6 @@
 # Development and continuation
 
-**Revision r44.0.1 · Build date 2026-09-20**
+**Revision r44.1.0 · Build date 2026-09-20**
 
 This document exists so that work can be picked up later — by you, by someone
 else, or by an AI assistant — without reconstructing context from the code.
@@ -18,7 +18,7 @@ against real libraries as it was built — see the verification table in
 | Catalog read/write | complete, tested |
 | Template engine | complete, 30 tokens, 14 presets |
 | Planner | complete: anchors, conflicts, sidecars, cross-volume, idempotent |
-| Safety | complete: 8 checks, backup, journal, rollback, undo, verification |
+| Safety | complete: 9 pre-flight checks (a tenth when sources are missing), backup, journal, rollback, undo, verification |
 | CLI | complete: 13 commands (`lrfc`) |
 | TUI | complete: load, plan, apply, live preview, EN/DE |
 | Index | complete: scanning (with exclusions and export folders walked past), searching with value lists, duplicates, export and merge — command line, window and terminal |
@@ -27,7 +27,7 @@ against real libraries as it was built — see the verification table in
 | Link repair | complete: plan, apply (verified backup, journal, undo), own window, own command `lrlink` (O-34) |
 | GUI | complete: Qt in five tabs, all settings, folder decisions, profiles, progress |
 | Appearance | complete: seven colour schemes, one choice for the whole suite, remembered beside the language; contrast checked by test |
-| Tests | 1,022 tests, 84 % coverage |
+| Tests | 1,025 tests, 84 % coverage |
 | CI | GitLab, Python 3.9–3.13 |
 | Docs | complete, EN and DE |
 | Installers | macOS, Linux, Windows |
