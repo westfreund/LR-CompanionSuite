@@ -57,7 +57,8 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
   **Andy authorised pushing without asking on 2026-09-17**, so push branch and
   tag once the revision is actually finished — tests green, lint clean, both
   documentation trees updated, version bumped — and report it as done. That
-  covers routine revision pushes only: a force-push, a rewritten history or a
+  covers routine revision pushes only, and since 2027-01-01 to **both**
+  remotes: `origin` (GitLab) and `github` (the mirror), branch and tag each: a force-push, a rewritten history or a
   deletion is still his call.
 
 **A lesson recorded is not a lesson applied.** "Making a saved thing must be
