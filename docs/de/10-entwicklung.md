@@ -1,6 +1,6 @@
 # Entwicklung und Fortsetzung
 
-**Revision r44.1.0 · Build-Datum 2026-09-20**
+**Revision r44.2.0 · Build-Datum 2027-01-01**
 
 Dieses Dokument existiert, damit die Arbeit später fortgesetzt werden kann —
 von Ihnen, von jemand anderem oder von einem KI-Assistenten — ohne den Kontext
@@ -28,7 +28,7 @@ siehe die Verifikationstabelle in [12-historie.md](12-historie.md).
 | Verknüpfungsreparatur | vollständig: Plan, Anwenden (geprüfte Sicherung, Journal, Undo), eigenes Fenster, eigener Befehl `lrlink` (O-34) |
 | GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
 | Aussehen | fertig: sieben Farbschemata, eine Wahl für die ganze Suite, neben der Sprache gemerkt; Kontrast per Test geprüft |
-| Tests | 1.025 Tests, 84 % Abdeckung |
+| Tests | 1.031 Tests, 84 % Abdeckung |
 | CI | GitLab, Python 3.9–3.13 |
 | Dokumentation | vollständig, EN und DE |
 | Installationsskripte | macOS, Linux, Windows |
@@ -77,7 +77,8 @@ git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite
 python3 -m venv .venv
 source .venv/bin/activate           # Windows: .venv\Scripts\activate
-python -m pip install -e '.[dev]'
+python -m pip install --upgrade pip   # das von macOS ist zu alt für -e
+python -m pip install -e '.[dev,gui]'
 pytest
 ```
 
@@ -86,6 +87,39 @@ Aus dem Quellbaum heraus ohne Installation ausführen:
 ```bash
 PYTHONPATH=src python3 -m lrcompanion info /pfad/zu.lrcat
 ```
+
+## Umzug auf einen anderen Mac
+
+Das Repository ist öffentlich, es trägt also den Code und nichts Persönliches.
+Einstellungen, Suchprofile, Bibliotheksindex, Pläne, Protokolle, das Gedächtnis
+des Assistenten und die alten Chatverläufe reisen in einem privaten Paket;
+Katalogsicherungen und Journale in einem zweiten, weil sie groß sind.
+
+```bash
+# auf dem alten Mac
+python3 scripts/move_mac.py pack --out ~/Desktop
+python3 scripts/move_mac.py pack --out ~/Desktop --backups
+
+# auf dem neuen Mac (vorher xcode-select --install, für git und Python)
+git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
+cd LR-CompanionSuite
+python3 scripts/move_mac.py restore ~/Downloads/LRCS-Umzug-*.zip
+python3 scripts/move_mac.py setup
+python3 scripts/move_mac.py check
+python3 scripts/move_mac.py prompt
+```
+
+- `restore` prüft jede Datei gegen ihre Prüfsumme und überschreibt nichts, was
+  abweicht; `--replace` nimmt die Fassung aus dem Paket und legt die vorhandene
+  unter `before-move-...` im Konfigurationsverzeichnis beiseite.
+- `setup` legt beide Installationen an: die benutzte und die `.venv`, in der
+  gearbeitet wird.
+- `check` ändert nichts und nennt, was fehlt.
+- **Zieht nicht mit um:** die Anmeldung bei GitLab, Lightroom selbst sowie Fotos
+  und Kataloge. Laufwerke werden an ihrer eigenen Kennung erkannt, der Index
+  kennt sie also wieder, sobald sie angeschlossen sind.
+- Immer nur auf einem Rechner arbeiten. Zwei Indizes finden nicht wieder
+  zusammen, zwei Kopien eines Katalogs ebenso wenig.
 
 ## Teststrategie
 

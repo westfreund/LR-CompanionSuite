@@ -1,6 +1,6 @@
 # Installation
 
-**Revision r44.1.0 · Build-Datum 2026-09-20**
+**Revision r44.2.0 · Build-Datum 2027-01-01**
 
 LR-FolderCraft ist ein Python-Paket. Die Installationsskripte legen eine
 isolierte virtuelle Umgebung an, sodass am System-Python nichts verändert wird.
@@ -157,7 +157,8 @@ Oder aus einem Klon heraus, für die Entwicklung:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-python -m pip install -e '.[dev]'
+python -m pip install --upgrade pip
+python -m pip install -e '.[dev,gui]'
 pytest
 ```
 

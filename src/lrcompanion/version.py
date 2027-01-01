@@ -11,8 +11,8 @@ every UI surface (TUI header, CLI banner, log header, reports).
 
 from __future__ import annotations
 
-__version__ = "44.1.0"
-__build_date__ = "2026-09-20"
+__version__ = "44.2.0"
+__build_date__ = "2027-01-01"
 __codename__ = "Eingefärbt"
 
 #: Human readable revision tag, e.g. ``r1.0.0 (2026-08-22)``.

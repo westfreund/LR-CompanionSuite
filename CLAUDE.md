@@ -2,7 +2,11 @@
 
 Context for an AI assistant (Claude or otherwise) picking up this project.
 Everything that matters about the *state* of the work is in this repository
-and its git history — nothing else is needed to continue seamlessly.
+and its git history. What is personal is not, because the repository is public:
+settings, index, journals, memory and old chats move to another Mac with
+`scripts/move_mac.py` (see "Moving to another Mac" in
+[docs/en/10-development.md](docs/en/10-development.md)). Never commit a package
+it made.
 
 ## Read these first, in order
 
@@ -17,7 +21,7 @@ and its git history — nothing else is needed to continue seamlessly.
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest -q
+python -m pip install --upgrade pip && python -m pip install -e '.[dev,gui]' && pytest -q
 ```
 
 Tests print no final "N passed" summary in this project; to count them use
@@ -143,10 +147,10 @@ verified against Andreas's own drive, add the row in the same commit.
 
 ## Where things stand
 
-At the time this file was last touched: **r44.1.0**, four tools
+At the time this file was last touched: **r44.2.0**, four tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
 `lrcs` launcher,
-1,025 tests, all green. Check `src/lrcompanion/version.py` and
+1,031 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 

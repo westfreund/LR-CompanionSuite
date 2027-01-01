@@ -441,7 +441,10 @@ def test_running_the_window_sets_the_application_icon(monkeypatch):
     from lrcompanion.linkrepair.gui import app as linkrepair_app
 
     application = QApplication.instance() or QApplication([])
-    monkeypatch.setattr(application, "exec", lambda: 0)
+    # Close the window as a person would: that is what waits for the thread
+    # reading the drives. Left open, it took the interpreter down with it
+    # whenever this file ran on its own.
+    monkeypatch.setattr(application, "exec", lambda: application.closeAllWindows() or 0)
     linkrepair_app.run([])
     icon = application.windowIcon()
     assert not icon.isNull()

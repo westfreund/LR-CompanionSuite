@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r44.1.0 · Build date 2026-09-20**
+**Revision r44.2.0 · Build date 2027-01-01**
 
 This document preserves the request that created LR-FolderCraft, a generic
 prompt for regenerating a comparable tool from scratch, and the context needed
@@ -959,7 +959,8 @@ menu (O-47).
 ```bash
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
-python -m pip install -e '.[dev]' && pytest        # expect 1,025 passing
+python -m pip install --upgrade pip && python -m pip install -e '.[dev,gui]'
+pytest                                            # expect 1,031 passing
 ```
 
 The suite is *used* from a separate, non-editable install, not from this
@@ -968,6 +969,10 @@ checkout — `~/.local/share/lr-companion-suite/venv`, with wrappers in
 `./install/install-macos.sh --with-gui --no-path` again; it is idempotent and
 reuses the environment. Skip it and you are looking at a build from before
 your change.
+
+On a new Mac do not do this by hand: what is not in the repository has to move
+too. See [Moving to another Mac](10-development.md#moving-to-another-mac);
+`python3 scripts/move_mac.py prompt` prints the first prompt for that machine.
 
 Then read, in this order:
 

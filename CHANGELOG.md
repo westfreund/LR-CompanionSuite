@@ -16,6 +16,31 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [44.2.0] — 2027-01-01
+
+Moving to another Mac. Nothing here alters what the programs do.
+
+### Added
+
+- **`scripts/move_mac.py`**: `pack` on the old machine, `restore`, `setup` and
+  `check` on the new one, `prompt` for the assistant's first instruction there.
+  The repository is public, so settings, profiles, the library index, journals,
+  the assistant's memory and old chats travel in a private package instead.
+  Every file is checked against its checksum; nothing that differs is
+  overwritten.
+- "Moving to another Mac" in the development chapter, both languages.
+
+### Fixed in the documentation
+
+- The development setup installed `.[dev]` without the graphical interface, so
+  a fresh checkout could not run the window tests, and it did not say that the
+  pip that comes with macOS has to be updated first.
+
+### Tests
+
+Six, 1,031 in all. And one repaired: the LR-LinkRepair icon test left its
+window open, so the file passed and then aborted when it was run on its own.
+
 ## [44.1.0] — 2026-09-20
 
 A documentation audit on its own, not as part of a change. Nothing here alters

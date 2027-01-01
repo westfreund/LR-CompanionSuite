@@ -27,6 +27,9 @@ htmlcov/
 .DS_Store
 ._*
 
+# The private moving package (scripts/move_mac.py)
+LRCS-Umzug-*
+
 # LR-FolderCraft runtime artefacts
 *.log
 logs/

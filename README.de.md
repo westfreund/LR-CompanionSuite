@@ -9,8 +9,8 @@
 
 **Vier Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r44.1.0-blue)](CHANGELOG.md)
-[![Build-Datum](https://img.shields.io/badge/build-2026--09--20-lightgrey)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r44.2.0-blue)](CHANGELOG.md)
+[![Build-Datum](https://img.shields.io/badge/build-2027--01--01-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
 
