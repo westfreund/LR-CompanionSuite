@@ -471,7 +471,8 @@ same three-part safety LR-FolderCraft uses: verified backup, a journal before
 every action, `lrlink undo` afterwards.
 
 ### O-30 · Writing keywords — deferred
-Originally the first wish, **deferred entirely** at Andreas's decision.
+Originally the first wish, **deferred entirely** at Andreas's decision. Since
+1 January 2027 the wish is back as a tool of its own, see O-50.
 
 Why it deserves its own thought: the tool is as safe as it is today because it
 **touches no photo row** — it changes `AgLibraryFolder` and
@@ -1031,6 +1032,52 @@ the window was opened in.
 
 **Left as it is:** the field's own entries (Undo, Cut, Paste …) come from Qt
 and stay English in the German interface, as they always were.
+
+### O-50 · A fifth tool: keywords out of the folder name
+Asked for by Andreas on 1 January 2027. It should open a library and give every
+photograph in a chosen subfolder the facts its path already states, as keywords,
+wherever they are missing. The library `Fujifilm` and the folder
+`2026-11/2026-11-20 Bilderschule` become:
+
+| Keyword | Where it comes from |
+| --- | --- |
+| `Bilderschule` | the text after the date |
+| `2026-11-20` | the date |
+| `2026` | the year |
+| `November` | the month, by name rather than number |
+| `Fujifilm` | the library's name |
+
+**His conditions:** the library has to be on Lightroom's current version first,
+and a backup copy is made before anything is written.
+
+**What follows from that.** It would be the first tool in the suite that writes
+something onto photographs (see O-30), so the whole safety chain applies: a
+closed catalog, a verified backup, a journal before every step, an undo, and a
+preview that writes nothing. It only adds; it never removes or changes a keyword
+that is there. Already in place: LR-CheckVersion for the version, backup and
+journal from LR-LinkRepair, and the month names in `rules.py`.
+
+**What the real libraries show** (nine, only read): 132 of 154 folders start
+with `YYYY-MM-DD`, others with `YYYY.MM.DD`, some carry no date at all, and there
+are ranges such as `2025-10-19...26`. Keywords like `2026`, `September` and
+`2026.06.06` exist there already.
+
+**To be decided before building:**
+
+1. Is the date always written `2026-11-20`, even where the folder uses dots and
+   `2026.06.06` already exists as a keyword?
+2. Does `Sommerurlaub - Sonnenuntergang` stay one keyword or become two?
+3. Does the text of the folders above count as well?
+4. What about folders without a date: text and library only, or leave them out?
+5. Do new keywords go flat into the list or under a common parent keyword?
+
+**To be proven before building:** beside `AgLibraryKeyword` and
+`AgLibraryKeywordImage`, Lightroom keeps further keyword tables, counters and
+frequencies among them. Which of them have to be written too can only be seen by
+comparing a catalog before and after the same entry made in Lightroom itself.
+Also to be checked: whether Lightroom then carries the keywords into the
+photographs' XMP data. **Next:** settle the five questions, then make that
+comparison on a copy.
 
 ### O-20 · Localisation beyond EN/DE
 `rules.py` holds month and weekday names in a dictionary keyed by language, and
