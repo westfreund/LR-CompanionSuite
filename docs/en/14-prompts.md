@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r46.0.0 · Build date 2027-01-01**
+**Revision r47.0.0 · Build date 2027-01-01**
 
 This document preserves the request that created LR-FolderCraft, a generic
 prompt for regenerating a comparable tool from scratch, and the context needed
@@ -719,6 +719,11 @@ pre-flight checks, execute with a progress callback. Then:
   fail. Where the real path ends in something modal, give that step a small
   method of its own so a headless run can stop just short of it -- a
   toolkit's `exec` usually cannot be replaced from the test.
+* **Before replacing a file, ask who has it open.** A "Replace" that checks
+  names and not locks will one day take a database from under the program that
+  is writing to it. Check every target before touching the first. And name what
+  another program has put beside the file, with its size, rather than deleting
+  it or staying silent: it is not yours, and somebody will wonder.
 * **A setting for where a file lives is a question about what is in it.** An
   index that can be rebuilt may be started afresh anywhere; one that also holds
   what a person typed may not. Copy, check, switch over, leave the original, and
@@ -974,7 +979,7 @@ one Lightroom catalog schema version has been verified against a real library
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
 python -m pip install --upgrade pip && python -m pip install -e '.[dev,gui]'
-pytest                                            # expect 1,048 passing
+pytest                                            # expect 1,053 passing
 ```
 
 The suite is *used* from a separate, non-editable install, not from this

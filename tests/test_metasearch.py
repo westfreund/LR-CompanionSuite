@@ -819,6 +819,77 @@ def test_clearing_the_way_takes_the_catalog_and_nothing_else(filled, tmp_path):
     clear_the_way(catalog)
 
 
+def _previews(catalog, *suffixes):
+    made = []
+    for suffix in suffixes:
+        store = catalog.with_name(catalog.stem + suffix)
+        store.mkdir(parents=True)
+        (store / "x").write_bytes(b"12345")
+        made.append(store)
+    return made
+
+
+def test_lightrooms_previews_are_found_by_name_and_only_for_that_catalog(tmp_path):
+    catalog = tmp_path / "lila.lrcat"
+    catalog.write_bytes(b"c")
+    mine = _previews(catalog, " Previews.lrdata", " Smart Previews.lrdata", " Helper.lrdata")
+    _previews(tmp_path / "lila2.lrcat", " Previews.lrdata")
+    assert subset.previews_of(catalog) == mine
+    assert subset.previews_beside([catalog]) == (mine, 15)
+
+    # The same folder name, but a catalog called "lila Smart" has the claim.
+    (tmp_path / "lila Smart.lrcat").write_bytes(b"c")
+    assert mine[1] not in subset.previews_of(catalog)
+
+    subset.clear_the_way(catalog, previews=True)
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "lila Smart Previews.lrdata",
+        "lila Smart.lrcat",
+        "lila2 Previews.lrdata",
+    ]
+
+
+def test_nothing_is_replaced_while_lightroom_has_one_of_them_open(filled, tmp_path):
+    ids = [h.photo_id for h in query.search(filled, query.Filter(keywords=("Portrait",)))]
+    target = tmp_path / "out"
+    catalog = subset.build(filled, ids, target)[0].target
+    (store,) = _previews(catalog, " Previews.lrdata")
+    before = catalog.read_bytes()
+    catalog.with_name(catalog.name + ".lock").write_bytes(b"")
+    with pytest.raises(subset.SubsetError, match="open in Lightroom"):
+        subset.clear_the_way(catalog, previews=True)
+    with pytest.raises(subset.SubsetError, match="nothing was replaced"):
+        subset.build(filled, ids, target, overwrite=True, previews=True)
+    assert catalog.read_bytes() == before
+    assert store.is_dir()
+
+
+def test_the_command_line_names_the_previews_and_removes_them_on_request(filled, tmp_path, capsys):
+    from lrcompanion.metasearch.main import main
+
+    photo = query.search(filled, query.Filter(keywords=("Portrait",)))[0].photo_id
+    target = tmp_path / "again"
+    where = ["export", "--index", str(filled.path), "--id", str(photo), "--to", str(target), "-y"]
+    assert main(where) == 0
+    catalog = target / subset.COPIES_FOLDER / "test-Auswahl.lrcat"
+    (store,) = _previews(catalog, " Previews.lrdata")
+    capsys.readouterr()
+
+    assert main(where) == 1
+    printed = capsys.readouterr().out
+    assert store.name in printed and "--overwrite-previews" in printed
+    assert main(where + ["--overwrite"]) == 0
+    assert store.is_dir()
+
+    lock = catalog.with_name(catalog.name + ".lock")
+    lock.write_bytes(b"")
+    assert main(where + ["--overwrite", "--overwrite-previews"]) == 1
+    assert store.is_dir()
+    lock.unlink()
+    assert main(where + ["--overwrite", "--overwrite-previews"]) == 0
+    assert not store.exists() and catalog.exists()
+
+
 def test_removing_a_store_survives_an_entry_that_vanishes_under_it(tmp_path, monkeypatch):
     """Andreas's drive is exFAT, and macOS deletes ``._X`` with ``X``.
 

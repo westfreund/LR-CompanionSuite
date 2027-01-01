@@ -1,6 +1,6 @@
 # Development and continuation
 
-**Revision r46.0.0 · Build date 2027-01-01**
+**Revision r47.0.0 · Build date 2027-01-01**
 
 This document exists so that work can be picked up later — by you, by someone
 else, or by an AI assistant — without reconstructing context from the code.
@@ -27,7 +27,7 @@ against real libraries as it was built — see the verification table in
 | Link repair | complete: plan, apply (verified backup, journal, undo), own window, own command `lrlink` (O-34) |
 | GUI | complete: Qt in five tabs, all settings, folder decisions, profiles, progress |
 | Appearance | complete: seven colour schemes, one choice for the whole suite, remembered beside the language; contrast checked by test |
-| Tests | 1,048 tests, 84 % coverage |
+| Tests | 1,053 tests, 84 % coverage |
 | CI | GitLab, Python 3.9–3.13 |
 | Docs | complete, EN and DE |
 | Installers | macOS, Linux, Windows |

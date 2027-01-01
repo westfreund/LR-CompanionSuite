@@ -29,6 +29,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable, NamedTuple, Optional, Sequence
 
+from ..catalog.db import is_locked
 from ..logging_setup import get_logger
 from ..version import REVISION
 from .relink import relink
@@ -454,6 +455,40 @@ def in_the_way(targets: Sequence[Path]) -> list[Path]:
     return there
 
 
+#: What Lightroom puts beside a catalog it has opened, after the catalog's own
+#: name: small pictures, and an index of them. It draws them again from the
+#: photographs, so they are large rather than precious -- but they are its.
+PREVIEW_SUFFIXES = (" Previews.lrdata", " Smart Previews.lrdata", " Helper.lrdata")
+
+
+def previews_of(target: Path) -> list[Path]:
+    """Lightroom's preview folders for one catalog, where there are any."""
+    target = Path(target)
+    found = []
+    for suffix in PREVIEW_SUFFIXES:
+        if suffix.startswith(" Smart") and (
+            target.with_name(target.stem + " Smart" + target.suffix).exists()
+        ):
+            # "A Smart Previews.lrdata" is also what the previews of a
+            # catalog called "A Smart" are named. Not ours to guess about.
+            continue
+        store = target.with_name(target.stem + suffix)
+        if store.is_dir() and not store.is_symlink():
+            found.append(store)
+    return found
+
+
+def previews_beside(targets: Sequence[Path]) -> tuple[list[Path], int]:
+    """Every preview folder of *targets*, and how many bytes they hold."""
+    stores = [store for target in targets for store in previews_of(target)]
+    return stores, sum(_directory_size(store) for store in stores)
+
+
+def open_in_lightroom(targets: Sequence[Path]) -> list[Path]:
+    """Which of *targets* carry Lightroom's lock file and must stay put."""
+    return [Path(target) for target in targets if is_locked(Path(target))]
+
+
 def _discard(directory: Path) -> None:
     """Remove a half-written store while another error is on its way up.
 
@@ -501,14 +536,24 @@ def remove_tree(directory: Path) -> None:
         raise SubsetError("could not remove {p}".format(p=directory))
 
 
-def clear_the_way(target: Path) -> None:
+def clear_the_way(target: Path, previews: bool = False) -> None:
     """Remove one catalog this export is about to write, and nothing else.
 
     Only the four names that belong to it: the catalog, its blob directory and
     the two journal companions. Never a pattern, never a sweep of the folder --
     what is in an export directory besides is somebody else's.
+
+    With *previews* Lightroom's preview folders for that catalog go as well.
+    They go first: if one cannot be removed, the catalog is still whole.
     """
     target = Path(target)
+    if open_in_lightroom([target]):
+        raise SubsetError(
+            "{p} is open in Lightroom (there is a .lock file beside it); "
+            "it was not replaced".format(p=target)
+        )
+    for store in previews_of(target) if previews else ():
+        remove_tree(store)
     remove_tree(data_directory(target))
     for companion in ("-wal", "-shm"):
         target.with_name(target.name + companion).unlink(missing_ok=True)
@@ -525,10 +570,25 @@ def build(
     repoint: bool = True,
     suffix: str = DEFAULT_SUFFIX,
     overwrite: bool = False,
+    previews: bool = False,
 ) -> list[Reduced]:
-    """Reduce every catalog the selection touches, into *target_directory*."""
+    """Reduce every catalog the selection touches, into *target_directory*.
+
+    *previews* goes with *overwrite*: Lightroom's preview folders of a
+    replaced catalog are removed too, instead of being left where they are.
+    """
     results = []
     steps = planned(index, photo_ids, target_directory, suffix)
+    if overwrite:
+        # All of them before any of them: finding the third one open after two
+        # were replaced would leave half an export.
+        busy = open_in_lightroom([step.target for step in steps if step.reachable])
+        if busy:
+            raise SubsetError(
+                "open in Lightroom, so nothing was replaced: {n}".format(
+                    n=", ".join(path.name for path in busy)
+                )
+            )
     # Marked before the first copy, not after the last: a run that is
     # interrupted half way still leaves a folder a scan will walk past.
     mark_as_export(
@@ -552,7 +612,7 @@ def build(
             )
             continue
         if overwrite:
-            clear_the_way(step.target)
+            clear_the_way(step.target, previews=previews)
         results.append(
             reduce_catalog(
                 step.source,

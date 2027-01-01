@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r46.0.0 · Build date 2027-01-01**
+**Revision r47.0.0 · Build date 2027-01-01**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -946,14 +946,19 @@ loss, and the window now says how straight after the merge. Grouped exports
 would save that step and nothing else; kept here in case a collection turns
 up where recomputing is slow or not what the photographer wants.
 
-### O-44 · Lightroom's previews are left behind on "Replace"
-Replacing an export removes the catalog, its `.lrcat-data`, and the two journal
-companions — deliberately nothing else. But if Lightroom has opened the merged
-catalog once, `<name> Previews.lrdata` and `<name> Helper.lrdata` sit beside it
-and belong to the catalog that was just replaced. They are Lightroom's, not
-ours, so removing them unasked would be the wrong instinct; naming them in the
-dialog would not. **Next:** list them among what is in the way, and let the
-operator decide.
+### O-44 · Lightroom's previews are left behind on "Replace" ✔ r47.0.0
+Replacing an export removed the catalog, its `.lrcat-data` and the two journal
+companions. If Lightroom had opened that catalog, `<name> Previews.lrdata`,
+`<name> Helper.lrdata` and sometimes `<name> Smart Previews.lrdata` stayed
+beside it, belonging to a catalog that no longer existed.
+
+**Delivered:** the dialog names them with their size and offers a tick to delete
+them too, off by default. On the command line `--overwrite` names them and
+`--overwrite-previews` removes them.
+
+**Found on the way:** "Replace" never asked whether Lightroom had that very
+catalog open. It now refuses while the `.lock` file is there, before the first
+file is touched.
 
 ### O-48 · Reaching a thing from where it is shown ✔ r43.0.0
 Andreas, 20 September 2026, after a day of using the suite: a launcher tile

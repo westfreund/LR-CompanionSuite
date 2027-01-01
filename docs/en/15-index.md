@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r46.0.0 · Build date 2027-01-01**
+**Revision r47.0.0 · Build date 2027-01-01**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -527,12 +527,19 @@ The target folder does not have to be empty — what matters is whether a
   folder…**, or **Another name…** — the suffix if the copies clash, the name of
   the merged catalog if that is what clashes.
 
+If Lightroom has opened such a catalog, its preview folders (`… Previews.lrdata`,
+`… Smart Previews.lrdata`, `… Helper.lrdata`) lie beside it. The question names
+them with their size. They stay unless you tick the box, or add
+`--overwrite-previews` to `--overwrite`. A catalog Lightroom has open at that
+moment is not replaced at all.
+
 On the command line the same thing is a refusal that names the files and points
 at the ways out:
 
 ```bash
 lrms export --keyword Wedding --to ~/Desktop/Wedding             # refuses, and says which
 lrms export --keyword Wedding --to ~/Desktop/Wedding --overwrite # replaces those catalogs
+lrms export --keyword Wedding --to ~/Desktop/Wedding --overwrite --overwrite-previews
 lrms export --keyword Wedding --to ~/Desktop/Wedding --suffix -v2
 ```
 

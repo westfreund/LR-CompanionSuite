@@ -762,6 +762,22 @@ TEXT = {
         "geben. Ersetzen löscht diese Kataloge und die Datenordner daneben; sonst "
         "wird im Ordner nichts angefasst.",
     ),
+    "export_clash_open": (
+        "Lightroom has this open: {n}. Close it there first, or put the export somewhere "
+        "else, or give the copies another name. (If Lightroom is not running, the .lock "
+        "file beside the catalog is a leftover.)",
+        "In Lightroom geöffnet: {n}. Bitte dort zuerst schließen, den Export woandershin "
+        "legen oder den Kopien einen anderen Namen geben. (Läuft Lightroom nicht, ist die "
+        ".lock-Datei neben dem Katalog ein Überbleibsel.)",
+    ),
+    "export_previews": (
+        "Lightroom's previews for them, which stay unless you tick the box below:",
+        "Dazu Lightrooms Vorschauen, die ohne das Häkchen unten liegen bleiben:",
+    ),
+    "export_previews_too": (
+        "Also delete Lightroom's previews ({n} folder(s), {m} MB)",
+        "Auch Lightrooms Vorschauen löschen ({n} Ordner, {m} MB)",
+    ),
     "export_overwrite": ("Replace", "Ersetzen"),
     "export_skipped": ("{n}: left out — {w}", "{n}: ausgelassen — {w}"),
     "skip_unreachable": ("the drive is not attached", "das Laufwerk ist nicht angeschlossen"),

@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r46.0.0 · Build-Datum 2027-01-01**
+**Revision r47.0.0 · Build-Datum 2027-01-01**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -546,12 +546,19 @@ dieser Export schreiben würde**, schon belegt ist:
   die Kopien kollidieren, der Name des zusammengeführten Katalogs, wenn dieser
   kollidiert.
 
+Hat Lightroom einen solchen Katalog schon geöffnet, liegen dessen Vorschauordner
+daneben (`… Previews.lrdata`, `… Smart Previews.lrdata`, `… Helper.lrdata`). Die
+Nachfrage nennt sie mit ihrer Größe. Sie bleiben liegen, außer Sie setzen das
+Häkchen oder ergänzen `--overwrite` um `--overwrite-previews`. Ein Katalog, den
+Lightroom gerade geöffnet hat, wird gar nicht ersetzt.
+
 Auf der Kommandozeile ist dasselbe eine Verweigerung, die die Dateien nennt
 und die Auswege zeigt:
 
 ```bash
 lrms export --keyword Hochzeit --to ~/Desktop/Hochzeit             # verweigert und sagt, welche
 lrms export --keyword Hochzeit --to ~/Desktop/Hochzeit --overwrite # ersetzt diese Kataloge
+lrms export --keyword Hochzeit --to ~/Desktop/Hochzeit --overwrite --overwrite-previews
 lrms export --keyword Hochzeit --to ~/Desktop/Hochzeit --suffix -v2
 ```
 

@@ -929,7 +929,7 @@ def test_a_folder_that_merely_holds_something_is_no_longer_refused(
     out.mkdir()
     (out / "notes.txt").write_text("unrelated", encoding="utf-8")
     window.export_edit.setText(str(out))
-    assert window._make_room(window._all_matching_ids()) == (out, False)
+    assert window._make_room(window._all_matching_ids()) == (out, False, False)
     window.close()
 
 
@@ -959,8 +959,77 @@ def test_an_export_over_a_catalog_of_that_name_asks_first(
     # Replaced: the export is told it may, and the file is still there to be
     # cleared by the run itself rather than behind the operator's back.
     _press(monkeypatch, "export_overwrite")
-    assert window._make_room(ids) == (out, True)
+    assert window._make_room(ids) == (out, True, False)
     assert taken[0].exists()
+    window.close()
+
+
+def test_lightrooms_previews_go_only_when_ticked(
+    qt_app, index_with_a_library, tmp_path, monkeypatch
+):
+    """Named in the dialog, kept by default, and the tick reaches the disk (O-44)."""
+    from lrcompanion.metasearch.gui import app as gui_app
+
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.keywords_edit.setText("Urlaub")
+    window.do_search()
+    assert pump(lambda: bool(window.hits))
+    out = tmp_path / "out"
+    out.mkdir()
+    window.export_edit.setText(str(out))
+    catalog = window._would_write(window._all_matching_ids(), out)[0]
+    _occupy(catalog)
+    store = catalog.with_name(catalog.stem + " Previews.lrdata")
+    store.mkdir()
+    (store / "one.lrprev").write_bytes(b"picture")
+
+    _press(monkeypatch, "export_overwrite")
+    answer = gui_app.QMessageBox.exec
+    seen = []
+
+    def run(tick):
+        def fake(box):
+            seen.append((box.informativeText(), box.checkBox().isChecked()))
+            box.checkBox().setChecked(tick)
+            return answer(box)
+
+        monkeypatch.setattr(gui_app.QMessageBox, "exec", fake, raising=False)
+        monkeypatch.setattr(
+            gui_app.QMessageBox, "question", staticmethod(lambda *a, **k: gui_app.QMessageBox.Yes)
+        )
+        before = len(window.export_view.toPlainText())
+        window.do_export()
+        assert pump(lambda: window.export_button.isEnabled())
+        assert len(window.export_view.toPlainText()) >= before
+
+    run(False)
+    assert store.name in seen[0][0]
+    assert seen[0][1] is False, "kept unless somebody says otherwise"
+    assert store.is_dir()
+    assert catalog.stat().st_size > 1000, "the catalog itself was replaced"
+    run(True)
+    assert not store.exists()
+    assert catalog.exists()
+    window.close()
+
+
+def test_a_catalog_open_in_lightroom_cannot_be_replaced(
+    qt_app, index_with_a_library, tmp_path, monkeypatch
+):
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    window.keywords_edit.setText("Urlaub")
+    window.do_search()
+    assert pump(lambda: bool(window.hits))
+    out = tmp_path / "out"
+    out.mkdir()
+    window.export_edit.setText(str(out))
+    ids = window._all_matching_ids()
+    catalog = window._would_write(ids, out)[0]
+    _occupy(catalog)
+    catalog.with_name(catalog.name + ".lock").write_text("", encoding="utf-8")
+    _press(monkeypatch, "export_overwrite")
+    assert window._make_room(ids) is None
+    assert catalog.exists()
     window.close()
 
 
@@ -986,7 +1055,7 @@ def test_the_operator_can_send_the_export_somewhere_else(
         "pick_export_folder",
         lambda self: self.export_edit.setText(str(elsewhere)),
     )
-    assert window._make_room(ids) == (elsewhere, False)
+    assert window._make_room(ids) == (elsewhere, False, False)
     window.close()
 
 
@@ -1010,8 +1079,7 @@ def test_the_operator_can_call_the_copies_something_else(
     monkeypatch.setattr(
         gui_app.QInputDialog, "getText", staticmethod(lambda *a, **k: ("-zweiter-Versuch", True))
     )
-    where, overwrite = window._make_room(ids)
-    assert (where, overwrite) == (out, False)
+    assert window._make_room(ids) == (out, False, False)
     assert window.suffix_edit.text() == "-zweiter-Versuch"
     window.close()
 

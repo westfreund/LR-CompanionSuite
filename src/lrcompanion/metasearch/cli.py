@@ -47,7 +47,9 @@ from .subset import (
     build,
     clear_the_way,
     in_the_way,
+    open_in_lightroom,
     planned,
+    previews_beside,
 )
 
 log = get_logger("metasearch.cli")
@@ -403,6 +405,12 @@ def add_subcommands(inner, add_global_flags) -> None:
         action="store_true",
         help="replace catalogs already there under the names this export would write"
         " (their .lrcat-data directories too); nothing else in the folder is touched",
+    )
+    p_export.add_argument(
+        "--overwrite-previews",
+        action="store_true",
+        help="with --overwrite: also remove the preview folders Lightroom keeps beside"
+        " the catalogs being replaced",
     )
     p_export.add_argument("-y", "--yes", action="store_true", help="do not ask")
     p_export.add_argument(
@@ -1151,6 +1159,27 @@ SKIPPED = {
 }
 
 
+def _name_previews(stores, size: int, language: str, removing: bool = False) -> None:
+    """Lightroom's own folders beside what is in the way: said, not assumed."""
+    if not stores:
+        return
+    print(
+        _(
+            language,
+            "  Lightroom's previews for them ({m} MB) are removed too:"
+            if removing
+            else "  Lightroom's previews for them ({m} MB) stay, unless you add "
+            "--overwrite-previews:",
+            "  Lightrooms Vorschauen dazu ({m} MB) werden mit entfernt:"
+            if removing
+            else "  Lightrooms Vorschauen dazu ({m} MB) bleiben liegen, außer mit "
+            "--overwrite-previews:",
+        ).format(m=_n(max(1, round(size / 1e6)), language))
+    )
+    for store in stores:
+        print("    {n}".format(n=store.name))
+
+
 def _export(args, language: str) -> int:
     # A folder that merely holds *something* is no longer refused: what
     # matters is whether a name this export would write is already taken, and
@@ -1206,6 +1235,7 @@ def _export(args, language: str) -> int:
         if args.merge_into:
             would_write.append(target / merged_file_name(args.merge_into))
         clashing = in_the_way(would_write)
+        stores, size = previews_beside(clashing)
         if clashing and not args.overwrite:
             print()
             print(
@@ -1218,6 +1248,7 @@ def _export(args, language: str) -> int:
             )
             for name in clashing:
                 print("    {n}".format(n=name.name))
+            _name_previews(stores, size, language)
             print(
                 _(
                     language,
@@ -1226,6 +1257,20 @@ def _export(args, language: str) -> int:
                     "Mit --overwrite ersetzen, mit --to einen anderen Ordner wählen "
                     "oder mit --suffix / --merge-into andere Namen vergeben.",
                 )
+            )
+            return ERROR
+        busy = open_in_lightroom(clashing)
+        if busy:
+            print()
+            print(
+                _(
+                    language,
+                    "Open in Lightroom, so nothing was replaced: {n}. Close it there first. "
+                    "If Lightroom is not running, the .lock file beside it is a leftover.",
+                    "In Lightroom geöffnet, daher wurde nichts ersetzt: {n}. Bitte dort zuerst "
+                    "schließen. Läuft Lightroom nicht, ist die .lock-Datei daneben ein "
+                    "Überbleibsel.",
+                ).format(n=", ".join(path.name for path in busy))
             )
             return ERROR
         if clashing:
@@ -1237,6 +1282,7 @@ def _export(args, language: str) -> int:
                     "{n} bereits vorhandene Datei(en) werden ersetzt.",
                 ).format(n=len(clashing))
             )
+            _name_previews(stores, size, language, removing=args.overwrite_previews)
         if not args.yes:
             answer = input(_(language, "Go ahead? [y/N] ", "Fortfahren? [j/N] ")).strip().lower()
             if answer not in ("y", "yes", "j", "ja"):
@@ -1252,6 +1298,7 @@ def _export(args, language: str) -> int:
                 repoint=not args.no_relink,
                 suffix=args.suffix,
                 overwrite=args.overwrite,
+                previews=args.overwrite_previews,
             )
         except SubsetError as exc:
             print(str(exc))
@@ -1320,11 +1367,11 @@ def _export(args, language: str) -> int:
         return OK
 
     name = merged_file_name(args.merge_into)
-    if args.overwrite:
-        clear_the_way(target / name)
     print()
     print(_(language, "Putting them together:", "Zusammenführen:"))
     try:
+        if args.overwrite:
+            clear_the_way(target / name, previews=args.overwrite_previews)
         merged = merge_catalogs(
             made,
             target / name,
@@ -1332,7 +1379,7 @@ def _export(args, language: str) -> int:
             with_data=not args.without_data,
             accept_mask_loss=args.accept_mask_loss,
         )
-    except MergeError as exc:
+    except (MergeError, SubsetError) as exc:
         # The reduced copies are still there and still usable the old way, so
         # this is a disappointment rather than a failure.
         print(str(exc))

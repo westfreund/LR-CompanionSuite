@@ -16,6 +16,27 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [47.0.0] — 2027-01-01
+
+"Aufgeräumt": replacing an export can take Lightroom's previews with it (O-44).
+
+### Added
+
+- **The "Replace" question names Lightroom's preview folders** beside the
+  catalogs it would replace (`Previews`, `Smart Previews`, `Helper`), with their
+  size. A tick deletes them too; without it they stay.
+- **`lrms export --overwrite-previews`** does the same together with
+  `--overwrite`, which on its own only names them.
+
+### Fixed
+
+- **"Replace" and `--overwrite` deleted a catalog even while Lightroom had it
+  open.** They now refuse, before any file is touched.
+
+### Tests
+
+Five, 1,053 in all.
+
 ## [46.0.0] — 2027-01-01
 
 "Ortswechsel": the index can be kept somewhere else, from the window (O-42).

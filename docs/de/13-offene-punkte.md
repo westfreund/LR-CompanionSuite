@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r46.0.0 · Build-Datum 2027-01-01**
+**Revision r47.0.0 · Build-Datum 2027-01-01**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -1010,14 +1010,20 @@ dem Zusammenführen, wie. Gruppierte Exporte sparten nur noch diesen Schritt;
 der Punkt bleibt stehen für den Fall einer Sammlung, bei der das Neuberechnen
 langsam ist oder nicht gewünscht.
 
-### O-44 · Lightrooms Vorschauen bleiben beim „Ersetzen“ liegen
-Ersetzen entfernt den Katalog, sein `.lrcat-data` und die beiden
-Journal-Begleiter — bewusst sonst nichts. Hat Lightroom den zusammengeführten
-Katalog jedoch einmal geöffnet, liegen `<Name> Previews.lrdata` und `<Name>
-Helper.lrdata` daneben und gehören zu dem Katalog, der gerade ersetzt wurde.
-Sie sind Lightrooms Dateien, nicht unsere; sie ungefragt zu löschen wäre der
-falsche Reflex, sie im Dialog zu benennen nicht. **Als Nächstes:** sie unter
-dem aufführen, was im Weg liegt, und die Entscheidung dem Benutzer lassen.
+### O-44 · Lightrooms Vorschauen bleiben beim „Ersetzen“ liegen ✔ r47.0.0
+Ersetzen entfernte den Katalog, sein `.lrcat-data` und die beiden
+Journal-Begleiter. Hatte Lightroom den Katalog einmal geöffnet, blieben
+`<Name> Previews.lrdata`, `<Name> Helper.lrdata` und manchmal `<Name> Smart
+Previews.lrdata` daneben liegen und gehörten zu einem Katalog, den es nicht
+mehr gab.
+
+**Geliefert:** Der Dialog nennt sie mit ihrer Größe und bietet ein Häkchen an,
+sie mitzulöschen; es ist nicht gesetzt. Auf der Kommandozeile nennt
+`--overwrite` sie, und `--overwrite-previews` entfernt sie.
+
+**Nebenbei gefunden:** „Ersetzen“ fragte nie, ob Lightroom genau diesen Katalog
+geöffnet hat. Jetzt verweigert es, solange die `.lock`-Datei da ist, und zwar
+bevor die erste Datei angefasst wird.
 
 ### O-48 · Eine Sache dort erreichen, wo sie angezeigt wird ✔ r43.0.0
 Andreas, 20. September 2026, nach einem Tag Benutzung: Eine Kachel im

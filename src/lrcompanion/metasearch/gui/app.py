@@ -2392,7 +2392,7 @@ class MetaSearchWindow(QMainWindow):
         decided = self._make_room(photo_ids)
         if decided is None:
             return
-        path, overwrite = decided
+        path, overwrite, previews = decided
         libraries = {hit.catalog for hit in self.hits}
         answer = QMessageBox.question(
             self,
@@ -2416,6 +2416,7 @@ class MetaSearchWindow(QMainWindow):
                 self.merged_name_edit.text().strip() if self.merge_check.isChecked() else ""
             ),
             overwrite=overwrite,
+            previews=previews,
         )
         worker.progress.connect(self.export_view.appendPlainText)
         worker.finished.connect(self._export_done)
@@ -2445,7 +2446,8 @@ class MetaSearchWindow(QMainWindow):
         name this export would actually take. Where one is taken, the choice is
         the operator's: replace it, put the export somewhere else, or call the
         copies something else. Returning ``None`` means they chose none of
-        those.
+        those; otherwise the folder, whether to replace, and whether
+        Lightroom's preview folders go along with what is replaced.
         """
         from ..subset import in_the_way
 
@@ -2453,10 +2455,10 @@ class MetaSearchWindow(QMainWindow):
             path = Path(self.export_edit.text().strip()).expanduser()
             clashing = in_the_way(self._would_write(photo_ids, path))
             if not clashing:
-                return path, False
+                return path, False, False
             choice = self._ask_about_clashes(path, clashing)
-            if choice == "overwrite":
-                return path, True
+            if choice in ("overwrite", "overwrite_previews"):
+                return path, True, choice == "overwrite_previews"
             if choice == "folder":
                 before = self.export_edit.text()
                 self.pick_export_folder()
@@ -2470,25 +2472,49 @@ class MetaSearchWindow(QMainWindow):
             return None
 
     def _ask_about_clashes(self, path: Path, clashing: List[Path]) -> str:
-        listed = "\n".join("    " + name.name for name in clashing[:8])
-        if len(clashing) > 8:
-            listed += "\n    …"
+        from ..subset import open_in_lightroom, previews_beside
+
+        def names(paths) -> str:
+            shown = "\n".join("    " + name.name for name in paths[:8])
+            return shown + ("\n    …" if len(paths) > 8 else "")
+
+        language = self.language
+        listed = names(clashing)
+        # Lightroom's own folders beside them (O-44): named, and kept unless
+        # somebody says otherwise.
+        stores, size = previews_beside(clashing)
+        busy = open_in_lightroom(clashing)
+        if stores and not busy:
+            listed += "\n\n" + tr("export_previews", language) + "\n" + names(stores)
+        hint = tr("export_clash_hint", language)
+        if busy:
+            hint = tr("export_clash_open", language).format(n=", ".join(p.name for p in busy))
         box = QMessageBox(self)
         box.setWindowTitle(METASEARCH_NAME)
         box.setIcon(QMessageBox.Warning)
         box.setText(tr("export_clash", self.language).format(n=len(clashing), p=path))
-        box.setInformativeText(listed + "\n\n" + tr("export_clash_hint", self.language))
+        box.setInformativeText(listed + "\n\n" + hint)
+        also = None
+        if stores and not busy:
+            also = QCheckBox(
+                tr("export_previews_too", language).format(
+                    n=len(stores), m=self._n(max(1, round(size / 1e6)))
+                )
+            )
+            box.setCheckBox(also)
         overwrite = box.addButton(
             tr("export_overwrite", self.language), QMessageBox.DestructiveRole
         )
+        # A catalog Lightroom has open may not be taken from under it.
+        overwrite.setEnabled(not busy)
         folder = box.addButton(tr("export_other_folder", self.language), QMessageBox.ActionRole)
         rename = box.addButton(tr("export_other_name", self.language), QMessageBox.ActionRole)
-        cancel = box.addButton(QMessageBox.Cancel)
+        cancel = box.addButton(tr("cancel", language), QMessageBox.RejectRole)
         box.setDefaultButton(cancel)
         box.exec()
         pressed = box.clickedButton()
-        if pressed is overwrite:
-            return "overwrite"
+        if pressed is overwrite and not busy:
+            return "overwrite_previews" if also is not None and also.isChecked() else "overwrite"
         if pressed is folder:
             return "folder"
         if pressed is rename:

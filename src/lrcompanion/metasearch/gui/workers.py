@@ -260,6 +260,7 @@ class ExportWorker(QObject):
         merged_name: str = "",
         accept_mask_loss: bool = False,
         overwrite: bool = False,
+        previews: bool = False,
     ):
         super().__init__()
         self.photo_ids = list(photo_ids)
@@ -270,6 +271,7 @@ class ExportWorker(QObject):
         self.merged_name = merged_name
         self.accept_mask_loss = accept_mask_loss
         self.overwrite = overwrite
+        self.previews = previews
 
     def run(self) -> None:
         try:
@@ -282,6 +284,7 @@ class ExportWorker(QObject):
                     with_data=self.with_data,
                     suffix=self.suffix,
                     overwrite=self.overwrite,
+                    previews=self.previews,
                 )
             merged = None
             unmerged = None
@@ -294,7 +297,7 @@ class ExportWorker(QObject):
                 # written, and Lightroom can still import them one by one.
                 target = Path(self.target) / merged_file_name(self.merged_name)
                 if self.overwrite:
-                    clear_the_way(target)
+                    clear_the_way(target, previews=self.previews)
                 try:
                     merged = merge(
                         made,
