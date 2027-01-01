@@ -1062,6 +1062,64 @@ and after taking the run back a keyword added by hand in between was still
 there. The steps are in the last part of chapter 16. A run on a library in real
 use has not been made yet.
 
+### O-51 · Checking libraries for completeness, with help to put them right
+Asked for by Andreas on 1 January 2027, explicitly to be prepared only: is a
+library complete, on the current version, can every picture be found? And where
+not, what helps?
+
+**Proposal: not a sixth tool but an extension of LR-CheckVersion.** It reads
+every library already, has seven health checks and a tab in LR-MetaSearch.
+Correcting is left to the tools that already back up, keep a journal and can
+undo; the check itself goes on writing nothing.
+
+| Question | Today | Missing |
+| --- | --- | --- |
+| Current Lightroom version | LR-CheckVersion, upgrading included | nothing |
+| Root folders reachable | counted | which one, holding how many photographs; an empty one is harmless but reported alike |
+| Picture files present | only whether the *folder* is there | each single file, and the JPG beside a raw |
+| Files that are not in the catalog | `orphans.py`, only while LR-FolderCraft reorganises | as a check; new photographs told apart from exports |
+| Catalog file undamaged | only before and after writing | as a check |
+| Latest backup | not checked | its age, and whether it can be read; Lightroom's zip may hold everything in `.lrcat-wal` |
+| Picture files readable | not checked | empty and truncated files; the whole content only on request, it takes long |
+
+**A finding about the check that exists:** "files not where the catalog says"
+asks for the folder only. A single file gone from a folder that is there goes
+unreported. That is to be fixed first.
+
+**What nine real libraries show** (only read, in seconds): not one photograph is
+missing from a reachable folder. Five have unreachable root folders, but only one
+of those holds photographs: 127, whose path belongs to a former user account and
+which lie on another drive under the same names. In the same library 12 JPGs are
+missing beside their raws, and some 8,000 files are not in the catalog, nearly
+all of them in folders for exports; 23 raws, however, lie right in the folders by
+year. Without telling the folders apart, those 23 would drown. Four libraries
+have no backup beside them.
+
+**Help, exactly one per finding:**
+
+| Finding | Help |
+| --- | --- |
+| root folder moved | hand over to LR-LinkRepair |
+| empty, unreachable root folder | explain; remove it in Lightroom |
+| a single file missing | look for it on the attached drives and show where it is |
+| file not in the catalog | show the folder; take it in with *Synchronize Folder* in Lightroom |
+| outdated version | the existing way through Lightroom |
+| no backup, or an old one | explain how Lightroom makes one |
+
+Nothing is deleted, and importing happens in Lightroom only.
+
+**To be decided before building:**
+
+1. Extend LR-CheckVersion, and does its name still fit then?
+2. Which folders count as storage for exports? The list LR-KeywordCraft uses
+   would be a start.
+3. Are name and size proof enough for a file found elsewhere, or is the content
+   needed?
+4. From what age is a backup too old?
+5. Only shown, or a list in a file to work through as well?
+
+**Next:** settle the five questions, then start with the check per file.
+
 ### O-20 · Localisation beyond EN/DE
 `rules.py` holds month and weekday names in a dictionary keyed by language, and
 `Check`/`TokenSpec` carry both strings inline. A third language means extending

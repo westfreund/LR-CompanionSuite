@@ -1134,6 +1134,63 @@ Zahlen, und nach dem Zurücknehmen war ein zwischendurch von Hand ergänztes
 Stichwort noch da. Die Schritte stehen am Ende von Kapitel 16. Einen Lauf auf
 einer wirklich benutzten Bibliothek gab es noch nicht.
 
+### O-51 · Bibliotheken auf Vollständigkeit prüfen, mit Hilfe zur Korrektur
+Von Andreas am 1. Januar 2027 gewünscht, ausdrücklich erst zum Vorbereiten: Ist
+eine Bibliothek vollständig, auf aktuellem Stand, sind alle Bilder auffindbar?
+Und wo nicht, was hilft?
+
+**Vorschlag: kein sechstes Werkzeug, sondern der Ausbau von LR-CheckVersion.**
+Es liest schon jede Bibliothek, hat sieben Zustandsprüfungen und einen Reiter in
+LR-MetaSearch. Korrigieren sollen die Werkzeuge, die schon sichern, Journal
+führen und zurücknehmen können; die Prüfung selbst schreibt weiterhin nichts.
+
+| Frage | Heute | Fehlt |
+| --- | --- | --- |
+| Aktueller Lightroom-Stand | LR-CheckVersion, samt Führung durchs Aktualisieren | nichts |
+| Stammordner erreichbar | gezählt | welcher, mit wie vielen Fotos; ein leerer ist harmlos, wird aber gleich gemeldet |
+| Bilddateien vorhanden | nur, ob der *Ordner* da ist | jede einzelne Datei, auch das JPG neben dem RAW |
+| Dateien, die nicht im Katalog stehen | `orphans.py`, nur beim Umsortieren in LR-FolderCraft | als Prüfung; neue Aufnahmen getrennt von Exporten |
+| Katalogdatei unbeschädigt | nur vor und nach einem Schreibvorgang | als Prüfung |
+| Jüngste Sicherung | nicht geprüft | Alter und Lesbarkeit; Lightrooms Zip kann alles in `.lrcat-wal` enthalten |
+| Bilddateien lesbar | nicht geprüft | leere und abgeschnittene Dateien; der ganze Inhalt nur auf Wunsch, das dauert |
+
+**Ein Befund an der vorhandenen Prüfung:** „Dateien nicht am verzeichneten Ort“
+fragt nur nach dem Ordner. Eine einzelne verschwundene Datei in einem
+vorhandenen Ordner meldet sie nicht. Das gehört zuerst behoben.
+
+**Was neun echte Bibliotheken zeigen** (nur gelesen, in Sekunden): Kein einziges
+Foto fehlt in einem erreichbaren Ordner. Fünf haben unerreichbare Stammordner,
+aber nur einer davon enthält Fotos: 127, deren Pfad zu einem früheren
+Benutzerkonto gehört und die unter gleichem Namen auf einem anderen Laufwerk
+liegen. In derselben Bibliothek fehlen 12 JPGs neben ihren RAWs, und rund 8.000
+Dateien stehen nicht im Katalog, fast alle in Ordnern für Exporte; 23 RAWs
+liegen dagegen mitten in den Jahresordnern. Ohne Unterscheidung nach Ordner
+gingen diese 23 unter. Bei vier Bibliotheken liegt keine Sicherung daneben.
+
+**Korrekturhilfen, je Befund genau eine:**
+
+| Befund | Hilfe |
+| --- | --- |
+| Stammordner verschoben | an LR-LinkRepair übergeben |
+| leerer, unerreichbarer Stammordner | erklären; entfernen in Lightroom |
+| einzelne Datei fehlt | auf den angeschlossenen Laufwerken suchen und den Fundort zeigen |
+| Datei nicht im Katalog | Ordner zeigen; aufnehmen mit *Ordner synchronisieren* in Lightroom |
+| veralteter Stand | der vorhandene Weg durch Lightroom |
+| keine oder alte Sicherung | erklären, wie Lightroom eine anlegt |
+
+Gelöscht wird nichts, und importiert wird nur in Lightroom.
+
+**Vor dem Bau zu entscheiden:**
+
+1. Ausbau von LR-CheckVersion, und passt dessen Name dann noch?
+2. Welche Ordner gelten als Ablage für Exporte? Dieselbe Liste wie in
+   LR-KeywordCraft wäre ein Anfang.
+3. Genügt als Beweis für einen Fund Name und Größe, oder braucht es den Inhalt?
+4. Ab welchem Alter ist eine Sicherung zu alt?
+5. Nur Anzeige, oder auch eine Liste als Datei zum Abarbeiten?
+
+**Als Nächstes:** die fünf Fragen klären, dann mit der Prüfung je Datei beginnen.
+
 ### O-20 · Weitere Sprachen über EN/DE hinaus
 `rules.py` hält Monats- und Wochentagsnamen in einem nach Sprache
 geschlüsselten Dictionary, und `Check`/`TokenSpec` tragen beide Texte inline.
