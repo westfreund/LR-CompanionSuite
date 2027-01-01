@@ -18,8 +18,8 @@ This tool automates exactly that, and nothing more:
   is journalled before it is attempted.
 
 It reads the same index LR-MetaSearch already builds -- the list of drives and
-the libraries on them -- but it is the only tool in the suite allowed to write
-to a *live* catalog, which is why its own write path (:mod:`.apply`) exists
+the libraries on them -- but it writes to a
+*live* catalog, which is why its own write path (:mod:`.apply`) exists
 apart from both LR-FolderCraft's executor and LR-MetaSearch's read-only rule.
 
 SPDX-License-Identifier: MIT OR GPL-3.0-or-later

@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r47.0.0 · Build date 2027-01-01**
+**Revision r48.0.0 · Build date 2027-01-01**
 
 ## Guiding rule
 
@@ -91,7 +91,7 @@ LR-FolderCraft/
 │   │   ├── cli.py                  its subcommands
 │   │   ├── gui/                    the LR-MetaSearch window
 │   │   └── tui/                    the LR-MetaSearch terminal interface
-│   ├── linkrepair/                  LR-LinkRepair, the only writer of live catalogs
+│   ├── linkrepair/                  LR-LinkRepair, root folders that point nowhere
 │   │   ├── plan.py                 which root folders point nowhere, and to where
 │   │   ├── apply.py                verified backup, journal, single-column write, undo
 │   │   ├── main.py                 the `lrlink` command
@@ -102,7 +102,14 @@ LR-FolderCraft/
 │   │   ├── main.py                  the `lrcheck` command
 │   │   ├── cli.py                   its subcommands
 │   │   └── gui/                     the LR-CheckVersion window
-│   ├── suite/                       the launcher over all four
+│   ├── keywordcraft/                LR-KeywordCraft, keywords out of folder names
+│   │   ├── words.py                 what a path states; no catalog in here
+│   │   ├── plan.py                  which photographs lack which keyword
+│   │   ├── apply.py                 backup, journal, write, check, undo row by row
+│   │   ├── main.py                  the `lrkey` command
+│   │   ├── cli.py                   its subcommands
+│   │   └── gui/                     the LR-KeywordCraft window
+│   ├── suite/                       the launcher over all five
 │   │   ├── __init__.py             the list of tools
 │   │   ├── launcher.py             the window of tiles
 │   │   ├── i18n.py                 the launcher's own strings, EN and DE
@@ -115,7 +122,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           1,053 tests, synthetic catalog fixture
+├── tests/                           1,121 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```
@@ -281,7 +288,7 @@ See [15-index.md](15-index.md).
 
 ### `linkrepair/`
 
-The only package allowed to write a *live* catalog rather than a copy (O-34).
+Writes a *live* catalog rather than a copy (O-34).
 `plan.py` only ever reads: it asks LR-MetaSearch's own index which libraries
 sit on a chosen drive, reuses `metasearch.relink.find_root` to prove a new
 location for a root folder whose stated path is gone, and refuses outright to
@@ -313,6 +320,19 @@ and stops. See O-41 for why the dialog that follows is deliberately not
 answered from here.
 
 See [index.md](../index.md).
+
+### `keywordcraft/`
+
+Writes to a live catalog as well, and onto the photographs' own rows (O-50).
+`words.py` turns a path into facts and knows neither SQLite nor a window, so
+every odd folder name somebody meets becomes a one-line test. `plan.py` only
+reads and answers which photographs lack which keyword. `apply.py` plans again
+against the catalog as it is at that moment and refuses if the answer changed,
+then backs up, writes in one transaction and checks the result.
+
+Its undo differs from LR-LinkRepair's on purpose: it deletes the rows the
+journal names instead of copying the backup back, because there may be an
+evening of work in Lightroom between the run and the undo.
 
 ### `suite/`
 

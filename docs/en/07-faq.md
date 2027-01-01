@@ -1,6 +1,6 @@
 # FAQ
 
-**Revision r47.0.0 · Build date 2027-01-01**
+**Revision r48.0.0 · Build date 2027-01-01**
 
 ## Safety and data
 

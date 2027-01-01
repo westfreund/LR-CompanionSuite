@@ -1,0 +1,126 @@
+"""Background work for the LR-KeywordCraft window.
+
+SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+"""
+
+from __future__ import annotations
+
+import traceback
+from pathlib import Path
+from typing import NamedTuple
+
+from PySide6.QtCore import QObject, Signal
+
+from ...logging_setup import get_logger
+from .. import KeywordCraftError, default_runs_dir
+from ..apply import apply_plan, runs, undo
+from ..plan import (
+    blocking,
+    build_plan,
+    check_library,
+    folders_of,
+    libraries_in_the_index,
+    newest_version,
+    reference_from_index,
+)
+
+log = get_logger("keywordcraft.gui.workers")
+
+
+class Opened(NamedTuple):
+    """A library as the window needs it: its folders, and whether it is free."""
+
+    catalog: str
+    folders: list
+    checks: list
+    stopping: list
+    reference: str
+    last_run: object  # the newest run that can be taken back, or nothing
+
+
+class _Worker(QObject):
+    """Runs :meth:`work` and reports how it went."""
+
+    language = "en"  # the window says which, when it starts one
+
+    finished = Signal(object)
+    failed = Signal(str)
+
+    def run(self) -> None:
+        try:
+            result = self.work()
+        except KeywordCraftError as exc:
+            log.error("%s: %s", type(self).__name__, exc)
+            self.failed.emit(exc.message(self.language))
+            return
+        except Exception as exc:  # noqa: BLE001 - reported in the window
+            log.error("%s failed: %s", type(self).__name__, traceback.format_exc())
+            self.failed.emit(str(exc))
+            return
+        self.finished.emit(result)
+
+    def work(self):  # pragma: no cover - always overridden
+        raise NotImplementedError
+
+
+class LibrariesWorker(_Worker):
+    """The libraries to choose from, and the version they should have."""
+
+    def __init__(self, index_path: str = ""):
+        super().__init__()
+        self.index_path = index_path
+
+    def work(self):
+        return libraries_in_the_index(self.index_path), reference_from_index(self.index_path)
+
+
+class OpenWorker(_Worker):
+    def __init__(self, catalog: str, reference: str = ""):
+        super().__init__()
+        self.catalog = catalog
+        self.reference = reference or newest_version()
+
+    def work(self) -> Opened:
+        checks = check_library(self.catalog, default_runs_dir(), self.reference)
+        stopping = blocking(checks)
+        # A library Lightroom has open is not even read: what it says just
+        # now may be half of what it will say in a moment.
+        busy = any(c.name in ("lightroom-closed", "catalog-writable") for c in stopping)
+        folders = [] if busy else folders_of(self.catalog)
+        catalog = str(Path(self.catalog).expanduser().resolve())
+        last = [run for run in runs(default_runs_dir(), catalog) if run.finished and not run.undone]
+        return Opened(
+            self.catalog, folders, checks, stopping, self.reference, last[0] if last else None
+        )
+
+
+class PlanWorker(_Worker):
+    def __init__(self, number: int, catalog: str, folder_ids, options):
+        super().__init__()
+        self.number = number
+        self.catalog, self.folder_ids, self.options = catalog, list(folder_ids), options
+
+    def work(self):
+        return self.number, build_plan(self.catalog, self.folder_ids, self.options)
+
+
+class ApplyWorker(_Worker):
+    said = Signal(str)
+
+    def __init__(self, plan, reference: str):
+        super().__init__()
+        self.plan, self.reference = plan, reference
+
+    def work(self):
+        return apply_plan(self.plan, default_runs_dir(), self.reference, self.said.emit)
+
+
+class UndoWorker(_Worker):
+    said = Signal(str)
+
+    def __init__(self, journal: str, reference: str):
+        super().__init__()
+        self.journal, self.reference = journal, reference
+
+    def work(self):
+        return undo(self.journal, self.reference, self.said.emit)

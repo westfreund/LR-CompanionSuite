@@ -1,6 +1,6 @@
 # Bedienung
 
-**Revision r47.0.0 · Build-Datum 2027-01-01**
+**Revision r48.0.0 · Build-Datum 2027-01-01**
 
 > **Lightroom Classic vor `apply` schließen.** Das Werkzeug verweigert den
 > Start, wenn es Lightrooms Sperrdatei findet — ein Katalog, den Lightroom
@@ -312,7 +312,7 @@ jeder Plattform.
 ## Der Startbildschirm
 
 ```bash
-lrcs                                              # das Fenster, das alle vier anbietet
+lrcs                                              # das Fenster, das alle fünf anbietet
 lrcs --list                                       # sie stattdessen aufzählen und sagen,
                                                   # welche Sprache und Farben gesetzt sind
 ```
@@ -349,7 +349,7 @@ ist *In Lightroom öffnen* grau.
 ### Die Farben
 
 **Aktionen → Farben** bietet sieben Schemata an, und das gewählte gilt für
-jedes Fenster der Suite — den Launcher, alle vier Werkzeuge und jeden Dialog,
+jedes Fenster der Suite — den Launcher, alle fünf Werkzeuge und jeden Dialog,
 den sie öffnen. Es wird neben der Sprache gemerkt, der nächste Start hat also
 die Farbe, die Sie verlassen haben.
 

@@ -1,6 +1,6 @@
 # LR-FolderCraft — Überblick
 
-**Revision r47.0.0 · Build-Datum 2027-01-01**
+**Revision r48.0.0 · Build-Datum 2027-01-01**
 
 LR-FolderCraft sortiert die Ordnerstruktur einer Adobe-Lightroom-Classic-
 Bibliothek neu. Es verschiebt die Bilddateien auf dem Datenträger und schreibt
@@ -70,6 +70,7 @@ Nach Gewichtung nummeriert: je kleiner die Zahl, desto eher wird sie gebraucht.
 - [13-offene-punkte.md](13-offene-punkte.md) — bekannte Grenzen und Fahrplan
 - [14-prompts.md](14-prompts.md) — ursprünglicher und generischer Prompt
 - [15-bibliotheksindex.md](15-bibliotheksindex.md) — der Index über alle Bibliotheken
+- [16-stichwoerter.md](16-stichwoerter.md) — Stichwörter aus den Ordnernamen
 
 ## Die drei Befehle, die man braucht
 

@@ -11,9 +11,9 @@ every UI surface (TUI header, CLI banner, log header, reports).
 
 from __future__ import annotations
 
-__version__ = "47.0.0"
+__version__ = "48.0.0"
 __build_date__ = "2027-01-01"
-__codename__ = "Aufgeräumt"
+__codename__ = "Stichwort"
 
 #: Human readable revision tag, e.g. ``r1.0.0 (2026-08-22)``.
 REVISION = "r{v} ({d})".format(v=__version__, d=__build_date__)
@@ -40,6 +40,10 @@ LINKREPAIR_SLUG = "lr-linkrepair"
 #: Tool four: what state every library is in, and which are behind.
 CHECKVERSION_NAME = "LR-CheckVersion"
 CHECKVERSION_SLUG = "lr-checkversion"
+
+#: Tool five: keywords out of the folder name.
+KEYWORDCRAFT_NAME = "LR-KeywordCraft"
+KEYWORDCRAFT_SLUG = "lr-keywordcraft"
 
 #: Lightroom Classic catalog schema versions this revision was verified against.
 VERIFIED_CATALOG_VERSIONS = ("18.0.0",)

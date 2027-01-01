@@ -1,0 +1,166 @@
+# LR-KeywordCraft — keywords out of the folder names
+
+**Revision r48.0.0 · Build date 2027-01-01**
+
+Whoever files photographs by date and occasion has written down what they show
+already, only not where Lightroom searches. `2026-11/2026-11-20 Bilderschule`
+in the library `Fujifilm` states five things:
+
+| Keyword | Where it comes from |
+| --- | --- |
+| `Bilderschule` | the text after the date |
+| `2026-11-20` | the date |
+| `2026` | the year |
+| `November` | the month, by name |
+| `Fujifilm` | the library |
+
+LR-KeywordCraft gives them to every photograph in the folders you choose,
+wherever they are missing.
+
+> **It only adds.** No keyword that is there is changed or removed, no image
+> file is touched. The library file is copied and the copy checked first, and
+> every run can be taken back.
+
+![The LR-KeywordCraft window](../images/keywordcraft-en.png)
+
+## Before the first run
+
+1. **Open the library once in the current Lightroom Classic**, so that it is on
+   Lightroom's current version. An older one is refused; LR-CheckVersion says
+   which ones are behind.
+2. **Close Lightroom.** An open library is refused, and so is one that was not
+   closed cleanly: part of it then sits in a side file (`.lrcat-wal`).
+   Open and close it once in Lightroom; never delete that file.
+3. Attach the drive the library is on. The photographs themselves do not have
+   to be reachable.
+
+## In the window
+
+Start it from the launcher (`lrcs`) or with `lrkey gui`.
+
+1. **Choose a library.** The list offers the ones LR-MetaSearch's index knows;
+   *Other library…* opens any other. The line below says whether it can be
+   written to, and if not, why.
+2. **Tick folders on the left.** Ticking a folder ticks those below it. The
+   *Date* column shows what was recognised in the name.
+3. **Check the keywords on the right**: where each comes from, how many
+   photographs lack it, how many have it, and whether the library knows it
+   already. Untick what you do not want.
+4. ***Add keywords…*** asks once more, then copies, writes and checks. Until
+   then nothing has been written.
+5. ***Take back last run…*** removes exactly what that run added.
+
+## On the command line
+
+```bash
+lrkey check   CATALOG                       # may it be written to? changes nothing
+lrkey folders CATALOG                       # its folders, as --folder wants them
+lrkey plan    CATALOG --folder 2026-11      # which keywords are missing where
+lrkey apply   CATALOG --folder 2026-11      # add them, after asking
+lrkey runs                                  # every earlier run
+lrkey undo    JOURNAL                       # take one back
+```
+
+| Option of `plan` and `apply` | Meaning |
+| --- | --- |
+| `--folder FOLDER` | this folder and everything below it; may be repeated |
+| `--all` | every folder of the library |
+| `--library-name TEXT` | the library's keyword; its file name otherwise |
+| `--leave-out KIND` | no keyword of this kind: `text`, `date`, `year`, `month`, `library` |
+| `--without KEYWORD` | not this one keyword |
+| `--keep-together` | `A - B` stays one keyword |
+| `--innermost-only` | do not read the folders above |
+| `--storage-folder NAME` | treat this folder name like `RAW`: no keyword |
+| `--date-format FORM` | `iso` (2026-11-20, the default), `dots` (2026.11.20), `german` (20.11.2026) |
+| `--month-language LANG` | `de` or `en`; the output language otherwise |
+
+`apply` also takes `--yes` (do not ask) and `--runs-dir` (where backup and
+journal go).
+
+## How a name is read
+
+| In the path | Becomes |
+| --- | --- |
+| `2026-11-20`, `2026.11.20`, `20.11.2026` at the start of a name | date, year and month; always written in the one form you chose |
+| `2026-10-19...26 Herbstreise` | a period: `Herbstreise`, `2026`, `October`, but no single date |
+| a period across two months or years | only what holds for every day of it |
+| `2026-11`, `2026/11`, `2026/November` | year and month |
+| `Hafen - Nacht` | two keywords, `Hafen` and `Nacht` |
+| `Portfolio` | the text and the library; no date is invented |
+| `RAW`, `JPEG`, `Export`, `_working` and the like | nothing: such folders say how pictures are stored |
+| text of the folders above | a keyword as well, unless switched off |
+
+The root folder's own name is left out, unless it begins with a date. Capitals
+make no difference: where `bilderschule` exists, no second `Bilderschule` is
+made. New keywords go flat into the keyword list.
+
+## What is written
+
+- rows in `AgLibraryKeyword` (new keywords) and `AgLibraryKeywordImage`
+  (assignments), with ids from Lightroom's own counter,
+- the touch counter and time of the photographs concerned,
+- the two tables behind Lightroom's keyword suggestions, counted afresh for the
+  keywords of the run.
+
+That list was not guessed. Two of Lightroom's own backups, with 51,165
+assignments made in between, were compared table by table.
+
+**The picture files stay as they are.** Lightroom does the same: in that
+comparison not one of 10,027 stored XMP blocks had changed. To put the keywords
+into the files, select the photographs in Lightroom and use *Metadata > Save
+Metadata to Files* (⌘S / Ctrl+S).
+
+## Safety, and the way back
+
+Every run has a folder of its own holding the backup and the journal, on macOS
+below `~/Library/Application Support/LR-CompanionSuite/keywordcraft-runs/`. The
+order is fixed: check, copy, compare the copy, write in one transaction, check
+the library. If the last check fails, the copy goes back by itself.
+
+**Taking a run back does not restore the copy.** You may have worked in
+Lightroom since, and the old file would take that work with it. Only the
+assignments of that run are removed, and the keywords it made, where nothing
+else uses them by now.
+
+The copies are as large as the library file and are never deleted by the tool.
+Remove old run folders yourself once you are sure; without its journal a run
+can no longer be taken back.
+
+## Trying it out together with Lightroom
+
+Whether Lightroom is content with a library can only be seen in Lightroom. This
+makes a small library for it, with **copies** of twenty photographs from a
+library of yours, which is only read and has to be closed:
+
+```bash
+python scripts/make_keyword_testbed.py REAL.lrcat ~/Pictures/LR-KeywordCraft-Test
+```
+
+| Step | What to do | What should be seen |
+| --- | --- | --- |
+| 1 | Open `Fujifilm Test.lrcat` in Lightroom, close it again | 20 photographs in six folders, no message |
+| 2 | Choose it in LR-KeywordCraft, tick all folders | 61 assignments on 20 photographs |
+| 3 | *Add keywords…* | "Done and checked" |
+| 4 | Open it in Lightroom | the new keywords in the keyword list, with the right counts; a click on the arrow beside one shows its photographs |
+| 5 | Give one photograph a keyword of your own, for instance `By hand`; close Lightroom | |
+| 6 | *Take back last run…* in LR-KeywordCraft | 61 assignments removed |
+| 7 | Open it in Lightroom | the keywords of the run are gone, `By hand` is still there |
+
+The figures are those of the library this was written with; the number of
+assignments depends on the keywords the copied photographs carry already.
+Delete the folder afterwards.
+
+## Limits
+
+- Verified on libraries of version 1504001. A newer one is announced and not
+  refused.
+- Keywords are never nested under a parent, and never renamed or merged.
+- A smart collection or a search over keywords sees the new ones only after
+  Lightroom has opened the library again.
+- LR-MetaSearch's index knows them once the library has been refreshed there.
+
+## See also
+
+- [13-open-issues.md](13-open-issues.md) — O-50, and what was decided
+- [06-safety.md](06-safety.md) — why the suite treats catalogs the way it does
+- [15-index.md](15-index.md) — searching across every library by these keywords

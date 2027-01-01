@@ -16,6 +16,7 @@ import asyncio
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -146,6 +147,60 @@ def shoot_checkversion(catalog: Path) -> None:
         app.processEvents()
 
 
+def shoot_keywordcraft(directory: Path) -> None:
+    """The LR-KeywordCraft window, with a library of its own.
+
+    Not the demonstration catalog of the others: this one is about what the
+    folders are called, so it needs folders that say something.
+    """
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+
+    from conftest import CatalogBuilder
+    from lrcompanion.keywordcraft.gui.app import KeywordCraftWindow
+
+    builder = CatalogBuilder(directory / "keywords", "Fujifilm.lrcat").with_keyword_list()
+    year = builder.add_keyword("2026", parent=builder.root_keyword)
+    number = 0
+    for folder, count in (
+        ("2026-09/2026-09-07 Hafen - Nacht/", 12),
+        ("2026-10/2026-10-19...26 Herbstreise/", 31),
+        ("2026-11/2026-11-20 Bilderschule/", 24),
+        ("2026-11/2026-11-21 Weihnachtsmarkt/", 18),
+        ("Portfolio/", 9),
+    ):
+        for _ in range(count):
+            number += 1
+            photo = builder.add_photo("F{n:04d}.RAF".format(n=number), folder=folder)
+            if number % 3:
+                builder.tag(photo, year)
+    builder.close()
+
+    app = QApplication.instance() or QApplication([])
+    for language in LANGUAGES:
+        window = KeywordCraftWindow(language=language, catalog=str(builder.catalog_path))
+        window.resize(1060, 720)
+        window.show()
+        for ready in (
+            lambda w=window: w.opened is not None and not w.threads,
+            lambda w=window: w.plan is not None,
+        ):
+            for _ in range(2000):
+                app.processEvents()
+                if ready():
+                    break
+                time.sleep(0.005)
+            for item in window._items():  # noqa: SLF001 - there is no public way to tick
+                if item.text(0) == "2026-11":
+                    item.setCheckState(0, Qt.Checked)
+        target = IMAGES / "keywordcraft-{lang}.png".format(lang=language)
+        window.grab().save(str(target))
+        print("  wrote {p}".format(p=target.relative_to(ROOT)))
+        window.close()
+        app.processEvents()
+
+
 def shoot_metasearch(catalog: Path) -> None:
     """The LR-MetaSearch window, with a small index behind it."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -269,6 +324,8 @@ def main() -> int:
         shoot_metasearch(catalog)
         print("LR-CheckVersion:")
         shoot_checkversion(catalog)
+        print("LR-KeywordCraft:")
+        shoot_keywordcraft(Path(tmp))
     print("Launcher:")
     shoot_launcher()
     return 0

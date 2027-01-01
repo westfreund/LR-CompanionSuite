@@ -1,0 +1,796 @@
+"""The LR-KeywordCraft window.
+
+One page: the library on top, its folders on the left, and on the right the
+keywords their names yield. The preview follows every tick by itself -- there
+is no "compute" button, because a preview somebody has to ask for is a preview
+that is one tick out of date.
+
+SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Dict, List, Optional
+
+from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtGui import QAction, QColor, QGuiApplication, QIcon, QImage, QPainter, QPixmap
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QFileDialog,
+    QGroupBox,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QSplitter,
+    QStyleFactory,
+    QTableWidget,
+    QTableWidgetItem,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ...gui import theme
+from ...gui.menus import Reveal
+from ...gui.theme import ColourMenu, mark_ink
+from ...gui.workers import run_in_thread, wait_for_threads
+from ...logging_setup import get_logger, setup_logging
+from ...preferences import language as preferred_language
+from ...preferences import set_language as remember_language
+from ...resources import logo_for
+from ...version import KEYWORDCRAFT_NAME, REVISION, SUITE_NAME, __build_date__
+from ..plan import Folder, KeywordPlan, words_of
+from ..words import KINDS, Options, key_of, read_path
+from .i18n import tr
+from .workers import ApplyWorker, LibrariesWorker, OpenWorker, PlanWorker, UndoWorker
+
+log = get_logger("keywordcraft.gui")
+
+FOLDER_COLUMNS = ("col_folder", "col_photos", "col_date")
+WORD_COLUMNS = ("col_keyword", "col_kind", "col_missing", "col_there", "col_state")
+
+#: Long enough to gather the ticks one click on a parent folder sets off.
+PREVIEW_DELAY_MS = 200
+
+
+class KeywordCraftWindow(QMainWindow):
+    """Folder names to keywords, for one library at a time."""
+
+    def __init__(self, language: str = "en", index_path: str = "", catalog: str = ""):
+        super().__init__()
+        self.language = language
+        self.index_path = index_path
+        self.threads: list = []
+        self.reference = ""
+        self.opened = None
+        self.plan: Optional[KeywordPlan] = None
+        #: Keywords somebody unticked. Kept by name, so that they stay
+        #: unticked while folders and options are being tried out.
+        self.refused: Dict[str, str] = {}
+        self.busy = False
+        self._number = 0
+        self._build()
+        self._retranslate()
+        self.resize(1120, 760)
+        self.setWindowIcon(self._icon())
+        self._load_libraries(catalog)
+
+    # -- the mark ------------------------------------------------------------
+
+    def _icon(self) -> QIcon:
+        icon = QIcon()
+        for size in (16, 24, 32, 64, 128, 256):
+            icon.addPixmap(self._tinted(size))
+        return icon
+
+    def _tinted(self, size: int) -> QPixmap:
+        from PySide6.QtCore import QByteArray, QRectF
+        from PySide6.QtSvg import QSvgRenderer
+
+        colour = mark_ink(self)
+        text = logo_for(size, "keywordcraft").read_text(encoding="utf-8")
+        text = text.replace("currentColor", colour.name(QColor.HexRgb))
+        renderer = QSvgRenderer(QByteArray(text.encode("utf-8")))
+        image = QImage(size, size, QImage.Format_ARGB32)
+        image.fill(Qt.transparent)
+        painter = QPainter(image)
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        renderer.render(painter, QRectF(0, 0, size, size))
+        painter.end()
+        return QPixmap.fromImage(image)
+
+    def changeEvent(self, event) -> None:  # noqa: N802 - Qt naming
+        """Re-tint the mark when the colours change under it."""
+        super().changeEvent(event)
+        if event.type() in (QEvent.PaletteChange, QEvent.ApplicationPaletteChange):
+            self._recolour()
+
+    def _recolour(self) -> None:
+        if hasattr(self, "mark"):
+            self.mark.setPixmap(self._tinted(44))
+        self.setWindowIcon(self._icon())
+
+    # -- construction --------------------------------------------------------
+
+    def _masthead(self) -> QWidget:
+        holder = QWidget()
+        row = QHBoxLayout(holder)
+        row.setContentsMargins(0, 0, 0, 6)
+        self.mark = QLabel()
+        self.mark.setPixmap(self._tinted(44))
+        row.addWidget(self.mark)
+        column = QVBoxLayout()
+        name_row = QHBoxLayout()
+        name_row.setSpacing(8)
+        title = QLabel("<b>{n}</b>".format(n=KEYWORDCRAFT_NAME))
+        title.setTextFormat(Qt.RichText)
+        name_row.addWidget(title)
+        self.revision_label = QLabel(REVISION)
+        self.revision_label.setEnabled(False)
+        self.revision_label.setToolTip(
+            "{s} {r} - build {d}".format(s=SUITE_NAME, r=REVISION, d=__build_date__)
+        )
+        name_row.addWidget(self.revision_label)
+        name_row.addStretch(1)
+        column.addLayout(name_row)
+        self.purpose_label = QLabel()
+        self.purpose_label.setWordWrap(True)
+        column.addWidget(self.purpose_label)
+        row.addLayout(column, 1)
+        return holder
+
+    def _library_row(self) -> QWidget:
+        holder = QWidget()
+        row = QHBoxLayout(holder)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.library_label = QLabel()
+        row.addWidget(self.library_label)
+        self.library_combo = QComboBox()
+        self.library_combo.setMinimumWidth(320)
+        self.library_combo.currentIndexChanged.connect(self._library_chosen)
+        row.addWidget(self.library_combo, 1)
+        self.browse_button = QPushButton()
+        self.browse_button.clicked.connect(self.do_browse)
+        row.addWidget(self.browse_button)
+        self.recheck_button = QPushButton()
+        self.recheck_button.clicked.connect(self._open_library)
+        row.addWidget(self.recheck_button)
+        return holder
+
+    def _options_box(self) -> QGroupBox:
+        self.what_box = QGroupBox()
+        column = QVBoxLayout(self.what_box)
+        first, second = QHBoxLayout(), QHBoxLayout()
+        self.kind_checks: Dict[str, QCheckBox] = {}
+        for kind in KINDS:
+            check = QCheckBox()
+            check.setChecked(True)
+            check.toggled.connect(self._ask_for_preview)
+            self.kind_checks[kind] = check
+            first.addWidget(check)
+        self.library_edit = QLineEdit()
+        self.library_edit.setMinimumWidth(160)
+        self.library_edit.textChanged.connect(self._ask_for_preview)
+        first.addWidget(self.library_edit, 1)
+        self.split_check, self.parents_check = QCheckBox(), QCheckBox()
+        for check in (self.split_check, self.parents_check):
+            check.setChecked(True)
+            check.toggled.connect(self._ask_for_preview)
+            second.addWidget(check)
+        second.addStretch(1)
+        column.addLayout(first)
+        column.addLayout(second)
+        return self.what_box
+
+    def _folder_side(self) -> QWidget:
+        holder = QWidget()
+        column = QVBoxLayout(holder)
+        column.setContentsMargins(0, 0, 0, 0)
+        self.tree = QTreeWidget()
+        self.tree.setColumnCount(len(FOLDER_COLUMNS))
+        header = self.tree.header()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(0, QHeaderView.Stretch)
+        for position in (1, 2):
+            header.setSectionResizeMode(position, QHeaderView.ResizeToContents)
+        # Fusion draws the tick boxes: on the macOS style of Qt 6.10 only the
+        # first row of an item view gets one (see metasearch/gui/facets.py).
+        self._plain_style = QStyleFactory.create("Fusion")
+        if self._plain_style is not None:
+            self.tree.setStyle(self._plain_style)
+        self.tree.itemChanged.connect(self._folder_ticked)
+        Reveal(self.tree, self._folder_at, self.language, self)
+        column.addWidget(self.tree, 1)
+        row = QHBoxLayout()
+        self.all_button, self.none_button = QPushButton(), QPushButton()
+        self.all_button.clicked.connect(lambda: self._tick_all(Qt.Checked))
+        self.none_button.clicked.connect(lambda: self._tick_all(Qt.Unchecked))
+        row.addWidget(self.all_button)
+        row.addWidget(self.none_button)
+        row.addStretch(1)
+        column.addLayout(row)
+        return holder
+
+    def _word_side(self) -> QWidget:
+        holder = QWidget()
+        column = QVBoxLayout(holder)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.addWidget(self._options_box())
+        self.table = QTableWidget(0, len(WORD_COLUMNS))
+        self.table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.table.verticalHeader().setVisible(False)
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.Stretch)
+        for position in range(1, len(WORD_COLUMNS)):
+            header.setSectionResizeMode(position, QHeaderView.ResizeToContents)
+        if self._plain_style is not None:
+            self.table.setStyle(self._plain_style)
+        self.table.itemChanged.connect(self._word_ticked)
+        column.addWidget(self.table, 1)
+        return holder
+
+    def _build(self) -> None:
+        central = QWidget()
+        outer = QVBoxLayout(central)
+        outer.addWidget(self._masthead())
+        self.explain_label = QLabel()
+        self.explain_label.setWordWrap(True)
+        self.explain_label.setEnabled(False)  # muted: help, not a status
+        outer.addWidget(self.explain_label)
+        outer.addWidget(self._library_row())
+        self.state_label = QLabel()
+        self.state_label.setWordWrap(True)
+        outer.addWidget(self.state_label)
+
+        self.splitter = QSplitter(Qt.Horizontal)
+        self.splitter.addWidget(self._folder_side())
+        self.splitter.addWidget(self._word_side())
+        self.splitter.setStretchFactor(0, 5)
+        self.splitter.setStretchFactor(1, 6)
+        self.splitter.setChildrenCollapsible(False)
+        outer.addWidget(self.splitter, 1)
+
+        row = QHBoxLayout()
+        self.summary_label = QLabel()
+        self.summary_label.setWordWrap(True)
+        row.addWidget(self.summary_label, 1)
+        self.undo_button = QPushButton()
+        self.undo_button.clicked.connect(self.do_undo)
+        row.addWidget(self.undo_button)
+        self.apply_button = QPushButton()
+        self.apply_button.clicked.connect(self.do_apply)
+        row.addWidget(self.apply_button)
+        outer.addLayout(row)
+
+        self.log_view = QPlainTextEdit()
+        self.log_view.setReadOnly(True)
+        self.log_view.setMaximumHeight(96)
+        outer.addWidget(self.log_view)
+        self.setCentralWidget(central)
+
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.setInterval(PREVIEW_DELAY_MS)
+        self.timer.timeout.connect(self._preview)
+
+        self.statusBar().showMessage(
+            "{s} · {n} {r} - build {d}".format(
+                s=SUITE_NAME, n=KEYWORDCRAFT_NAME, r=REVISION, d=__build_date__
+            )
+        )
+        self.actions_menu = self.menuBar().addMenu("")
+        self.language_action = QAction(self)
+        self.language_action.triggered.connect(self.toggle_language)
+        self.about_action = QAction(self)
+        self.about_action.triggered.connect(self.show_about)
+        self.actions_menu.addAction(self.language_action)
+        self.colour_menu = ColourMenu(self, self.language, self._recolour)
+        self.actions_menu.addMenu(self.colour_menu)
+        self.actions_menu.addAction(self.about_action)
+
+    def _retranslate(self) -> None:
+        language = self.language
+        self.setWindowTitle(KEYWORDCRAFT_NAME)
+        for widget, key in (
+            (self.purpose_label, "purpose"),
+            (self.explain_label, "explain"),
+            (self.library_label, "library"),
+            (self.browse_button, "browse"),
+            (self.recheck_button, "recheck"),
+            (self.all_button, "all_folders"),
+            (self.none_button, "no_folders"),
+            (self.split_check, "opt_split"),
+            (self.parents_check, "opt_parents"),
+            (self.apply_button, "apply"),
+            (self.undo_button, "undo"),
+            (self.language_action, "language"),
+            (self.about_action, "about"),
+        ):
+            widget.setText(tr(key, language))
+        self.recheck_button.setToolTip(tr("recheck_tip", language))
+        self.split_check.setToolTip(tr("opt_split_tip", language))
+        self.parents_check.setToolTip(tr("opt_parents_tip", language))
+        self.what_box.setTitle(tr("what", language))
+        for kind, check in self.kind_checks.items():
+            check.setText(tr("opt_" + kind, language))
+        self.tree.setHeaderLabels([tr(key, language) for key in FOLDER_COLUMNS])
+        self.table.setHorizontalHeaderLabels([tr(key, language) for key in WORD_COLUMNS])
+        if self.library_combo.count():
+            self.library_combo.setItemText(0, tr("choose_library", language))
+        self.actions_menu.setTitle(tr("menu_actions", language))
+        self.colour_menu.retranslate(language)
+        self._show_state()
+        self._show_dates()
+        self._show_words()
+
+    def toggle_language(self) -> None:
+        self.language = "de" if self.language == "en" else "en"
+        remember_language(self.language)
+        self._retranslate()
+        # The month is written in the window's language, so the preview moves
+        # along with it.
+        self._ask_for_preview()
+
+    def show_about(self) -> None:
+        QMessageBox.information(
+            self,
+            KEYWORDCRAFT_NAME,
+            "{n} {r}\nbuild {d}\n\n{p}".format(
+                n=KEYWORDCRAFT_NAME,
+                r=REVISION,
+                d=__build_date__,
+                p=tr("purpose", self.language),
+            ),
+        )
+
+    # -- small things --------------------------------------------------------
+
+    def _log(self, message: str) -> None:
+        self.log_view.appendPlainText(message)
+
+    def _start(self, worker) -> None:
+        worker.language = self.language
+        run_in_thread(worker, self.threads)
+
+    def _failed(self, message: str) -> None:
+        self.busy = False
+        self._log(tr("failed", self.language).format(e=message))
+        self._show_state()
+        self._show_words()
+
+    def closeEvent(self, event) -> None:  # noqa: N802 - Qt naming
+        self.timer.stop()
+        wait_for_threads(self.threads)
+        super().closeEvent(event)
+
+    def _number_text(self, value: int) -> str:
+        text = "{v:,}".format(v=value)
+        return text.replace(",", ".") if self.language == "de" else text
+
+    # -- the library ---------------------------------------------------------
+
+    def _load_libraries(self, catalog: str = "") -> None:
+        self.library_combo.blockSignals(True)
+        self.library_combo.clear()
+        self.library_combo.addItem(tr("choose_library", self.language), "")
+        self.library_combo.blockSignals(False)
+        worker = LibrariesWorker(self.index_path)
+        worker.finished.connect(self._libraries_loaded)
+        worker.failed.connect(self._failed)
+        self._start(worker)
+        if catalog:
+            self.choose_library(catalog)
+
+    def _libraries_loaded(self, result) -> None:
+        libraries, self.reference = result
+        known = {self.library_combo.itemData(n) for n in range(self.library_combo.count())}
+        self.library_combo.blockSignals(True)
+        for name, path in libraries:
+            if path not in known:
+                self._add_library(name, path)
+        self.library_combo.blockSignals(False)
+        if self.opened is not None:
+            # Opened before it was known how new the other libraries are.
+            self._open_library()
+
+    def _add_library(self, name: str, path: str) -> int:
+        self.library_combo.addItem(name, path)
+        position = self.library_combo.count() - 1
+        self.library_combo.setItemData(position, path, Qt.ToolTipRole)
+        return position
+
+    def choose_library(self, path: str) -> None:
+        """Select the library at *path*, adding it to the list if need be."""
+        position = self.library_combo.findData(path)
+        if position < 0:
+            self.library_combo.blockSignals(True)
+            position = self._add_library(Path(path).stem, path)
+            self.library_combo.blockSignals(False)
+        if position == self.library_combo.currentIndex():
+            self._open_library()
+        else:
+            self.library_combo.setCurrentIndex(position)
+
+    def do_browse(self) -> None:
+        path, _filter = QFileDialog.getOpenFileName(
+            self,
+            tr("browse_title", self.language),
+            str(Path(self.catalog).parent) if self.catalog else "",
+            tr("browse_filter", self.language),
+        )
+        if path:
+            self.choose_library(path)
+
+    @property
+    def catalog(self) -> str:
+        return str(self.library_combo.currentData() or "")
+
+    def _library_chosen(self, _index: int) -> None:
+        self.refused.clear()
+        self.library_edit.blockSignals(True)
+        self.library_edit.setText(Path(self.catalog).stem if self.catalog else "")
+        self.library_edit.blockSignals(False)
+        self._forget()
+        self._open_library()
+
+    def _forget(self) -> None:
+        self.opened, self.plan = None, None
+        self._number += 1  # a preview still on its way belongs to the old library
+        self.timer.stop()
+        self.tree.clear()
+        self._show_state()
+        self._show_words()
+
+    def _open_library(self) -> None:
+        if not self.catalog or self.busy:
+            return
+        worker = OpenWorker(self.catalog, self.reference)
+        worker.finished.connect(self._library_opened)
+        worker.failed.connect(self._failed)
+        self.state_label.setText(tr("reading", self.language))
+        self._start(worker)
+
+    def _library_opened(self, opened) -> None:
+        if opened.catalog != self.catalog:
+            return  # another one was chosen in the meantime
+        ticked = set(self.ticked_folders())
+        self.opened = opened
+        self._fill_tree(opened.folders, ticked)
+        self._show_state()
+        self._ask_for_preview()
+
+    def _show_state(self) -> None:
+        language = self.language
+        if self.opened is None:
+            text = tr("reading" if self.catalog else "no_library", language)
+        elif self.opened.stopping:
+            lines = [tr("not_ready", language)]
+            lines += ["    " + check.message(language) for check in self.opened.stopping]
+            text = "\n".join(lines)
+        else:
+            text = tr("ready", language).format(v=self._version())
+            hints = [c.message(language) for c in self.opened.checks if c.level == "warning"]
+            text = "\n".join([text] + ["    " + hint for hint in hints])
+        self.state_label.setText(text)
+        self._enable()
+
+    def _version(self) -> str:
+        return self.plan.version if self.plan is not None else self.opened.reference
+
+    def _enable(self) -> None:
+        free = self.opened is not None and not self.opened.stopping and not self.busy
+        self.apply_button.setEnabled(bool(free and self.plan is not None and self._wanted()))
+        self.undo_button.setEnabled(bool(free and self.opened.last_run is not None))
+        for widget in (
+            self.library_combo,
+            self.browse_button,
+            self.recheck_button,
+            self.tree,
+            self.table,
+            self.what_box,
+            self.all_button,
+            self.none_button,
+        ):
+            widget.setEnabled(not self.busy)
+
+    # -- the folders ---------------------------------------------------------
+
+    def _fill_tree(self, folders: List[Folder], ticked=frozenset()) -> None:
+        """The folders as a tree, with one tick box each and a count."""
+        self.tree.blockSignals(True)
+        self.tree.clear()
+        items: Dict[tuple, QTreeWidgetItem] = {}
+        for folder in folders:
+            above, name = None, folder.root_name or folder.root
+            if folder.path:
+                parts = folder.path.strip("/").split("/")
+                name = parts[-1]
+                for depth in range(len(parts) - 1, -1, -1):
+                    above = items.get((folder.root_id, "/".join(parts[:depth])))
+                    if above is not None:
+                        name = "/".join(parts[depth:])
+                        break
+            item = QTreeWidgetItem([name, "", ""])
+            item.setData(0, Qt.UserRole, folder)
+            item.setToolTip(0, folder.full_path)
+            item.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
+            item.setFlags(item.flags() | Qt.ItemIsUserCheckable | Qt.ItemIsAutoTristate)
+            if above is None:
+                self.tree.addTopLevelItem(item)
+            else:
+                above.addChild(item)
+            items[(folder.root_id, folder.path.strip("/"))] = item
+        for item in items.values():
+            if not item.childCount():
+                chosen = item.data(0, Qt.UserRole).id in ticked
+                item.setCheckState(0, Qt.Checked if chosen else Qt.Unchecked)
+        # One level open: enough to see the days of a library sorted by year.
+        self.tree.expandToDepth(1 if self.tree.topLevelItemCount() < 4 else 0)
+        self.tree.blockSignals(False)
+        self._show_dates()
+
+    def _items(self) -> List[QTreeWidgetItem]:
+        found, waiting = (
+            [],
+            [self.tree.topLevelItem(n) for n in range(self.tree.topLevelItemCount())],
+        )
+        while waiting:
+            item = waiting.pop(0)
+            found.append(item)
+            waiting = [item.child(n) for n in range(item.childCount())] + waiting
+        return found
+
+    def _show_dates(self) -> None:
+        """What the names say about the time, before anything is ticked."""
+        options = self.options()
+        self.tree.blockSignals(True)
+        for item in self._items():
+            folder = item.data(0, Qt.UserRole)
+            item.setText(1, self._number_text(folder.photos) if folder.photos else "")
+            dated = read_path(folder.root, folder.path, options).dated
+            shown = tr("dated_" + (dated or "none"), self.language) if folder.photos else ""
+            item.setText(2, shown)
+        self.tree.blockSignals(False)
+
+    def ticked_folders(self) -> List[int]:
+        """The folders to read. A half ticked parent stands for its children."""
+        return [
+            item.data(0, Qt.UserRole).id
+            for item in self._items()
+            if item.checkState(0) == Qt.Checked
+        ]
+
+    def _tick_all(self, state) -> None:
+        self.tree.blockSignals(True)
+        for item in self._items():
+            if not item.childCount():
+                item.setCheckState(0, state)
+        self.tree.blockSignals(False)
+        self.tree.viewport().update()
+        self._ask_for_preview()
+
+    def _folder_ticked(self, _item, column: int) -> None:
+        if column == 0:
+            self._ask_for_preview()
+
+    def _folder_at(self, position) -> dict:
+        item = self.tree.itemAt(position)
+        if item is None:
+            return {}
+        return {
+            "library": self.catalog,
+            "folder": item.data(0, Qt.UserRole).full_path,
+            "busy": self.busy,
+        }
+
+    # -- the preview ---------------------------------------------------------
+
+    def options(self) -> Options:
+        return Options(
+            kinds=frozenset(k for k, check in self.kind_checks.items() if check.isChecked()),
+            library=self.library_edit.text().strip(),
+            split=self.split_check.isChecked(),
+            parents=self.parents_check.isChecked(),
+            month_language=self.language,
+        )
+
+    def _ask_for_preview(self, *_ignored) -> None:
+        self.library_edit.setEnabled(self.kind_checks["library"].isChecked())
+        if self.opened is None or self.busy:
+            return
+        # What is on the screen no longer matches the ticks, so it must not be
+        # possible to write it.
+        self.plan = None
+        self._number += 1
+        self._enable()
+        self.timer.start()
+
+    def _preview(self) -> None:
+        folders = self.ticked_folders()
+        if self.opened is None or not folders:
+            self._show_words()
+            return
+        worker = PlanWorker(self._number, self.catalog, folders, self.options())
+        worker.finished.connect(self._planned)
+        worker.failed.connect(self._failed)
+        self._start(worker)
+
+    def _planned(self, result) -> None:
+        number, plan = result
+        if number != self._number:
+            return  # a newer preview is on its way
+        self.plan = plan
+        self._show_words()
+
+    def _wanted(self) -> tuple:
+        return self.plan.without(self.refused.values()).wanted if self.plan is not None else ()
+
+    def _show_words(self) -> None:
+        language = self.language
+        rows = words_of(self.plan) if self.plan is not None else []
+        self.table.blockSignals(True)
+        self.table.setRowCount(len(rows))
+        for row, word in enumerate(rows):
+            if not word.missing:
+                state = "state_complete"
+            else:
+                state = "state_new" if word.is_new else "state_known"
+            values = (
+                word.text,
+                tr("kind_" + word.kind, language),
+                self._number_text(word.missing),
+                self._number_text(word.already),
+                tr(state, language),
+            )
+            for column, value in enumerate(values):
+                cell = QTableWidgetItem(value)
+                if column in (2, 3):
+                    cell.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                if column == 0:
+                    cell.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsUserCheckable)
+                    refused = key_of(word.text) in self.refused
+                    cell.setCheckState(Qt.Unchecked if refused else Qt.Checked)
+                elif not word.missing:
+                    cell.setFlags(Qt.ItemIsSelectable)
+                self.table.setItem(row, column, cell)
+        self.table.blockSignals(False)
+        self._show_summary()
+
+    def _word_ticked(self, item) -> None:
+        if item.column() != 0:
+            return
+        if item.checkState() == Qt.Checked:
+            self.refused.pop(key_of(item.text()), None)
+        else:
+            self.refused[key_of(item.text())] = item.text()
+        self._show_summary()
+
+    def _show_summary(self) -> None:
+        language = self.language
+        if self.busy:
+            text = tr("working", language)
+        elif self.plan is None:
+            text = "" if self.opened is None else tr("summary_none", language)
+        else:
+            plan = self.plan.without(self.refused.values())
+            text = tr("summary" if plan.wanted else "summary_done", language).format(
+                a=self._number_text(plan.assignments),
+                p=self._number_text(plan.photographs),
+                k=self._number_text(len(plan.new_keywords)),
+            )
+        self.summary_label.setText(text)
+        self._enable()
+
+    # -- writing, and taking back --------------------------------------------
+
+    def ask(self, title: str, text: str, yes: str) -> bool:
+        """A question whose buttons say what they do.
+
+        Its own small method so that a headless test can answer it.
+        """
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Question)
+        box.setWindowTitle(KEYWORDCRAFT_NAME)
+        box.setText(title)
+        box.setInformativeText(text)
+        go = box.addButton(yes, QMessageBox.AcceptRole)
+        stop = box.addButton(tr("cancel", self.language), QMessageBox.RejectRole)
+        box.setDefaultButton(stop)
+        box.setEscapeButton(stop)
+        box.exec()
+        return box.clickedButton() is go
+
+    def _begin(self, worker, finished) -> None:
+        self.busy = True
+        worker.said.connect(self._step)
+        worker.finished.connect(finished)
+        worker.failed.connect(self._run_failed)
+        self._show_summary()
+        self._start(worker)
+
+    def _step(self, step: str) -> None:
+        self._log(tr("step_" + step, self.language))
+
+    def _run_failed(self, message: str) -> None:
+        self._failed(message)
+        # Lightroom may have been opened in between: look again.
+        self._open_library()
+
+    def do_apply(self) -> None:
+        if self.plan is None or not self._wanted():
+            return
+        language, plan = self.language, self.plan.without(self.refused.values())
+        text = tr("confirm", language).format(
+            a=self._number_text(plan.assignments),
+            p=self._number_text(plan.photographs),
+            l=Path(self.catalog).stem,
+        )
+        if self.ask(tr("confirm_title", language), text, tr("confirm_yes", language)):
+            self._begin(ApplyWorker(plan, self.reference), self._applied)
+
+    def _applied(self, result) -> None:
+        self.busy = False
+        self._log(
+            tr("applied", self.language).format(
+                a=self._number_text(result.assignments),
+                p=self._number_text(result.photographs),
+                b=result.backup,
+            )
+        )
+        self._log(tr("applied_next", self.language))
+        self._open_library()
+
+    def do_undo(self) -> None:
+        run = self.opened.last_run if self.opened is not None else None
+        if run is None:
+            return
+        text = tr("undo_confirm", self.language).format(
+            w=run.when[:16].replace("T", " "),
+            a=self._number_text(run.assignments),
+            l=Path(run.catalog).stem,
+        )
+        if self.ask(tr("undo_title", self.language), text, tr("undo_yes", self.language)):
+            self._begin(UndoWorker(run.journal, self.reference), self._undone)
+
+    def _undone(self, result) -> None:
+        self.busy = False
+        self._log(
+            tr("undone", self.language).format(
+                n=self._number_text(result.removed), k=len(result.keywords_removed)
+            )
+        )
+        if result.gone_already:
+            self._log(
+                tr("undone_gone", self.language).format(n=self._number_text(result.gone_already))
+            )
+        if result.keywords_kept:
+            self._log(tr("undone_kept", self.language).format(k=", ".join(result.keywords_kept)))
+        self._open_library()
+
+
+def run(argv=None, language: str = "", index_path: str = "", catalog: str = "") -> int:
+    setup_logging(tag="lrkey")
+    arguments = list(argv if argv is not None else sys.argv)
+    application = QApplication.instance() or QApplication(arguments)
+    theme.apply(application)
+    window = KeywordCraftWindow(
+        language=preferred_language(language), index_path=index_path, catalog=catalog
+    )
+    # On the application, not only the window: that is what the macOS Dock and
+    # the Windows task bar read.
+    application.setWindowIcon(window.windowIcon())
+    window.show()
+    if QGuiApplication.instance() is application:
+        return application.exec()
+    return 0

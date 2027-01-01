@@ -1,0 +1,333 @@
+"""The ``lrkey`` commands.
+
+SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+"""
+
+from __future__ import annotations
+
+import argparse
+import sqlite3
+from pathlib import Path
+
+from ..catalog.db import CatalogError
+from ..executor import ExecutionError
+from ..preferences import language as preferred_language
+from ..rules import MONTH_NAMES
+from . import KeywordCraftError, default_runs_dir
+from .apply import apply_plan, runs, undo
+from .plan import (
+    KeywordPlan,
+    blocking,
+    build_plan,
+    check_library,
+    choose,
+    folders_of,
+    reference_from_index,
+    words_of,
+)
+from .words import DATE_STYLES, KINDS, Options
+
+OK, ERROR, USAGE = 0, 1, 2
+
+KIND_TEXT = {
+    "text": ("text", "Text"),
+    "date": ("date", "Datum"),
+    "year": ("year", "Jahr"),
+    "month": ("month", "Monat"),
+    "library": ("library", "Bibliothek"),
+}
+
+
+def _(language: str, english: str, german: str) -> str:
+    return german if language == "de" else english
+
+
+def _add_what(parser: argparse.ArgumentParser) -> None:
+    """Which photographs, and what should become a keyword."""
+    parser.add_argument("catalog", help="the library's .lrcat file")
+    parser.add_argument(
+        "--folder",
+        action="append",
+        default=[],
+        metavar="FOLDER",
+        help="a folder as `folders` prints it, with everything below it; may be repeated",
+    )
+    parser.add_argument("--all", action="store_true", help="every folder of the library")
+    parser.add_argument(
+        "--library-name", metavar="TEXT", help="the library's keyword (default: its file name)"
+    )
+    parser.add_argument(
+        "--leave-out", action="append", default=[], choices=KINDS, help="no keyword of this kind"
+    )
+    parser.add_argument(
+        "--without", action="append", default=[], metavar="KEYWORD", help="not this keyword"
+    )
+    parser.add_argument(
+        "--keep-together", action="store_true", help="'A - B' stays one keyword instead of two"
+    )
+    parser.add_argument(
+        "--innermost-only", action="store_true", help="do not read the folders above"
+    )
+    parser.add_argument(
+        "--storage-folder",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="a folder name that says nothing about the picture, like RAW",
+    )
+    parser.add_argument(
+        "--date-format", choices=sorted(DATE_STYLES), default="iso", help="2026-11-20 by default"
+    )
+    parser.add_argument(
+        "--month-language", choices=sorted(MONTH_NAMES), help="default: the output language"
+    )
+
+
+def add_subcommands(inner, add_global_flags) -> None:
+    p_check = inner.add_parser("check", help="may this library be written to? changes nothing")
+    p_check.add_argument("catalog", help="the library's .lrcat file")
+    add_global_flags(p_check)
+
+    p_folders = inner.add_parser("folders", help="the library's folders, as --folder wants them")
+    p_folders.add_argument("catalog", help="the library's .lrcat file")
+    add_global_flags(p_folders)
+
+    p_plan = inner.add_parser("plan", help="which keywords are missing where -- changes nothing")
+    _add_what(p_plan)
+    add_global_flags(p_plan)
+
+    p_apply = inner.add_parser("apply", help="add the missing keywords -- backed up first")
+    _add_what(p_apply)
+    p_apply.add_argument("--runs-dir", default="", help="where backups and journals go")
+    p_apply.add_argument("-y", "--yes", action="store_true", help="do not ask")
+    add_global_flags(p_apply)
+
+    p_runs = inner.add_parser("runs", help="every earlier run, the newest first")
+    p_runs.add_argument("--runs-dir", default="")
+    add_global_flags(p_runs)
+
+    p_undo = inner.add_parser("undo", help="take off exactly what one run added")
+    p_undo.add_argument("journal", help="the journal the run wrote, as `runs` prints it")
+    add_global_flags(p_undo)
+
+    p_gui = inner.add_parser("gui", help="open the LR-KeywordCraft window")
+    p_gui.add_argument("catalog", nargs="?", default="", help="open this library at once")
+    add_global_flags(p_gui)
+
+
+def cmd_key(args: argparse.Namespace) -> int:
+    language = preferred_language(args.lang)
+    try:
+        return HANDLERS[args.key_command](args, language)
+    except KeywordCraftError as exc:
+        print(exc.message(language))
+        return ERROR
+    except (CatalogError, ExecutionError, OSError, sqlite3.Error) as exc:
+        print(str(exc))
+        return ERROR
+
+
+def _check(args, language: str) -> int:
+    checks = check_library(args.catalog, default_runs_dir(), reference_from_index())
+    stopping = blocking(checks)
+    for check in checks:
+        mark = "x" if check in stopping else ("!" if check.level != "ok" else "+")
+        print("  {m} {t}".format(m=mark, t=check.message(language)))
+    return ERROR if stopping else OK
+
+
+def _folders(args, language: str) -> int:
+    for folder in folders_of(args.catalog):
+        if folder.photos:
+            print("  {n:>6}  {p}".format(n=folder.photos, p=folder.path or folder.full_path))
+    return OK
+
+
+def _make_plan(args, language: str) -> KeywordPlan:
+    if not args.folder and not args.all:
+        raise KeywordCraftError(
+            _(
+                language,
+                "Say which folders: --folder NAME, or --all. `lrkey folders` lists them.",
+                "Bitte Ordner angeben: --folder NAME oder --all. `lrkey folders` zeigt sie.",
+            )
+        )
+    folders = folders_of(args.catalog)
+    chosen = folders if args.all else choose(folders, args.folder)
+    name = args.library_name if args.library_name is not None else Path(args.catalog).stem
+    options = Options(
+        kinds=frozenset(KINDS) - frozenset(args.leave_out),
+        library=name,
+        split=not args.keep_together,
+        parents=not args.innermost_only,
+        date_style=args.date_format,
+        month_language=args.month_language or language,
+        storage=tuple(args.storage_folder),
+    )
+    return build_plan(args.catalog, [folder.id for folder in chosen], options, args.without)
+
+
+def _render(plan: KeywordPlan, language: str) -> None:
+    left_out = {text.lower() for text in plan.left_out}
+    print(
+        "  {k:<34} {a:<11} {m:>8} {h:>8}".format(
+            k=_(language, "keyword", "Stichwort"),
+            a=_(language, "kind", "Art"),
+            m=_(language, "missing", "fehlt"),
+            h=_(language, "there", "vorhanden"),
+        )
+    )
+    for word in words_of(plan):
+        note = _(language, "new keyword", "neues Stichwort") if word.is_new else ""
+        if word.text.lower() in left_out:
+            note = _(language, "left out", "ausgelassen")
+        print(
+            "  {k:<34} {a:<11} {m:>8} {h:>8}  {n}".format(
+                k=word.text[:34],
+                a=_(language, *KIND_TEXT[word.kind]),
+                m=word.missing,
+                h=word.already,
+                n=note,
+            ).rstrip()
+        )
+    undated = [
+        folder for folder in plan.folders if folder.photos and not plan.readings[folder.id].dated
+    ]
+    if undated:
+        print()
+        print(
+            _(
+                language,
+                "No date in the name of {n} folder(s), so none is claimed:",
+                "{n} Ordner ohne Datum im Namen, dort entsteht auch keins:",
+            ).format(n=len(undated))
+        )
+        for folder in undated:
+            print("    " + (folder.path or folder.full_path))
+    print()
+    print(
+        _(
+            language,
+            "{a} assignment(s) on {p} photograph(s), {k} new keyword(s).",
+            "{a} Zuordnung(en) an {p} Foto(s), {k} neue(s) Stichwort(e).",
+        ).format(a=plan.assignments, p=plan.photographs, k=len(plan.new_keywords))
+    )
+
+
+def _plan(args, language: str) -> int:
+    _render(_make_plan(args, language), language)
+    print(
+        _(
+            language,
+            "Nothing was changed. This is a preview.",
+            "Es wurde nichts verändert. Dies ist eine Vorschau.",
+        )
+    )
+    return OK
+
+
+def _apply(args, language: str) -> int:
+    reference = reference_from_index()
+    runs_dir = Path(args.runs_dir).expanduser() if args.runs_dir else default_runs_dir()
+    stopping = blocking(check_library(args.catalog, runs_dir, reference))
+    if stopping:
+        for check in stopping:
+            print("  x " + check.message(language))
+        return ERROR
+    plan = _make_plan(args, language)
+    _render(plan, language)
+    if not plan.wanted:
+        return OK
+    if not args.yes:
+        answer = input(_(language, "Go ahead? [y/N] ", "Fortfahren? [j/N] ")).strip().lower()
+        if answer not in ("y", "yes", "j", "ja"):
+            print(_(language, "Nothing was done.", "Es wurde nichts getan."))
+            return OK
+    result = apply_plan(plan, runs_dir, reference)
+    print(
+        _(
+            language,
+            "Written and checked.\n  backup:  {b}\n  to undo: lrkey undo '{j}'",
+            "Geschrieben und geprüft.\n  Sicherung:     {b}\n  Zurücknehmen:  lrkey undo '{j}'",
+        ).format(b=result.backup, j=result.journal)
+    )
+    return OK
+
+
+def _runs(args, language: str) -> int:
+    found = runs(Path(args.runs_dir).expanduser() if args.runs_dir else default_runs_dir())
+    if not found:
+        print(_(language, "No run so far.", "Noch kein Lauf."))
+    for run in found:
+        state = ""
+        if run.undone:
+            state = _(language, "taken back", "zurückgenommen")
+        elif not run.finished:
+            state = _(language, "changed nothing", "nichts geändert")
+        print(
+            "  {w}  {c}  {a}  {s}\n      {j}".format(
+                w=run.when[:16].replace("T", " "),
+                c=Path(run.catalog).stem,
+                a=run.assignments,
+                s=state,
+                j=run.journal,
+            )
+        )
+    return OK
+
+
+def _undo(args, language: str) -> int:
+    result = undo(Path(args.journal).expanduser(), reference_from_index())
+    print(
+        _(
+            language,
+            "{n} assignment(s) taken off {c}.",
+            "{n} Zuordnung(en) aus {c} entfernt.",
+        ).format(n=result.removed, c=Path(result.catalog).name)
+    )
+    if result.gone_already:
+        print(
+            _(
+                language,
+                "{n} were gone already.",
+                "{n} waren schon nicht mehr da.",
+            ).format(n=result.gone_already)
+        )
+    if result.keywords_kept:
+        print(
+            _(
+                language,
+                "Kept, because they are used elsewhere by now: {k}",
+                "Behalten, weil inzwischen anderswo benutzt: {k}",
+            ).format(k=", ".join(result.keywords_kept))
+        )
+    return OK
+
+
+def _gui(args, language: str) -> int:
+    try:
+        from .gui.app import run
+    except ImportError as exc:
+        print(
+            _(
+                language,
+                "This tool needs the graphical extra: pip install 'lr-companion-suite[gui]' ({e})",
+                "Dieses Werkzeug braucht das grafische Extra: "
+                "pip install 'lr-companion-suite[gui]' ({e})",
+            ).format(e=exc)
+        )
+        return ERROR
+    return run(language=language, catalog=args.catalog)
+
+
+HANDLERS = {
+    "check": _check,
+    "folders": _folders,
+    "plan": _plan,
+    "apply": _apply,
+    "runs": _runs,
+    "undo": _undo,
+    "gui": _gui,
+}
+
+__all__ = ["add_subcommands", "cmd_key"]

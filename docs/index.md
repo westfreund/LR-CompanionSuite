@@ -3,14 +3,14 @@ hide:
   - navigation
 ---
 
-# Four tools that sit beside Adobe Lightroom Classic
+# Five tools that sit beside Adobe Lightroom Classic
 
 <p align="center">
   <img src="images/brand/suite-128-dark.png" alt="LR-CompanionSuite" width="96" height="96">
 </p>
 
 **LR-CompanionSuite** is free, open source, and has no account, no telemetry and
-no cost. It holds four tools:
+no cost. It holds five tools:
 
 | | | |
 | :---: | --- | --- |
@@ -18,8 +18,9 @@ no cost. It holds four tools:
 | <img src="images/brand/metasearch-64-dark.png" width="40" alt=""> | **LR-MetaSearch** · `lrms` | Search across every library you own, find what is held twice, and build catalogs out of a selection. Reads only. |
 | <img src="images/brand/linkrepair-64-dark.png" width="40" alt=""> | **LR-LinkRepair** · `lrlink` | Mend catalog links that lead nowhere after a drive was renamed or a library moved — never without proof, never on a drive marked as a backup. |
 | <img src="images/brand/checkversion-64-dark.png" width="40" alt=""> | **LR-CheckVersion** · `lrcheck` | What state every library is in — photographs, folders, flags, stars, colours — and which are behind the version Lightroom writes today. Reads only. |
+| <img src="images/brand/keywordcraft-64-dark.png" width="40" alt=""> | **LR-KeywordCraft** · `lrkey` | Turn what the folder names already say — text, date, year, month, library — into keywords on the photographs. Only adds, and every run can be taken back. |
 
-`lrcs` opens a launcher offering all four.
+`lrcs` opens a launcher offering all five.
 
 [Install them](en/02-installation.md) ·
 [Read the safety story](en/06-safety.md) ·
@@ -186,6 +187,32 @@ Lightroom release, breaks silently, and breaks against a real library.
 There is a tab of the same name in LR-MetaSearch, which uses the index that
 window already keeps.
 
+## LR-KeywordCraft
+
+![The LR-KeywordCraft window](images/keywordcraft-en.png)
+
+**What the folder names already say, as keywords on the photographs.**
+
+`2026-11/2026-11-20 Bilderschule` in the library `Fujifilm` becomes the keywords
+`Bilderschule`, `2026-11-20`, `2026`, `November` and `Fujifilm`, on every
+photograph of the folder that lacks them.
+
+```bash
+lrkey folders CATALOG                    # the library's folders
+lrkey plan    CATALOG --folder 2026-11   # which keywords are missing where
+lrkey apply   CATALOG --folder 2026-11   # add them, backed up first
+lrkey undo    JOURNAL                    # take exactly those off again
+```
+
+- **Only adds.** No keyword that is there is changed or removed, and no image
+  file is touched.
+- **A preview first**, in the window with a tick beside every keyword.
+- **Refuses** a library that Lightroom has open, that was not closed cleanly,
+  or that is behind Lightroom's current version.
+- **Taking a run back** leaves alone whatever was done in Lightroom since.
+
+[**Read more →**](en/16-keywords.md)
+
 ## Requirements and limits
 
 | | |
@@ -200,10 +227,10 @@ window already keeps.
 ---
 ---
 
-# Vier Werkzeuge, die neben Adobe Lightroom Classic stehen
+# Fünf Werkzeuge, die neben Adobe Lightroom Classic stehen
 
 **LR-CompanionSuite** ist frei, quelloffen, ohne Konto, ohne Telemetrie,
-kostenlos. Sie enthält vier Werkzeuge:
+kostenlos. Sie enthält fünf Werkzeuge:
 
 | | | |
 | :---: | --- | --- |
@@ -211,8 +238,9 @@ kostenlos. Sie enthält vier Werkzeuge:
 | <img src="images/brand/metasearch-64-dark.png" width="40" alt=""> | **LR-MetaSearch** · `lrms` | Über alle Bibliotheken suchen, Doppeltes finden und aus einer Auswahl Kataloge bauen. Liest nur. |
 | <img src="images/brand/linkrepair-64-dark.png" width="40" alt=""> | **LR-LinkRepair** · `lrlink` | Katalogverknüpfungen reparieren, die ins Leere zeigen, nachdem ein Laufwerk umbenannt oder eine Bibliothek verschoben wurde — nie ohne Beweis, nie auf einem als Backup markierten Laufwerk. |
 | <img src="images/brand/checkversion-64-dark.png" width="40" alt=""> | **LR-CheckVersion** · `lrcheck` | In welchem Zustand jede Bibliothek ist — Fotos, Ordner, Flags, Sterne, Farben — und welche hinter dem Stand zurückliegen, den Lightroom heute schreibt. Liest nur. |
+| <img src="images/brand/keywordcraft-64-dark.png" width="40" alt=""> | **LR-KeywordCraft** · `lrkey` | Aus dem, was die Ordnernamen schon sagen — Text, Datum, Jahr, Monat, Bibliothek —, Stichwörter an den Fotos machen. Ergänzt nur, und jeder Lauf ist zurücknehmbar. |
 
-`lrcs` öffnet einen Startbildschirm, der alle vier anbietet.
+`lrcs` öffnet einen Startbildschirm, der alle fünf anbietet.
 
 [Installieren](de/02-installation.md) ·
 [Wie sicher das ist](de/06-sicherheit.md) ·
@@ -380,6 +408,32 @@ Bibliothek.
 
 In LR-MetaSearch gibt es einen gleichnamigen Reiter, der den Index benutzt, den
 jenes Fenster ohnehin führt.
+
+## LR-KeywordCraft
+
+![Das LR-KeywordCraft-Fenster](images/keywordcraft-de.png)
+
+**Was die Ordnernamen schon sagen, als Stichwörter an den Fotos.**
+
+Aus `2026-11/2026-11-20 Bilderschule` in der Bibliothek `Fujifilm` werden die
+Stichwörter `Bilderschule`, `2026-11-20`, `2026`, `November` und `Fujifilm`, an
+jedem Foto des Ordners, dem sie fehlen.
+
+```bash
+lrkey folders KATALOG                    # die Ordner der Bibliothek
+lrkey plan    KATALOG --folder 2026-11   # welche Stichwörter wo fehlen
+lrkey apply   KATALOG --folder 2026-11   # ergänzen, zuvor gesichert
+lrkey undo    JOURNAL                    # genau diese wieder entfernen
+```
+
+- **Ergänzt nur.** Kein vorhandenes Stichwort wird geändert oder entfernt, keine
+  Bilddatei angefasst.
+- **Erst die Vorschau**, im Fenster mit einem Haken neben jedem Stichwort.
+- **Lehnt** eine Bibliothek ab, die in Lightroom geöffnet ist, nicht sauber
+  geschlossen wurde oder hinter Lightrooms aktuellem Stand zurückliegt.
+- **Einen Lauf zurücknehmen** lässt in Ruhe, was seitdem in Lightroom geschah.
+
+[**Mehr dazu →**](de/16-stichwoerter.md)
 
 ## Voraussetzungen und Grenzen
 

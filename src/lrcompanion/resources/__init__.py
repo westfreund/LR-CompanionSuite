@@ -23,6 +23,7 @@ FAMILIES = {
     "metasearch": ("metasearch.svg", "metasearch-small.svg"),
     "linkrepair": ("linkrepair.svg", "linkrepair-small.svg"),
     "checkversion": ("checkversion.svg", "checkversion-small.svg"),
+    "keywordcraft": ("keywordcraft.svg", "keywordcraft-small.svg"),
     "suite": ("suite.svg", "suite-small.svg"),
 }
 

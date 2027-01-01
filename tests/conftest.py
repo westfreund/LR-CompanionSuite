@@ -162,6 +162,45 @@ class CatalogBuilder:
         self._conn.commit()
         return self
 
+    def with_keyword_list(self) -> CatalogBuilder:
+        """Everything a current Lightroom keeps about keywords.
+
+        Column for column what catalog version 1504001 has, including the
+        nameless keyword all others hang below and the two derived tables
+        behind Lightroom's suggestions. The default fixture stays without
+        them: it stands for the older catalog a writer has to refuse.
+        """
+        self._conn.executescript(
+            """
+            ALTER TABLE Adobe_images ADD COLUMN touchCount NOT NULL DEFAULT 0;
+            ALTER TABLE Adobe_images ADD COLUMN touchTime NOT NULL DEFAULT 0;
+            CREATE UNIQUE INDEX index_AgLibraryKeyword_parentAndLcName
+                ON AgLibraryKeyword(parent, lc_name);
+            CREATE TABLE AgLibraryKeywordPopularity (
+                id_local INTEGER PRIMARY KEY, occurrences NOT NULL DEFAULT 0,
+                popularity NOT NULL DEFAULT 0, tag UNIQUE NOT NULL DEFAULT '');
+            CREATE TABLE AgLibraryKeywordCooccurrence (
+                id_local INTEGER PRIMARY KEY, tag1 NOT NULL DEFAULT '',
+                tag2 NOT NULL DEFAULT '', value NOT NULL DEFAULT 0);
+            CREATE TABLE AgLibraryKeywordSynonym (
+                id_local INTEGER PRIMARY KEY, keyword INTEGER NOT NULL DEFAULT 0, lc_name, name);
+            UPDATE Adobe_variablesTable SET value = '1504001' WHERE name = 'Adobe_DBVersion';
+            """
+        )
+        self._var("Adobe_CrsVersion", "18.0.0")
+        self.root_keyword = self._new_id()
+        self._conn.execute(
+            "INSERT INTO AgLibraryKeyword (id_local,id_global,genealogy) VALUES (?,?,?)",
+            (
+                self.root_keyword,
+                self._uuid(),
+                "/{n}{i}".format(n=len(str(self.root_keyword)), i=self.root_keyword),
+            ),
+        )
+        self._var("AgLibraryKeyword_rootTagID", float(self.root_keyword))
+        self._conn.commit()
+        return self
+
     def set_develop(self, file_id: int, **values) -> None:
         """Set develop-settings columns for the photograph of *file_id*.
 

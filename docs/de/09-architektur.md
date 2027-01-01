@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r47.0.0 · Build-Datum 2027-01-01**
+**Revision r48.0.0 · Build-Datum 2027-01-01**
 
 ## Leitregel
 
@@ -93,7 +93,7 @@ LR-FolderCraft/
 │   │   ├── cli.py                  dessen Unterbefehle
 │   │   ├── gui/                    das LR-MetaSearch-Fenster
 │   │   └── tui/                    die LR-MetaSearch-Terminaloberfläche
-│   ├── linkrepair/                  LR-LinkRepair, der einzige Schreiber lebender Kataloge
+│   ├── linkrepair/                  LR-LinkRepair, Root-Ordner, die ins Leere zeigen
 │   │   ├── plan.py                 welche Root-Ordner ins Leere zeigen, und wohin
 │   │   ├── apply.py                geprüfte Sicherung, Journal, Ein-Spalten-Schreiben, Undo
 │   │   ├── main.py                 der Befehl `lrlink`
@@ -104,7 +104,14 @@ LR-FolderCraft/
 │   │   ├── main.py                  der Befehl `lrcheck`
 │   │   ├── cli.py                   seine Unterbefehle
 │   │   └── gui/                     das LR-CheckVersion-Fenster
-│   ├── suite/                       der Startbildschirm über allen vieren
+│   ├── keywordcraft/                LR-KeywordCraft, Stichwörter aus Ordnernamen
+│   │   ├── words.py                 was ein Pfad aussagt; ohne Katalog
+│   │   ├── plan.py                  welchem Foto welches Stichwort fehlt
+│   │   ├── apply.py                 Sicherung, Journal, Schreiben, Prüfen, Undo je Zeile
+│   │   ├── main.py                  der Befehl `lrkey`
+│   │   ├── cli.py                   seine Unterbefehle
+│   │   └── gui/                     das LR-KeywordCraft-Fenster
+│   ├── suite/                       der Startbildschirm über allen fünfen
 │   │   ├── __init__.py             die Liste der Werkzeuge
 │   │   ├── launcher.py             das Fenster mit den Kacheln
 │   │   ├── i18n.py                 die Texte des Startbildschirms, EN und DE
@@ -117,7 +124,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           1.053 Tests, synthetischer Katalog als Fixture
+├── tests/                           1.121 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```
@@ -291,8 +298,7 @@ Siehe [15-bibliotheksindex.md](15-bibliotheksindex.md).
 
 ### `linkrepair/`
 
-Das einzige Paket, das einen *lebenden* Katalog schreiben darf statt einer
-Kopie (O-34). `plan.py` liest nur: Es fragt den Index von LR-MetaSearch, welche
+Schreibt in einen *lebenden* Katalog statt in eine Kopie (O-34). `plan.py` liest nur: Es fragt den Index von LR-MetaSearch, welche
 Bibliotheken auf einem gewählten Laufwerk liegen, nutzt
 `metasearch.relink.find_root` erneut, um einen neuen Ort für einen Root-Ordner
 mit verschwundenem Pfad zu beweisen, und schlägt für ein als Backup markiertes
@@ -325,6 +331,20 @@ Betriebssystem und hört auf. Warum der folgende Dialog bewusst nicht von hier
 beantwortet wird, steht in O-41.
 
 Siehe [index.md](../index.md).
+
+### `keywordcraft/`
+
+Schreibt ebenfalls in einen lebenden Katalog, und zwar an die Zeilen der Fotos
+selbst (O-50). `words.py` macht aus einem Pfad Angaben und kennt weder SQLite
+noch ein Fenster, sodass jeder seltsame Ordnername ein einzeiliger Test wird.
+`plan.py` liest nur und beantwortet, welchem Foto welches Stichwort fehlt.
+`apply.py` plant noch einmal gegen den Katalog, wie er in diesem Moment ist, und
+bricht ab, wenn die Antwort sich geändert hat; dann sichert es, schreibt in
+einer Transaktion und prüft das Ergebnis.
+
+Sein Undo weicht bewusst von dem in LR-LinkRepair ab: Es löscht die Zeilen, die
+das Journal nennt, statt die Sicherung zurückzukopieren, denn zwischen Lauf und
+Rücknahme kann ein Abend Arbeit in Lightroom liegen.
 
 ### `suite/`
 

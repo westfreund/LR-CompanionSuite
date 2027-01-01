@@ -1,6 +1,6 @@
 # Installation
 
-**Revision r47.0.0 · Build-Datum 2027-01-01**
+**Revision r48.0.0 · Build-Datum 2027-01-01**
 
 LR-FolderCraft ist ein Python-Paket. Die Installationsskripte legen eine
 isolierte virtuelle Umgebung an, sodass am System-Python nichts verändert wird.
@@ -31,7 +31,7 @@ Das Skript:
 2. prüft, ob `venv` und `sqlite3` vorhanden sind,
 3. legt `~/.local/share/lr-companion-suite/venv` an,
 4. installiert LR-FolderCraft samt TUI,
-5. schreibt die Starter `lrcs`, `lrfc`, `lrms`, `lrlink` und `lrcheck` nach
+5. schreibt die Starter `lrcs`, `lrfc`, `lrms`, `lrlink`, `lrcheck` und `lrkey` nach
    `~/.local/bin` (dazu einen Alias `lr-companion-suite`),
 6. **nimmt dieses Verzeichnis in den PATH auf**, indem es eine Zeile an die
    Startdatei anhängt, die Ihre Shell tatsächlich liest (`~/.zshrc` bei zsh,
@@ -114,7 +114,7 @@ powershell -ExecutionPolicy Bypass -File .\install\install-windows.ps1
 Systemrichtlinie nicht.
 
 Das Skript legt `%LOCALAPPDATA%\LR-CompanionSuite\venv` an, schreibt `lrcs.cmd`,
-`lrfc.cmd`, `lrms.cmd`, `lrlink.cmd`, `lrcheck.cmd` und
+`lrfc.cmd`, `lrms.cmd`, `lrlink.cmd`, `lrcheck.cmd`, `lrkey.cmd` und
 `lr-companion-suite.cmd` nach `%LOCALAPPDATA%\Programs\bin` und ergänzt dieses Verzeichnis im
 **Benutzer**-PATH (nicht im System-PATH). **Danach ein neues Terminalfenster
 öffnen**, damit die PATH-Änderung wirkt.

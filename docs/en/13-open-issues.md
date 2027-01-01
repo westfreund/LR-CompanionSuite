@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r47.0.0 · Build date 2027-01-01**
+**Revision r48.0.0 · Build date 2027-01-01**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -472,7 +472,7 @@ every action, `lrlink undo` afterwards.
 
 ### O-30 · Writing keywords — deferred
 Originally the first wish, **deferred entirely** at Andreas's decision. Since
-1 January 2027 the wish is back as a tool of its own, see O-50.
+1 January 2027 the wish is back, and built as a tool of its own: see O-50.
 
 Why it deserves its own thought: the tool is as safe as it is today because it
 **touches no photo row** — it changes `AgLibraryFolder` and
@@ -1033,51 +1033,32 @@ the window was opened in.
 **Left as it is:** the field's own entries (Undo, Cut, Paste …) come from Qt
 and stay English in the German interface, as they always were.
 
-### O-50 · A fifth tool: keywords out of the folder name
-Asked for by Andreas on 1 January 2027. It should open a library and give every
+### O-50 · A fifth tool: keywords out of the folder name ✔ r48.0.0
+Asked for by Andreas on 1 January 2027: open a library and give every
 photograph in a chosen subfolder the facts its path already states, as keywords,
-wherever they are missing. The library `Fujifilm` and the folder
-`2026-11/2026-11-20 Bilderschule` become:
+wherever they are missing. **His conditions:** the library is on Lightroom's
+current version first, and a copy is made before anything is written. Delivered
+as **LR-KeywordCraft** (`lrkey`), see [16-keywords.md](16-keywords.md).
 
-| Keyword | Where it comes from |
-| --- | --- |
-| `Bilderschule` | the text after the date |
-| `2026-11-20` | the date |
-| `2026` | the year |
-| `November` | the month, by name rather than number |
-| `Fujifilm` | the library's name |
+**The five questions, answered with defaults that can be changed:**
 
-**His conditions:** the library has to be on Lightroom's current version first,
-and a backup copy is made before anything is written.
+| Question | Default | To change it |
+| --- | --- | --- |
+| How is the date written? | always `2026-11-20` | `--date-format` |
+| `Sommerurlaub - Sonnenuntergang`? | two keywords | tick in the window, `--keep-together` |
+| Text of the folders above? | counts; `RAW` and the like never | tick in the window, `--innermost-only` |
+| Folders without a date? | text and library, and the preview says so | untick the folder |
+| Flat or under a parent? | flat | not offered |
 
-**What follows from that.** It would be the first tool in the suite that writes
-something onto photographs (see O-30), so the whole safety chain applies: a
-closed catalog, a verified backup, a journal before every step, an undo, and a
-preview that writes nothing. It only adds; it never removes or changes a keyword
-that is there. Already in place: LR-CheckVersion for the version, backup and
-journal from LR-LinkRepair, and the month names in `rules.py`.
+**What Lightroom writes** was read off two of its own backups, 51,165
+assignments on 10,027 photographs apart: the keyword, the assignment, the
+photograph's touch counter and two derived tables that agree with the
+assignments to the last row. No XMP block had changed, so the keywords reach
+the files only through *Save Metadata to Files*.
 
-**What the real libraries show** (nine, only read): 132 of 154 folders start
-with `YYYY-MM-DD`, others with `YYYY.MM.DD`, some carry no date at all, and there
-are ranges such as `2025-10-19...26`. Keywords like `2026`, `September` and
-`2026.06.06` exist there already.
-
-**To be decided before building:**
-
-1. Is the date always written `2026-11-20`, even where the folder uses dots and
-   `2026.06.06` already exists as a keyword?
-2. Does `Sommerurlaub - Sonnenuntergang` stay one keyword or become two?
-3. Does the text of the folders above count as well?
-4. What about folders without a date: text and library only, or leave them out?
-5. Do new keywords go flat into the list or under a common parent keyword?
-
-**To be proven before building:** beside `AgLibraryKeyword` and
-`AgLibraryKeywordImage`, Lightroom keeps further keyword tables, counters and
-frequencies among them. Which of them have to be written too can only be seen by
-comparing a catalog before and after the same entry made in Lightroom itself.
-Also to be checked: whether Lightroom then carries the keywords into the
-photographs' XMP data. **Next:** settle the five questions, then make that
-comparison on a copy.
+**Still to be seen:** whether Lightroom is content with the result. That takes
+Lightroom and a person; the steps are in the last part of chapter 16. Until
+then, no run on a library that matters.
 
 ### O-20 · Localisation beyond EN/DE
 `rules.py` holds month and weekday names in a dictionary keyed by language, and

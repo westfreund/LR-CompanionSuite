@@ -68,7 +68,10 @@ def _every_parser(parser, seen=None):
 
 
 def _long_flags() -> list:
-    text = "".join(p.format_help() for p in _every_parser(build_parser()))
+    from lrcompanion.keywordcraft.main import build_parser as keyword_parser
+
+    parsers = _every_parser(build_parser()) + _every_parser(keyword_parser())
+    text = "".join(p.format_help() for p in parsers)
     return sorted(set(re.findall(r"--[a-z][a-z-]+", text)) - UNDOCUMENTED_BY_DESIGN)
 
 
@@ -86,6 +89,7 @@ MAPPED_PACKAGES = (
     "lrcompanion/metasearch",
     "lrcompanion/checkversion",
     "lrcompanion/linkrepair",
+    "lrcompanion/keywordcraft",
     "lrcompanion/suite",
 )
 
@@ -337,6 +341,7 @@ def test_the_generic_prompt_keeps_up_with_what_was_learned(language):
         "GlobalPreferences.plist",  # r30: what the machine's language really is
         "bare check mark with no box",  # r44: a stylesheet takes over the tick boxes
         "keeps such a connection only weakly",  # r44.0.1: the menu that was collected
+        "Anything shorter than the log's 32-byte header is empty",  # r48: one byte on exFAT
         "is not a test of the feature",  # r44.0.1: six tests over a feature doing nothing
     ):
         assert phrase in prompt, phrase
@@ -391,12 +396,16 @@ def test_the_prose_counts_the_tools_the_suite_actually_has():
     """The English page said three tools and the German one said two.
 
     Both were written when they were true and then stopped being, which is
-    what every number in prose does. There are four, and the launcher offers
-    all of them.
+    what every number in prose does.
     """
     from lrcompanion.suite import TOOLS
 
-    words = {2: ("two", "Zwei", "zwei"), 3: ("three", "Drei", "drei"), 4: ("four", "Vier", "vier")}
+    words = {
+        2: ("two", "Two", "Zwei", "zwei"),
+        3: ("three", "Three", "Drei", "drei"),
+        4: ("four", "Four", "Vier", "vier"),
+        5: ("five", "Five", "Fünf", "fünf"),
+    }
     wrong = []
     for path in (
         Path(__file__).resolve().parent.parent / "README.md",
@@ -421,8 +430,9 @@ def test_the_prose_counts_the_tools_the_suite_actually_has():
 def test_the_right_click_menu_is_counted_correctly():
     """ "Seven lists in four windows" was written three times and was wrong.
 
-    Eight places in four windows since LR-FolderCraft's got its own. A
-    figure in prose is derived or tested; this one is now tested.
+    Eight places in four windows since LR-FolderCraft's got its own, nine in
+    five since LR-KeywordCraft. A figure in prose is derived or tested; this
+    one is now tested.
     """
     source = Path(__file__).resolve().parent.parent / "src" / "lrcompanion"
     windows = {}
@@ -431,8 +441,8 @@ def test_the_right_click_menu_is_counted_correctly():
         if found:
             windows[path] = found
     lists = sum(windows.values())
-    assert (lists, len(windows)) == (8, 4), (lists, sorted(p.name for p in windows))
-    said = (("en", "eight places in four windows"), ("de", "acht Stellen in vier Fenstern"))
+    assert (lists, len(windows)) == (9, 5), (lists, sorted(p.name for p in windows))
+    said = (("en", "nine places in five windows"), ("de", "neun Stellen in fünf Fenstern"))
     for language, phrase in said:
         name = "12-history.md" if language == "en" else "12-historie.md"
         assert phrase in (DOCS / language / name).read_text(encoding="utf-8")

@@ -1,6 +1,6 @@
 # Safety and recovery
 
-**Revision r47.0.0 · Build date 2027-01-01**
+**Revision r48.0.0 · Build date 2027-01-01**
 
 > This tool edits your Lightroom catalog database and moves your photographs.
 > It is built carefully and it is tested, but **keep an independent, verified

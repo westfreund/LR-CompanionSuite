@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img"
+     aria-label="LR-KeywordCraft">
+  <title>LR-KeywordCraft</title>
+  <desc>A folder with a keyword tag coming out of it, over the LR monogram.</desc>
+  <!--
+    Tool five of the suite. Same family rules as the other four: one colour
+    through `currentColor`, strokes rather than fills, the same faint rule and
+    the same drawn LR monogram.
+
+    Where LR-FolderCraft shows scattered frames becoming ordered folders, this
+    shows what a folder's name already knows leaving it as a tag: the keyword
+    that ends up on the photographs. The folder is the fainter of the two, as
+    it stays exactly as it was. The tag is the thing that is new.
+
+    Editing note: a double hyphen is illegal inside an XML comment. Nothing
+    reports it; the renderer simply produces an empty image.
+  -->
+
+  <g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"
+     stroke-linejoin="round" opacity=".55">
+    <path d="M22 39H8V9h12l4.5 5.5H39"/>
+  </g>
+
+  <g fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"
+     stroke-linejoin="round">
+    <path d="M28.5 30 42.5 16H57v14.5l-14 14z"/>
+  </g>
+  <circle cx="49.6" cy="23.4" r="2.7" fill="currentColor"/>
+
+  <path d="M5 48h54" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".38"
+        stroke-linecap="round"/>
+
+  <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
+     stroke-linejoin="round">
+    <path d="M23 50v11h6.6"/>
+    <path d="M34.6 61V50h3.6a3.2 3.2 0 0 1 0 6.4h-3.6"/>
+    <path d="m38.2 56.4 3.2 4.6"/>
+  </g>
+</svg>

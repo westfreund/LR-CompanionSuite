@@ -16,6 +16,40 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [48.0.0] — 2027-01-01
+
+"Stichwort": a fifth tool, LR-KeywordCraft, makes keywords out of folder names
+(O-50).
+
+### Added
+
+- **LR-KeywordCraft** (`lrkey`), with a window, a command line, a mark and a tile
+  in the launcher. Text, date, year, month and library name become keywords on
+  every photograph of the chosen folders that lacks them. It only adds.
+- **Verified backup, journal and check** around every run, and an undo that
+  removes exactly the run's assignments and leaves later work in Lightroom alone.
+- **Refuses** a library that is open, was not closed cleanly, or is behind
+  Lightroom's current version.
+- **`scripts/make_keyword_testbed.py`** builds a small library of copied
+  photographs for trying it out in Lightroom.
+- Chapter 16 in both languages.
+
+### Fixed
+
+- **LR-CheckVersion reported unwritten changes that were none**: on exFAT, SQLite
+  leaves a one-byte `-wal` after a clean close.
+- **`scripts/move_mac.py`** put the catalog copies of LR-LinkRepair's runs into
+  the small settings package. They travel with the backups now.
+
+### Not yet confirmed
+
+Lightroom opening a library this tool has written to. Proven so far on copies of
+real libraries, table by table.
+
+### Tests
+
+68 new ones, 1,121 in all.
+
 ## [47.0.0] — 2027-01-01
 
 "Aufgeräumt": replacing an export can take Lightroom's previews with it (O-44).

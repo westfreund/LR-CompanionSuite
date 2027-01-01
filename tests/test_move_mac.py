@@ -48,6 +48,7 @@ def _furnish(move, config: Path) -> None:
     _write(config / "backups" / "one.lrcat", "same bytes")
     _write(config / "backups" / "two.lrcat", "same bytes")
     _write(config / "backups" / "one.lrfc-journal.jsonl", "{}")
+    _write(config / "keywordcraft-runs" / "a" / "a.lrcat", "same bytes")
     db = sqlite3.connect(str(config / move.INDEX_NAME))
     db.executescript(
         "create table catalogs(id); create table photos(id); create table volumes(label);"
@@ -76,6 +77,7 @@ def test_everything_arrives_on_the_other_machine(move, tmp_path, monkeypatch):
     assert (config / "reports" / "plan.csv").read_text() == "a,b"
     assert (config / "backups" / "two.lrcat").read_text() == "same bytes"
     assert (config / "backups" / "one.lrfc-journal.jsonl").is_file()
+    assert (config / "keywordcraft-runs" / "a" / "a.lrcat").is_file()
     assert (config / "history/copilot-chats/LR-FolderCraft/1.jsonl").read_text() == "chat"
     assert move._index_says(config / move.INDEX_NAME) == (  # noqa: SLF001
         True,
@@ -99,7 +101,7 @@ def test_identical_backups_are_stored_once(move, tmp_path):
     with zipfile.ZipFile(str(move.pack(tmp_path / "out", backups=True))) as archive:
         blobs = [n for n in archive.namelist() if n.startswith("blobs/")]
         files = json.loads(archive.read(move.MANIFEST).decode("utf-8"))["files"]
-    assert (len(files), len(blobs)) == (3, 2)
+    assert (len(files), len(blobs)) == (4, 2)
 
 
 def test_a_file_that_differs_is_kept_unless_told_otherwise(move, tmp_path, monkeypatch, capsys):

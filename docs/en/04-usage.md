@@ -1,6 +1,6 @@
 # Usage
 
-**Revision r47.0.0 · Build date 2027-01-01**
+**Revision r48.0.0 · Build date 2027-01-01**
 
 > **Close Lightroom Classic before running `apply`.** The tool refuses to start
 > if it finds Lightroom's lock file, but a catalog that Lightroom opens *while*
@@ -312,7 +312,7 @@ are always handled, on every platform.
 ## The launcher
 
 ```bash
-lrcs                                              # the window that offers all four
+lrcs                                              # the window that offers all five
 lrcs --list                                       # name them instead, and say
                                                   # which language and colours are set
 ```
@@ -348,7 +348,7 @@ While a run is under way, *Open in Lightroom* is greyed out.
 ### The colours
 
 **Actions → Colours** offers seven schemes, and the one you choose holds for
-every window in the suite — the launcher, all four tools, and every dialog
+every window in the suite — the launcher, all five tools, and every dialog
 they open. It is remembered beside the language, so the next start is the
 colour you left.
 

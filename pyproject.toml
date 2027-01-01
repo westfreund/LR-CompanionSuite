@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lr-companion-suite"
-version = "47.0.0"
+version = "48.0.0"
 description = "A companion suite for Adobe Lightroom Classic: reorganise folder trees without losing the catalog connection, search across every library you own, and mend catalog links that lead nowhere."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -63,6 +63,7 @@ lrfc = "lrcompanion.cli:main"
 lrms = "lrcompanion.metasearch.main:main"
 lrlink = "lrcompanion.linkrepair.main:main"
 lrcheck = "lrcompanion.checkversion.main:main"
+lrkey = "lrcompanion.keywordcraft.main:main"
 lr-companion-suite = "lrcompanion.suite.cli:main"
 
 [tool.setuptools.packages.find]

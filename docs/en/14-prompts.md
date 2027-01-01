@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r47.0.0 · Build date 2027-01-01**
+**Revision r48.0.0 · Build date 2027-01-01**
 
 This document preserves the request that created LR-FolderCraft, a generic
 prompt for regenerating a comparable tool from scratch, and the context needed
@@ -114,11 +114,11 @@ breaking the catalog's connection to the image files.
 
 That is where this began, and it is still the first thing to build. What it
 grew into, and what the requirements below are really describing, is a *suite*:
-four tools that share one core, one configuration and one launcher window —
+five tools that share one core, one configuration and one launcher window —
 the folder reorganiser, an index and search across every library you own, a
-mender for catalog links that lead nowhere, and a report on what state each
-library is in. Build the first one properly and the others are additions to a
-shape that already exists; build it as one program with four modes and they
+mender for catalog links that lead nowhere, a report on what state each
+library is in, and a writer of keywords out of folder names. Build the first one properly and the others are additions to a
+shape that already exists; build it as one program with five modes and they
 are not. A tool of the suite owns its command, its mark, its window and its
 chapter of the documentation.
 
@@ -885,6 +885,20 @@ pre-flight checks, execute with a progress callback. Then:
   know.** Adding an argument to the real function broke three stubs and with
   them the single most important test in the suite. `**rest` in a stub costs
   nothing and keeps the test testing what it was written for.
+* **Let the other program's own backups tell you what it writes.** Before
+  writing keywords into a foreign database, two backups that program had made
+  itself were compared table by table. That showed two derived tables nobody
+  would have guessed and proved a third, expected one untouched. It needs no
+  experiment on live data, and it is stronger evidence than any: thousands of
+  real cases instead of one.
+* **An undo that restores the backup is only right while nothing has happened
+  since.** Where a person goes on working in the same file, take back the rows
+  the run wrote, each only if it is still exactly that row, and keep what
+  something else has come to use.
+* **A write-ahead log that exists is not a log that holds something.** On exFAT
+  SQLite leaves a side file of one byte after a clean close. A check for
+  "exists" or "not empty" then refuses a sound database, the tool's own result
+  first of all. Anything shorter than the log's 32-byte header is empty.
 
 ## Functional requirements
 
@@ -979,7 +993,7 @@ one Lightroom catalog schema version has been verified against a real library
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
 python -m pip install --upgrade pip && python -m pip install -e '.[dev,gui]'
-pytest                                            # expect 1,053 passing
+pytest                                            # expect 1,121 passing
 ```
 
 The suite is *used* from a separate, non-editable install, not from this
@@ -1012,14 +1026,15 @@ Then read, in this order:
 ### Prompt for resuming with an AI assistant
 
 ```text
-Continue work on LR-CompanionSuite, a Python suite of four tools over Adobe
+Continue work on LR-CompanionSuite, a Python suite of five tools over Adobe
 Lightroom Classic catalogs, with a launcher (`lrcs`) over them:
 LR-FolderCraft reorganises folder trees by rewriting the .lrcat SQLite catalog
 while moving the files; LR-MetaSearch keeps a read-only index across every
 library, searches it, and exports a selection as reduced catalogs it can also
-merge into one; LR-LinkRepair mends root folders that point nowhere; and
+merge into one; LR-LinkRepair mends root folders that point nowhere;
 LR-CheckVersion reports what state every library is in, which are behind the
-Lightroom version the others have reached, and what is wrong inside them. The
+Lightroom version the others have reached, and what is wrong inside them; and
+LR-KeywordCraft turns what the folder names say into keywords. The
 repository is at https://gitlab.com/andy-freund/LR-CompanionSuite.
 
 Read these first: CLAUDE.md (the handoff, and the lessons not to re-derive),
@@ -1029,7 +1044,7 @@ docs/en/08-how-it-works.md (the catalog internals and the execution order).
 
 Conventions: Python 3.9 baseline with `from __future__ import annotations`;
 no core module may import from any front end (cli, tui, gui) or from any
-tool's own package — metasearch, linkrepair, checkversion, suite (a test
+tool's own package — metasearch, linkrepair, checkversion, keywordcraft, suite (a test
 enforces it for two of them, and the rule holds for all); every state change goes through logging_setup.step(); every feature
 extension is a MAJOR version bump with a German one-word codename, and
 behaviour-preserving work is MINOR; all documentation exists in English and

@@ -1,13 +1,15 @@
 # Development and continuation
 
-**Revision r47.0.0 · Build date 2027-01-01**
+**Revision r48.0.0 · Build date 2027-01-01**
 
 This document exists so that work can be picked up later — by you, by someone
 else, or by an AI assistant — without reconstructing context from the code.
 
 ## Current state
 
-**Four tools, complete and in daily use.** The folder reorganisation was
+**Five tools; four in daily use, the fifth new.** LR-KeywordCraft (r48.0.0) is
+proven on copies of real libraries; Lightroom opening its result has still to be
+seen (O-50). The folder reorganisation was
 verified end to end against a real Lightroom Classic catalog (schema 18.0.0,
 9,452 files, 337 GiB, exFAT) in r1.0.0, and everything since has been proven
 against real libraries as it was built — see the verification table in
@@ -25,9 +27,10 @@ against real libraries as it was built — see the verification table in
 | Drives | complete: identity per operating system, a drive that moved found again, one never read offered |
 | Library versions | complete: LR-CheckVersion (`lrcheck`), statistics, seven health checks, walking outdated libraries through Lightroom |
 | Link repair | complete: plan, apply (verified backup, journal, undo), own window, own command `lrlink` (O-34) |
+| Keywords | complete: LR-KeywordCraft (`lrkey`), plan, apply (verified backup, journal), undo row by row, own window (O-50); not yet confirmed in Lightroom |
 | GUI | complete: Qt in five tabs, all settings, folder decisions, profiles, progress |
 | Appearance | complete: seven colour schemes, one choice for the whole suite, remembered beside the language; contrast checked by test |
-| Tests | 1,053 tests, 84 % coverage |
+| Tests | 1,121 tests, 84 % coverage |
 | CI | GitLab, Python 3.9–3.13 |
 | Docs | complete, EN and DE |
 | Installers | macOS, Linux, Windows |
@@ -82,8 +85,8 @@ PYTHONPATH=src python3 -m lrcompanion info /path/to.lrcat
 
 The repository is public, so it carries the code and nothing of yours. Settings,
 search profiles, the library index, plans, logs, the assistant's memory and the
-old chat records travel in one private package; catalog backups and journals in
-a second, because they are large.
+old chat records travel in one private package; catalog backups and journals,
+those of LR-LinkRepair and LR-KeywordCraft included, in a second, because they are large.
 
 ```bash
 # on the old Mac

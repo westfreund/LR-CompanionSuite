@@ -31,7 +31,7 @@ Lint: `ruff check src tests && ruff format --check src tests`.
 
 **Andy runs the suite from a separate, non-editable install**, not this
 checkout's own `.venv`: `~/.local/share/lr-companion-suite/venv`, with
-wrapper scripts at `~/.local/bin/{lrcs,lrfc,lrms,lrlink,lrcheck}`. After any change he
+wrapper scripts at `~/.local/bin/{lrcs,lrfc,lrms,lrlink,lrcheck,lrkey}`. After any change he
 should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
 (idempotent, reuses the existing venv) — otherwise he is testing a stale build.
 
@@ -39,7 +39,7 @@ should be able to see, re-run `./install/install-macos.sh --with-gui --no-path`
 
 - Python 3.9 baseline everywhere; `from __future__ import annotations` at the
   top of every module.
-- Bilingual docs: `docs/en/*.md` + `docs/de/*.md`, numbered 01–15, always
+- Bilingual docs: `docs/en/*.md` + `docs/de/*.md`, numbered 01–16, always
   updated together. Every file carries the header line
   `**Revision rX.Y.Z · Build date/Build-Datum YYYY-MM-DD**`.
 - Versioning is a project rule, not plain semver: **every feature extension is
@@ -148,10 +148,10 @@ verified against Andreas's own drive, add the row in the same commit.
 
 ## Where things stand
 
-At the time this file was last touched: **r47.0.0**, four tools
-(LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion) plus the
+At the time this file was last touched: **r48.0.0**, five tools
+(LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion, LR-KeywordCraft) plus the
 `lrcs` launcher,
-1,053 tests, all green. Check `src/lrcompanion/version.py` and
+1,121 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 
@@ -189,6 +189,14 @@ itself: the right-click menu of r43.0.0 never appeared anywhere, in any
 window, and nobody noticed for a revision. It is a `QObject` parented to its
 table now. Anything that connects a signal in a constructor and is not a
 `QObject` with a parent has this fault — check before shipping it.
+
+**LR-KeywordCraft writes onto the photographs' own rows.** What Lightroom itself
+writes for a keyword was read off two of its backups (`keywordcraft/apply.py`,
+module docstring); verify any further table the same way before touching it. Its
+undo removes the run's rows and never restores the backup. Ask
+`catalog.db.has_pending_wal()` whether a `-wal` holds anything: on exFAT a
+one-byte one stays behind after every clean close. Until O-50 says otherwise,
+Lightroom has not yet opened a library this tool wrote to.
 
 **A test that calls the handler is not a test of the feature.** All six tests
 of that menu called the lookup method directly and passed while a right click

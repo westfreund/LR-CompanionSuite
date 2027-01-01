@@ -39,6 +39,12 @@ TEXT = {
         "Lightroom heute schreibt. Liest nur; das Aktualisieren bleibt deine "
         "Bestätigung in Lightroom.",
     ),
+    "keywordcraft_what": (
+        "Turn what the folder names already say — text, date, year, month, library — "
+        "into keywords on the photographs. Only adds, and every run can be taken back.",
+        "Was die Ordnernamen schon sagen — Text, Datum, Jahr, Monat, Bibliothek — als "
+        "Stichwörter an die Fotos hängen. Ergänzt nur, und jeder Lauf ist zurücknehmbar.",
+    ),
     "cannot_open": (
         "{n} could not be opened. The log says why.",
         "{n} ließ sich nicht öffnen. Das Protokoll sagt, warum.",

@@ -139,6 +139,11 @@ def targets() -> Dict[str, Path]:
     }
 
 
+def _is_a_run(relative: str) -> bool:
+    """Whether a file in the configuration directory belongs to a tool's run."""
+    return PurePosixPath(relative).parts[0].endswith("-runs")
+
+
 def _files(directory: Path) -> Iterator[Tuple[str, Path]]:
     if not directory.is_dir():
         return
@@ -292,12 +297,17 @@ def pack(out: Path, backups: bool) -> Path:
         if backups:
             for relative, path in _files(places["backups"]):
                 package.add("backups", relative, path)
+            # LR-LinkRepair and LR-KeywordCraft keep a copy of the catalog
+            # beside each run's journal. Just as large, so they go here too.
+            for relative, path in _files(places["config"]):
+                if _is_a_run(relative):
+                    package.add("config", relative, path)
         else:
             elsewhere = [places["backups"], places["reports"], places["history"]]
             for relative, path in _files(places["config"]):
                 if any(_within(path, other) for other in elsewhere):
                     continue
-                if relative.startswith(INDEX_NAME):
+                if _is_a_run(relative) or relative.startswith(INDEX_NAME):
                     continue
                 if relative == "preferences.json" and index_file():
                     # The index travels to the standard place, so the note of
@@ -485,7 +495,7 @@ def check() -> bool:
     backups = sum(1 for _ in _files(places["backups"]))
     rows.append((backups > 0, "backups and journals", "{n} files".format(n=backups)))
     bin_dir = Path(os.environ.get("LRFC_BIN", str(Path.home() / ".local" / "bin")))
-    for command in ("lrcs", "lrfc", "lrms", "lrlink", "lrcheck"):
+    for command in ("lrcs", "lrfc", "lrms", "lrlink", "lrcheck", "lrkey"):
         version = _version_of(bin_dir / command)
         rows.append((version == __version__, command, version or "does not start"))
     rows.append((shutil.which("lrcs") is not None, "PATH", "lrcs found by name"))

@@ -57,6 +57,21 @@ def sidecar_paths(catalog_path: Path) -> list[Path]:
     return [p for p in candidates if p.exists()]
 
 
+#: A write-ahead log begins with a header of this size. Up to here it holds no
+#: change at all -- and on exFAT, SQLite leaves a log of a single byte behind
+#: when it closes a catalog, so "larger than nothing" is the wrong question.
+WAL_HEADER_BYTES = 32
+
+
+def has_pending_wal(catalog_path: Path) -> bool:
+    """Whether the catalog's latest changes are still beside it, not in it."""
+    wal = Path(catalog_path).with_name(Path(catalog_path).name + "-wal")
+    try:
+        return wal.is_file() and wal.stat().st_size > WAL_HEADER_BYTES
+    except OSError:  # pragma: no cover - depends on the filesystem
+        return False
+
+
 def is_locked(catalog_path: Path) -> bool:
     """True if Lightroom's lock file exists next to the catalog."""
     return lock_file_for(Path(catalog_path)).exists()

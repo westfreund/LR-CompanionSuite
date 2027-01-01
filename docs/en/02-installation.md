@@ -1,6 +1,6 @@
 # Installation
 
-**Revision r47.0.0 · Build date 2027-01-01**
+**Revision r48.0.0 · Build date 2027-01-01**
 
 LR-FolderCraft is a Python package. The installers create an isolated virtual
 environment so nothing is added to your system Python.
@@ -30,7 +30,7 @@ The installer:
 2. checks that `venv` and `sqlite3` are available,
 3. creates `~/.local/share/lr-companion-suite/venv`,
 4. installs LR-FolderCraft with the TUI extra,
-5. writes launchers `lrcs`, `lrfc`, `lrms`, `lrlink` and `lrcheck` into
+5. writes launchers `lrcs`, `lrfc`, `lrms`, `lrlink`, `lrcheck` and `lrkey` into
    `~/.local/bin` (plus an `lr-companion-suite` alias),
 6. **puts that directory on your PATH** by appending one line to the startup
    file your shell actually reads (`~/.zshrc` for zsh, `~/.bash_profile` or
@@ -110,7 +110,7 @@ powershell -ExecutionPolicy Bypass -File .\install\install-windows.ps1
 The `-ExecutionPolicy Bypass` applies to this one invocation only; it does not
 change your system policy.
 
-The installer creates `%LOCALAPPDATA%\LR-CompanionSuite\venv`, writes `lrcs.cmd`, `lrfc.cmd`, `lrms.cmd`, `lrlink.cmd`, `lrcheck.cmd` and
+The installer creates `%LOCALAPPDATA%\LR-CompanionSuite\venv`, writes `lrcs.cmd`, `lrfc.cmd`, `lrms.cmd`, `lrlink.cmd`, `lrcheck.cmd`, `lrkey.cmd` and
 `lr-companion-suite.cmd`
 into `%LOCALAPPDATA%\Programs\bin` and adds that directory to your **user**
 PATH (not the system PATH). **Open a new terminal window afterwards** so the

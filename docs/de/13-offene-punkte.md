@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r47.0.0 · Build-Datum 2027-01-01**
+**Revision r48.0.0 · Build-Datum 2027-01-01**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -506,8 +506,8 @@ Journal vor jeder Aktion, `lrlink undo` danach.
 
 ### O-30 · Stichwörter schreiben — zurückgestellt
 Ursprünglich der erste Wunsch, auf Andreas' Entscheidung hin **komplett
-zurückgestellt**. Seit dem 1. Januar 2027 ist der Wunsch als eigenes
-Werkzeug wieder da, siehe O-50.
+zurückgestellt**. Am 1. Januar 2027 kam der Wunsch zurück und
+ist als eigenes Werkzeug gebaut, siehe O-50.
 
 Der Grund, warum das eine eigene Überlegung verdient: Das Werkzeug ist heute
 deshalb so sicher, weil es **keine Fotozeile anfasst** — es ändert
@@ -1103,52 +1103,34 @@ der Sprache; vorher behielt es die, in der das Fenster geöffnet wurde.
 **Bleibt, wie es ist:** Die eigenen Einträge des Feldes (Undo, Cut, Paste …)
 stammen von Qt und sind in der deutschen Oberfläche weiterhin englisch.
 
-### O-50 · Ein fünftes Werkzeug: Stichwörter aus dem Ordnernamen
-Von Andreas am 1. Januar 2027 gewünscht. Es soll eine Bibliothek öffnen und
-allen Fotos eines gewählten Unterordners die Angaben, die schon im Pfad stehen,
-als Stichwörter eintragen, soweit sie fehlen. Aus der Bibliothek `Fujifilm` und
-dem Ordner `2026-11/2026-11-20 Bilderschule` werden:
+### O-50 · Ein fünftes Werkzeug: Stichwörter aus dem Ordnernamen ✔ r48.0.0
+Von Andreas am 1. Januar 2027 gewünscht: eine Bibliothek öffnen und allen Fotos
+eines gewählten Unterordners die Angaben, die schon im Pfad stehen, als
+Stichwörter eintragen, soweit sie fehlen. **Seine Bedingungen:** Die Bibliothek
+ist vorher auf Lightrooms aktuellem Stand, und vor dem Schreiben entsteht eine
+Kopie. Geliefert als **LR-KeywordCraft** (`lrkey`), siehe
+[16-stichwoerter.md](16-stichwoerter.md).
 
-| Stichwort | Herkunft |
-| --- | --- |
-| `Bilderschule` | der Text hinter dem Datum |
-| `2026-11-20` | das Datum |
-| `2026` | das Jahr |
-| `November` | der Monat, als Name statt als Nummer |
-| `Fujifilm` | der Name der Bibliothek |
+**Die fünf Fragen, beantwortet mit änderbaren Vorgaben:**
 
-**Seine Bedingungen:** Die Bibliothek muss vorher auf dem aktuellen Stand von
-Lightroom sein, und vor dem Schreiben entsteht eine Sicherungskopie.
+| Frage | Vorgabe | Ändern mit |
+| --- | --- | --- |
+| Wie wird das Datum geschrieben? | immer `2026-11-20` | `--date-format` |
+| `Sommerurlaub - Sonnenuntergang`? | zwei Stichwörter | Haken im Fenster, `--keep-together` |
+| Text übergeordneter Ordner? | zählt; `RAW` und Ähnliches nie | Haken im Fenster, `--innermost-only` |
+| Ordner ohne Datum? | Text und Bibliothek, und die Vorschau sagt es | Ordner abwählen |
+| Flach oder unter einem Oberstichwort? | flach | nicht vorgesehen |
 
-**Was daraus folgt.** Es wäre das erste Werkzeug der Suite, das an Fotos etwas
-einträgt (siehe O-30), also gilt die ganze Sicherheitskette: geschlossener
-Katalog, geprüfte Sicherung, Journal vor jedem Schritt, Rückgängig und eine
-Vorschau, die nichts schreibt. Es ergänzt nur und entfernt oder ändert nie ein
-vorhandenes Stichwort. Vorhanden sind LR-CheckVersion für den Stand, Sicherung
-und Journal aus LR-LinkRepair und die Monatsnamen in `rules.py`.
+**Was Lightroom schreibt**, ist an zwei seiner eigenen Sicherungen abgelesen,
+zwischen denen 51.165 Zuordnungen an 10.027 Fotos lagen: das Stichwort, die
+Zuordnung, der Änderungszähler des Fotos und zwei abgeleitete Tabellen, die bis
+auf die letzte Zeile zu den Zuordnungen passen. Kein XMP-Block hatte sich
+geändert; in die Dateien kommen die Stichwörter also nur über *Metadaten in
+Datei speichern*.
 
-**Was die echten Bibliotheken zeigen** (neun, nur gelesen): 132 von 154 Ordnern
-beginnen mit `JJJJ-MM-TT`, andere mit `JJJJ.MM.TT`, einige haben gar kein Datum,
-und es gibt Zeiträume wie `2025-10-19...26`. Stichwörter wie `2026`, `September`
-und `2026.06.06` gibt es dort schon.
-
-**Vor dem Bau zu entscheiden:**
-
-1. Bekommt das Datum immer die Form `2026-11-20`, auch wenn der Ordner Punkte
-   verwendet und es `2026.06.06` schon als Stichwort gibt?
-2. Bleibt `Sommerurlaub - Sonnenuntergang` ein Stichwort, oder werden es zwei?
-3. Zählt auch der Text übergeordneter Ordner?
-4. Was geschieht mit Ordnern ohne Datum: nur Text und Bibliothek, oder
-   auslassen?
-5. Kommen die neuen Stichwörter flach in die Liste oder unter ein gemeinsames
-   Oberstichwort?
-
-**Vor dem Bau zu beweisen:** Lightroom führt neben `AgLibraryKeyword` und
-`AgLibraryKeywordImage` weitere Tabellen zu Stichwörtern, darunter Zähler und
-Häufigkeiten. Welche davon mitgeschrieben werden müssen, zeigt nur der Vergleich
-eines Katalogs vor und nach demselben Eintrag in Lightroom selbst. Zu prüfen ist
-auch, ob Lightroom die Stichwörter danach in die XMP-Daten der Fotos übernimmt.
-**Als Nächstes:** die fünf Fragen klären, dann dieser Vergleich an einer Kopie.
+**Noch zu sehen:** ob Lightroom mit dem Ergebnis zufrieden ist. Dazu braucht es
+Lightroom und einen Menschen; die Schritte stehen am Ende von Kapitel 16. Bis
+dahin kein Lauf auf einer Bibliothek, an der etwas liegt.
 
 ### O-20 · Weitere Sprachen über EN/DE hinaus
 `rules.py` hält Monats- und Wochentagsnamen in einem nach Sprache

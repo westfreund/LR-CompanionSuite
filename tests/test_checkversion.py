@@ -88,8 +88,13 @@ def test_a_library_lightroom_has_open_says_so(library):
 def test_unwritten_changes_beside_a_catalog_are_worth_saying(library):
     """A copy taken now would silently lack whatever was done last."""
     wal = Path(library.catalog_path).with_name(Path(library.catalog_path).name + "-wal")
-    wal.write_bytes(b"not empty")
     try:
+        # What SQLite leaves on exFAT after a clean close: a side file of one
+        # byte. Shorter than the log's own header, so nothing can be in it.
+        wal.write_bytes(b"\0")
+        assert not check.look_at(library.catalog_path).unwritten_changes
+
+        wal.write_bytes(b"not empty" * 8)
         report = check.look_at(library.catalog_path)
         assert report.unwritten_changes
         assert "unwritten_changes" in check.findings(report)
@@ -331,7 +336,12 @@ def test_a_catalog_read_only_is_never_written_to(library):
 def test_the_tool_is_in_the_suite():
     from lrcompanion.suite import TOOLS
 
-    assert [t.key for t in TOOLS] == ["foldercraft", "metasearch", "linkrepair", "checkversion"]
+    assert [t.key for t in TOOLS][:4] == [
+        "foldercraft",
+        "metasearch",
+        "linkrepair",
+        "checkversion",
+    ]
 
 
 def test_both_cuts_of_the_mark_are_shipped():

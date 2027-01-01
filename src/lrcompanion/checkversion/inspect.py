@@ -109,11 +109,9 @@ def has_unwritten_changes(catalog: Path) -> bool:
     whatever was done last -- which is why this is worth saying out loud before
     anybody copies or exports.
     """
-    wal = catalog.with_name(catalog.name + "-wal")
-    try:
-        return wal.is_file() and wal.stat().st_size > 0
-    except OSError:  # pragma: no cover - depends on the filesystem
-        return False
+    from ..catalog.db import has_pending_wal
+
+    return has_pending_wal(catalog)
 
 
 def _counts_from_catalog(db: sqlite3.Connection) -> Counts:

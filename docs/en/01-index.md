@@ -1,6 +1,6 @@
 # LR-FolderCraft — Overview
 
-**Revision r47.0.0 · Build date 2027-01-01**
+**Revision r48.0.0 · Build date 2027-01-01**
 
 LR-FolderCraft reorganises the folder tree of an Adobe Lightroom Classic
 library. It moves the image files on disk and rewrites the catalog in the same
@@ -67,6 +67,7 @@ Numbered by weight: the lower the number, the sooner you are likely to need it.
 - [13-open-issues.md](13-open-issues.md) — known limits and the roadmap
 - [14-prompts.md](14-prompts.md) — original and generic regeneration prompt
 - [15-index.md](15-index.md) — the index across every library
+- [16-keywords.md](16-keywords.md) — keywords out of the folder names
 
 ## The three commands you need
 

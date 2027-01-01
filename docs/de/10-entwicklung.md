@@ -1,6 +1,6 @@
 # Entwicklung und Fortsetzung
 
-**Revision r47.0.0 · Build-Datum 2027-01-01**
+**Revision r48.0.0 · Build-Datum 2027-01-01**
 
 Dieses Dokument existiert, damit die Arbeit später fortgesetzt werden kann —
 von Ihnen, von jemand anderem oder von einem KI-Assistenten — ohne den Kontext
@@ -8,7 +8,9 @@ aus dem Code rekonstruieren zu müssen.
 
 ## Aktueller Stand
 
-**Vier Werkzeuge, vollständig und im täglichen Einsatz.** Die
+**Fünf Werkzeuge; vier im täglichen Einsatz, das fünfte neu.** LR-KeywordCraft
+(r48.0.0) ist an Kopien echter Bibliotheken nachgewiesen; dass Lightroom das
+Ergebnis öffnet, ist noch zu sehen (O-50). Die
 Ordner-Reorganisation wurde in r1.0.0 Ende-zu-Ende gegen einen echten
 Lightroom-Classic-Katalog verifiziert (Schema 18.0.0, 9.452 Dateien, 337 GiB,
 exFAT); alles Spätere wurde beim Bauen an echten Bibliotheken nachgewiesen —
@@ -26,9 +28,10 @@ siehe die Verifikationstabelle in [12-historie.md](12-historie.md).
 | Laufwerke | vollständig: Kennung je Betriebssystem, verschobenes Laufwerk wird wiedergefunden, unbekanntes angeboten |
 | Bibliotheksstände | vollständig: LR-CheckVersion (`lrcheck`), Statistik, sieben Zustandsprüfungen, Führung durch veraltete Bibliotheken |
 | Verknüpfungsreparatur | vollständig: Plan, Anwenden (geprüfte Sicherung, Journal, Undo), eigenes Fenster, eigener Befehl `lrlink` (O-34) |
+| Stichwörter | vollständig: LR-KeywordCraft (`lrkey`), Plan, Anwenden (geprüfte Sicherung, Journal), Undo je Zeile, eigenes Fenster (O-50); in Lightroom noch nicht bestätigt |
 | GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
 | Aussehen | fertig: sieben Farbschemata, eine Wahl für die ganze Suite, neben der Sprache gemerkt; Kontrast per Test geprüft |
-| Tests | 1.053 Tests, 84 % Abdeckung |
+| Tests | 1.121 Tests, 84 % Abdeckung |
 | CI | GitLab, Python 3.9–3.13 |
 | Dokumentation | vollständig, EN und DE |
 | Installationsskripte | macOS, Linux, Windows |
@@ -87,7 +90,8 @@ PYTHONPATH=src python3 -m lrcompanion info /pfad/zu.lrcat
 Das Repository ist öffentlich, es trägt also den Code und nichts Persönliches.
 Einstellungen, Suchprofile, Bibliotheksindex, Pläne, Protokolle, das Gedächtnis
 des Assistenten und die alten Chatverläufe reisen in einem privaten Paket;
-Katalogsicherungen und Journale in einem zweiten, weil sie groß sind.
+Katalogsicherungen und Journale, auch die von LR-LinkRepair und LR-KeywordCraft,
+in einem zweiten, weil sie groß sind.
 
 ```bash
 # auf dem alten Mac

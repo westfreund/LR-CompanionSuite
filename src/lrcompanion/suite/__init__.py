@@ -56,4 +56,11 @@ TOOLS = [
         "lrcheck gui",
         "lrcompanion.checkversion.gui.app:CheckVersionWindow",
     ),
+    Tool(
+        "keywordcraft",
+        "LR-KeywordCraft",
+        "keywordcraft",
+        "lrkey gui",
+        "lrcompanion.keywordcraft.gui.app:KeywordCraftWindow",
+    ),
 ]
