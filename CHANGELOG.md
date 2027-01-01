@@ -16,6 +16,36 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [46.0.0] — 2027-01-01
+
+"Ortswechsel": the index can be kept somewhere else, from the window (O-42).
+
+### Added
+
+- **Change place …** and **Standard place** beside the index file on
+  LR-MetaSearch's Libraries tab. The choice applies to every tool in the suite.
+- **`lrms location`** says where the index is and what it holds;
+  `--copy-to FOLDER`, `--use FILE` and `--standard` change it.
+- The index is copied and checked, and the old file stays. An index already in
+  the chosen folder is never overwritten: it is used, or kept under a dated name.
+- If the chosen place is missing, the suite says so instead of starting an empty
+  index there.
+- `scripts/move_mac.py` packs the index from wherever it is kept.
+
+### Fixed
+
+- `lrms gui --index PATH` was documented and ignored: the window opened the
+  standard index.
+- A Lightroom catalog given as `--index` is refused. Before, the index's own
+  tables would have been written into it.
+
+- The published pictures of LR-MetaSearch showed the name of the computer they
+  were taken on and its disk's id. They now show example values.
+
+### Tests
+
+Twelve, 1,048 in all.
+
 ## [45.0.0] — 2027-01-01
 
 "Griffbereit": the right click reaches LR-FolderCraft too, the one window that

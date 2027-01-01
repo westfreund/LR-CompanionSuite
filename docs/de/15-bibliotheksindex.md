@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r45.0.0 · Build-Datum 2027-01-01**
+**Revision r46.0.0 · Build-Datum 2027-01-01**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -165,9 +165,32 @@ Bibliothek samt Markierungen und Gruppen zurück.
 
 ### Wo die Indexdatei liegt
 
-Standardmäßig neben den Profilen im Konfigurationsverzeichnis. Mit `--index
-PFAD` an jedem anderen Ort — etwa auf dem Laufwerk, zu dem er gehört, oder an
-einer Stelle, die gesichert wird.
+Standardmäßig neben den Profilen im Konfigurationsverzeichnis. Seit r46.0.0
+lässt er sich dauerhaft woanders führen, und alle Werkzeuge der Suite folgen:
+
+- **Im Fenster:** *Ort ändern …* neben der Indexdatei im Reiter Bibliotheken.
+  *Standardort* erscheint, sobald der Index woanders liegt, und führt zurück.
+- **Auf der Kommandozeile:**
+
+```bash
+lrms location                        # wo er liegt und was er enthält
+lrms location --copy-to ~/Gesichert  # dorthin kopieren und ab jetzt benutzen
+lrms location --use DATEI            # einen vorhandenen Index benutzen
+lrms location --standard             # zurück an den Standardort
+```
+
+**Der Index wird kopiert, nie verschoben.** Die Kopie wird geprüft, bevor
+umgeschaltet wird, und die alte Datei bleibt liegen. Enthält der Ordner schon
+einen Index, zeigt das Fenster den Inhalt beider und fragt, welcher gelten
+soll; ein ersetzter bleibt unter einem Namen mit Datum erhalten.
+
+**Auf einem externen Laufwerk ist der Index nur da, solange es angeschlossen
+ist** — damit verliert er seinen Hauptzweck, zu antworten, während die Platten
+im Schrank liegen. Fehlt er, sagt die Suite das und legt keinen leeren an seiner
+Stelle an: Markierungen, Gruppen und gespeicherte Suchen gibt es nur dort.
+
+`--index PFAD` nennt weiterhin eine andere Datei für einen einzelnen Befehl.
+Bereits offene Fenster behalten den Index, mit dem sie gestartet sind.
 
 ### Kopien und Sicherungen werden nicht doppelt gezählt
 

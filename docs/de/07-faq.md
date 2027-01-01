@@ -1,6 +1,6 @@
 # FAQ
 
-**Revision r45.0.0 · Build-Datum 2027-01-01**
+**Revision r46.0.0 · Build-Datum 2027-01-01**
 
 ## Sicherheit und Daten
 
@@ -276,8 +276,9 @@ mit `LRFC_CONFIG_DIR`, `LRFC_LOG_DIR`, `LRFC_BACKUP_DIR`, `LRFC_REPORT_DIR`.
 
 Der Index heißt `library-index.db` und liegt neben den Profilen — eine
 SQLite-Datei, und bewusst eine für *alle* Laufwerke: Die Frage, die er
-beantwortet, wird gestellt, während eine Platte im Schrank liegt. Für sich
-allein verschieben lässt er sich mit `--index PFAD` bei jedem `lrms`-Befehl.
+beantwortet, wird gestellt, während eine Platte im Schrank liegt. Woanders führen
+lässt er sich mit *Ort ändern …* im Reiter Bibliotheken oder mit `lrms location` —
+siehe [15-bibliotheksindex.md](15-bibliotheksindex.md#wo-die-indexdatei-liegt).
 
 ### Was sind `.lrcat-wal` und `.lrcat-shm`? Soll ich die löschen?
 

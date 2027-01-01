@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r45.0.0 · Build date 2027-01-01**
+**Revision r46.0.0 · Build date 2027-01-01**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -910,14 +910,22 @@ next.
 A shared collection of structures on the web is a different thing again, and
 still nothing more than an idea.
 
-### O-42 · The index's own location, from the window
-`--index PATH` works on every `lrms` command, `lrms gui` included, and
-`LRFC_CONFIG_DIR` moves the whole configuration directory. Seeing it is done:
-the Libraries tab has named the index file since r39.0.0. **What is missing is
-changing it** from the window, where somebody who opened the suite from a tile
-has no command line to pass a flag on. **Next:** a chooser beside that label,
-remembered in the preferences beside the language and the colours. Raised by
-Andreas on 18 September 2026 while asking where the index lives.
+### O-42 · The index's own location, from the window ✔ r46.0.0
+Raised by Andreas on 18 September 2026 while asking where the index lives.
+Seeing it was done in r39.0.0; changing it took a command line, which somebody
+who opened the suite from a tile does not have.
+
+**Delivered** as *Change place …* and *Standard place* on the Libraries tab and
+as `lrms location`, remembered in the preferences for the whole suite.
+
+**What the plain setting would have broken.** The index is not only a cache:
+marks, groups and saved searches live nowhere else. So it is copied and checked,
+and the old file stays. A place that is missing — its drive is in the cupboard —
+is reported, never filled with an empty index. An open window keeps the index it
+started with, because its hits carry ids that mean other photographs in another
+one. And `scripts/move_mac.py` packs the index from wherever it is kept.
+
+**Found on the way:** `lrms gui --index PATH` was documented and ignored.
 
 ### O-43 · Exporting in groups so no masking data is lost
 Only one library's `.lrcat-data` can come along in a merge (see O-40). Since

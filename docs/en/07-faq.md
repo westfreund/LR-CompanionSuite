@@ -1,6 +1,6 @@
 # FAQ
 
-**Revision r45.0.0 · Build date 2027-01-01**
+**Revision r46.0.0 · Build date 2027-01-01**
 
 ## Safety and data
 
@@ -261,7 +261,8 @@ See [02-installation.md](02-installation.md#where-things-are-stored). Override w
 
 The index is `library-index.db` beside the profiles — one SQLite file, and one
 for *all* drives on purpose: the question it answers is asked while a drive is
-in a cupboard. Move it on its own with `--index PATH` on any `lrms` command.
+in a cupboard. Keep it elsewhere with *Change place …* on the Libraries tab or
+`lrms location` — see [15-index.md](15-index.md#where-the-index-file-lives).
 
 ### What are `.lrcat-wal` and `.lrcat-shm`? Should I delete them?
 

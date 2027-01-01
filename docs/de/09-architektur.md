@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r45.0.0 · Build-Datum 2027-01-01**
+**Revision r46.0.0 · Build-Datum 2027-01-01**
 
 ## Leitregel
 
@@ -71,7 +71,7 @@ LR-FolderCraft/
 │   ├── tui/
 │   │   ├── app.py                   die Textual-Anwendung
 │   │   └── app.tcss                 deren Stylesheet
-│   ├── preferences.py               was sich die Suite merkt: Sprache, Farben
+│   ├── preferences.py               was sich die Suite merkt: Sprache, Farben, Ort des Index
 │   ├── colours.py                   die Farbschemata als Daten — kein Qt darin
 │   ├── reveal.py                    einen Pfad ans System geben: öffnen, zeigen
 │   ├── bands.py                     ISO-, Brennweiten- und Blendenbereiche, geteilt
@@ -86,6 +86,7 @@ LR-FolderCraft/
 │   │   ├── subset.py               Kataloge kopieren und verkleinern
 │   │   ├── merge.py                die verkleinerten Kopien in einen Katalog
 │   │   ├── volumes.py              Laufwerkskennung je Betriebssystem
+│   │   ├── location.py             wo der Index liegt, und ihn woandershin kopieren
 │   │   ├── drives.py               welche Laufwerke da sind und was sich bewegt hat
 │   │   ├── relink.py               beweisen, wo eine verschobene Bibliothek wirklich liegt
 │   │   ├── main.py                 der Befehl `lrms`
@@ -116,7 +117,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           1.036 Tests, synthetischer Katalog als Fixture
+├── tests/                           1.048 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```

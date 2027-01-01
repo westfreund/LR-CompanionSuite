@@ -1870,3 +1870,114 @@ def test_a_warning_stays_readable_on_a_dark_window(qt_app, monkeypatch, tmp_path
             assert contrast(theme.level_ink(level), window) >= 3.0, "{s}: {l}".format(
                 s=scheme, l=level
             )
+
+
+# -- where the index is kept (O-42, r46.0.0) -----------------------------------
+
+
+@pytest.fixture
+def standard_index(index_with_a_library):
+    """The same small index, in the standard place a tile's window opens."""
+    import shutil
+
+    from lrcompanion.metasearch import standard_index_path
+
+    place = standard_index_path()
+    place.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(index_with_a_library, place)
+    return place
+
+
+def _choose(monkeypatch, folder, answer):
+    from PySide6.QtWidgets import QFileDialog
+
+    asked = []
+    monkeypatch.setattr(
+        QFileDialog, "getExistingDirectory", staticmethod(lambda *a, **k: str(folder))
+    )
+    monkeypatch.setattr(
+        MetaSearchWindow, "_ask_about_index", lambda self, *a: asked.append(a) or answer
+    )
+    return asked
+
+
+def test_the_index_moves_from_the_window_and_back(qt_app, standard_index, tmp_path, monkeypatch):
+    from lrcompanion.metasearch import default_index_path
+
+    folder = tmp_path / "place"
+    folder.mkdir()
+    asked = _choose(monkeypatch, folder, "copy")
+    window = MetaSearchWindow()
+    assert window.index_standard_button.isHidden()
+    window.keywords_edit.setText("Urlaub")
+    window.do_search()
+    assert pump(lambda: bool(window.hits))
+
+    window.index_place_button.click()
+    new = folder / "library-index.db"
+    assert pump(lambda: window.index_path == str(new))
+    assert len(asked) == 1
+    assert default_index_path() == new
+    assert str(new) in window.index_label.text()
+    assert window.hits == [] and window.result_table.rowCount() == 0
+    assert window.library_table.rowCount() == 1
+    assert standard_index.is_file()
+
+    assert not window.index_standard_button.isHidden()
+    monkeypatch.setattr(MetaSearchWindow, "_ask_about_index", lambda self, *a: "use")
+    window.index_standard_button.click()
+    assert window.index_path == str(standard_index)
+    assert default_index_path() == standard_index
+    window.close()
+
+
+def test_saying_no_leaves_the_index_alone(qt_app, standard_index, tmp_path, monkeypatch):
+    from lrcompanion.metasearch import default_index_path
+
+    folder = tmp_path / "place"
+    folder.mkdir()
+    _choose(monkeypatch, folder, "")
+    window = MetaSearchWindow()
+    window.index_place_button.click()
+    assert list(folder.iterdir()) == []
+    assert default_index_path() == standard_index
+    window.close()
+
+
+def test_an_open_window_keeps_the_index_its_hits_came_from(qt_app, standard_index, tmp_path):
+    from lrcompanion.metasearch import location
+
+    folder = tmp_path / "place"
+    folder.mkdir()
+    window = MetaSearchWindow()
+    location.copy_to(standard_index, folder)
+    assert window.index_path == str(standard_index)
+    window.close()
+
+
+def test_an_index_out_of_reach_is_not_called_empty(qt_app, standard_index, tmp_path):
+    from lrcompanion.metasearch import location
+
+    folder = tmp_path / "place"
+    folder.mkdir()
+    location.copy_to(standard_index, folder)
+    (folder / "library-index.db").unlink()
+    window = MetaSearchWindow()
+    said = window.log_view.toPlainText()
+    assert "not there right now" in said
+    assert "The index is empty" not in said
+    window.close()
+
+
+def test_gui_takes_the_index_named_on_the_command_line(qt_app, index_with_a_library, monkeypatch):
+    """Documented since r19.0.0, and dropped on the way to the window."""
+    from lrcompanion.metasearch.gui import app
+    from lrcompanion.metasearch.main import main
+
+    opened = []
+    monkeypatch.setattr(app, "run", lambda argv=None, index_path="": opened.append(index_path) or 0)
+    assert main(["gui", "--index", index_with_a_library]) == 0
+    assert opened == [index_with_a_library]
+    window = MetaSearchWindow(index_path=index_with_a_library)
+    assert not window.index_place_button.isEnabled()
+    window.close()

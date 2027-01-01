@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r45.0.0 · Build-Datum 2027-01-01**
+**Revision r46.0.0 · Build-Datum 2027-01-01**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -149,6 +149,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r44.2.0** | 01.01.2027 | — | Andreas bat darum, das Projekt auf ein anderes MacBook umzuziehen, auf dem es künftig benutzt und gepflegt wird. `CLAUDE.md` hatte behauptet, mehr als das Repository brauche es nicht. Das stimmte für die Arbeit, nicht für die Werkstatt: Einstellungen, Profile, der Index, das Gedächtnis des Assistenten und die Chats aus zwei Tagen Copilot lagen nur auf einem Rechner, und das Repository ist öffentlich. `scripts/move_mac.py` packt sie privat ein, spielt sie ein, ohne zu überschreiben, richtet beide Umgebungen ein und prüft das Ergebnis. Geprobt in einem frischen Klon mit leerem Home-Verzeichnis. |
 | **r44.2.1** | 01.01.2027 | — | Die erste Sitzung auf dem neuen Mac prüfte den Umzug, fand ihn vollständig und daneben drei ältere Fehler. `lrms status` warnte vor verschiedenen Lightroom-Versionen und listete darunter neun Bibliotheken auf demselben Stand: Mitgezählt wurde die Datei, die Lightroom nach einer Aktualisierung liegen lässt und die der Index längst als Kopie kannte. Vier Fenstertests bestanden und brachen danach den Prozess ab, weil sie ein Fenster mit laufendem Hintergrund-Thread offen ließen; aufgefallen ist es erst, als die Suite in Teilen lief. Und das Entwicklungskapitel führte zwei Dinge als unerledigt, die Andreas im August erledigt hatte. |
 | **r45.0.0** | 01.01.2027 | Griffbereit | O-47: Der Rechtsklick erreicht LR-FolderCraft und funktioniert damit an acht Stellen in vier Fenstern. Im Rückstand stand „ein Einhängen und zwei Nachschlagefunktionen, kein Entwurf“, und das stimmte fast. Dreierlei wäre beim bloßen Einhängen schiefgegangen: Das Katalogfeld hätte Ausschneiden, Kopieren und Einfügen verloren; Lightroom wäre ein Katalog angeboten worden, in den gerade ein Lauf schreibt; und das Menü behielt die Sprache aus dem Augenblick, in dem das Fenster aufging — ein Fehler, den die drei anderen Fenster seit r43.0.0 trugen. |
+| **r46.0.0** | 01.01.2027 | Ortswechsel | O-42: Der Ort des Index lässt sich im Fenster und mit `lrms location` ändern, für die ganze Suite auf einmal. Alle Werkzeuge fragten schon eine einzige Funktion, wo der Index liegt; die Einstellung selbst war daher eine Zeile, die Arbeit steckte in dem, was sie zerstören könnte. Markierungen und Gruppen gibt es nur im Index, also wird er kopiert und geprüft, und das Original bleibt; ein Ort, dessen Laufwerk fehlt, wird gemeldet statt mit einem leeren Index gefüllt; und ein offenes Fenster behält den Index, aus dem seine Treffer stammen. Nebenbei fiel auf, dass `lrms gui --index` dokumentiert, aber wirkungslos war. |
 
 ---
 
@@ -606,12 +607,13 @@ anders vermerkt.
 | 20.09. | dieselben, nach r44.0.1 | der Rechtsklick, durch Andreas | öffnet die Bibliothek, zeigt sie im Finder — im Gebrauch bestätigt |
 | 20.09. | die ganze Suite, durch Andreas | die Farbschemata aus r44.0.0 im täglichen Gebrauch | bestätigt: „das mit den Farben gefällt mir“ |
 | 01.01.2027 | synthetischer Katalog, der neue Mac | die Menüs aus r45.0.0 im echten macOS-Stil gezeichnet | Einfügen bleibt, *In Lightroom öffnen* während eines Laufs grau; **von Andreas noch nicht angeklickt** |
+| 01.01.2027 | eine Kopie des echten Index, 45.063 Fotos | auf ein exFAT-Abbild kopiert, dort gelesen, Abbild getrennt | gleicher Inhalt; danach als fehlend gemeldet und **kein leerer Index angelegt**; von Andreas noch nicht benutzt |
 
 Jeder Zyklus endete bitidentisch am Ausgangszustand: zehn Katalogtabellen, alle
 Pfade und alle 51.063 Dateien auf der Platte.
 
 **Die meisten Fehler, die zählten, fanden echte Läufe, nicht die Testsuite.**
-Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.036 Tests. Das
+Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.048 Tests. Das
 Muster hielt bis zum Schluss: Jeder Eintrag ab dem 17. September begann damit,
 dass Andreas das Werkzeug benutzte und berichtete, was er sah.
 

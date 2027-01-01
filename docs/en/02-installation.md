@@ -1,6 +1,6 @@
 # Installation
 
-**Revision r45.0.0 · Build date 2027-01-01**
+**Revision r46.0.0 · Build date 2027-01-01**
 
 LR-FolderCraft is a Python package. The installers create an isolated virtual
 environment so nothing is added to your system Python.
@@ -180,9 +180,9 @@ your catalog before you plan anything.
 Override any of them with the environment variables `LRFC_CONFIG_DIR`,
 `LRFC_LOG_DIR`, `LRFC_BACKUP_DIR` and `LRFC_REPORT_DIR`.
 
-The library index can also be moved on its own — it is one SQLite file with
-nothing beside it — with `--index PATH` on any `lrms` command, including
-`lrms gui`.
+The library index can also be kept elsewhere on its own, with *Change place …* in
+LR-MetaSearch or `lrms location --copy-to FOLDER`. `--index PATH` on any `lrms`
+command, `lrms gui` included, names another file for that one call.
 
 Put backups on a **different drive** from the catalog if you can:
 

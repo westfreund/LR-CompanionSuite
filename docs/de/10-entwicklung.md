@@ -1,6 +1,6 @@
 # Entwicklung und Fortsetzung
 
-**Revision r45.0.0 · Build-Datum 2027-01-01**
+**Revision r46.0.0 · Build-Datum 2027-01-01**
 
 Dieses Dokument existiert, damit die Arbeit später fortgesetzt werden kann —
 von Ihnen, von jemand anderem oder von einem KI-Assistenten — ohne den Kontext
@@ -28,7 +28,7 @@ siehe die Verifikationstabelle in [12-historie.md](12-historie.md).
 | Verknüpfungsreparatur | vollständig: Plan, Anwenden (geprüfte Sicherung, Journal, Undo), eigenes Fenster, eigener Befehl `lrlink` (O-34) |
 | GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
 | Aussehen | fertig: sieben Farbschemata, eine Wahl für die ganze Suite, neben der Sprache gemerkt; Kontrast per Test geprüft |
-| Tests | 1.036 Tests, 84 % Abdeckung |
+| Tests | 1.048 Tests, 84 % Abdeckung |
 | CI | GitLab, Python 3.9–3.13 |
 | Dokumentation | vollständig, EN und DE |
 | Installationsskripte | macOS, Linux, Windows |
@@ -109,6 +109,8 @@ python3 scripts/move_mac.py prompt
 - `setup` legt beide Installationen an: die benutzte und die `.venv`, in der
   gearbeitet wird.
 - `check` ändert nichts und nennt, was fehlt.
+- Ein Index an einem anderen Ort zieht mit um und landet am Standardort. Sein
+  Laufwerk muss für `pack` angeschlossen sein, sonst bricht es ab.
 - **Zieht nicht mit um:** die Anmeldung bei GitLab, Lightroom selbst sowie Fotos
   und Kataloge. Laufwerke werden an ihrer eigenen Kennung erkannt, der Index
   kennt sie also wieder, sobald sie angeschlossen sind.

@@ -412,6 +412,70 @@ TEXT = {
         "Der Index ist leer. Bitte zuerst Bibliotheken einlesen.",
     ),
     "index_file": ("Index file", "Indexdatei"),
+    "index_place": ("Change place …", "Ort ändern …"),
+    "index_place_hint": (
+        "Keep the index in another folder. It is copied there; the file here stays.",
+        "Den Index in einem anderen Ordner führen. Er wird dorthin kopiert, die Datei "
+        "hier bleibt liegen.",
+    ),
+    "index_place_named": (
+        "This window was started with --index, which applies to this start only.",
+        "Dieses Fenster wurde mit --index gestartet; das gilt nur für diesen Start.",
+    ),
+    "index_place_pick": ("Folder for the index", "Ordner für den Index"),
+    "index_standard": ("Standard place", "Standardort"),
+    "index_standard_hint": ("Back to {p}", "Zurück zu {p}"),
+    "index_same_place": ("The index is already at {p}.", "Der Index liegt schon unter {p}."),
+    "index_not_there": (
+        "The index is kept at {p}, which is not there right now. Attach its drive and open "
+        "this window again, or choose another place on the Libraries tab.",
+        "Der Index liegt unter {p}, und das ist zurzeit nicht erreichbar. Bitte das Laufwerk "
+        "anschließen und dieses Fenster neu öffnen, oder im Reiter Bibliotheken einen "
+        "anderen Ort wählen.",
+    ),
+    "index_nothing_to_copy": (
+        "There is no index at {p} to copy, and none in the folder you chose.",
+        "Unter {p} gibt es keinen Index zum Kopieren, und im gewählten Ordner auch keinen.",
+    ),
+    "index_holds": (
+        "{c} libraries, {p} photographs, last read {d}",
+        "{c} Bibliotheken, {p} Fotos, zuletzt gelesen {d}",
+    ),
+    "index_copy_ask": (
+        "Copy the index here and use it from now on?\n{p}",
+        "Den Index hierhin kopieren und ab jetzt dort führen?\n{p}",
+    ),
+    "index_copy_detail": (
+        "This applies to every tool in the suite. The file at {o} stays where it is. "
+        "On an external drive, the index is there only while the drive is attached.",
+        "Das gilt für alle Werkzeuge der Suite. Die Datei unter {o} bleibt liegen. "
+        "Auf einem externen Laufwerk ist der Index nur da, solange es angeschlossen ist.",
+    ),
+    "index_found_ask": (
+        "There is already an index in this folder. Which one should it be?\n{p}",
+        "In diesem Ordner liegt schon ein Index. Welcher soll gelten?\n{p}",
+    ),
+    "index_there": ("The one there: {w}", "Der dort: {w}"),
+    "index_ours": ("The one in use: {w}", "Der bisherige: {w}"),
+    "index_aside": (
+        "If the one in use is copied there, the other is kept under a dated name.",
+        "Wird der bisherige dorthin kopiert, bleibt der andere unter einem Namen mit "
+        "Datum erhalten.",
+    ),
+    "cancel": ("Cancel", "Abbrechen"),
+    "index_use_it": ("Use the one there", "Den dort benutzen"),
+    "index_copy_here": ("Copy here", "Hierhin kopieren"),
+    "index_copy_over": ("Copy the one in use", "Den bisherigen kopieren"),
+    "index_moved": (
+        "The index is now kept at {p}. Windows that are already open keep the old one "
+        "until they are opened again.",
+        "Der Index liegt jetzt unter {p}. Bereits offene Fenster behalten den alten, "
+        "bis sie neu geöffnet werden.",
+    ),
+    "index_left": (
+        "The index at {p} was left where it is and is no longer used.",
+        "Der Index unter {p} bleibt liegen und wird nicht mehr benutzt.",
+    ),
     # -- duplicates
     "find_duplicates": ("Look for duplicates", "Nach Dubletten suchen"),
     "across_only": ("Only across libraries", "Nur über Bibliotheken hinweg"),

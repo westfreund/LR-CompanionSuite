@@ -148,3 +148,25 @@ def test_damage_and_escapes_are_refused(move, tmp_path, monkeypatch):
 def test_the_package_may_not_be_put_into_the_public_repository(move):
     with pytest.raises(SystemExit, match="public"):
         move.pack(move.ROOT / "out", backups=False)
+
+
+def test_an_index_kept_elsewhere_travels_and_its_place_does_not(move, tmp_path, monkeypatch):
+    import json
+
+    config = move.config_dir()
+    _furnish(move, config)
+    elsewhere = tmp_path / "drive" / "library-index.db"
+    elsewhere.parent.mkdir()
+    (config / move.INDEX_NAME).rename(elsewhere)
+    _write(
+        config / "preferences.json", json.dumps({"language": "de", "index_file": str(elsewhere)})
+    )
+    package = move.pack(tmp_path / "out", backups=False)
+    elsewhere.unlink()
+    with pytest.raises(SystemExit):
+        move.pack(tmp_path / "out2", backups=False)
+
+    config = _machine(move, monkeypatch, tmp_path / "new")
+    assert move.restore([package], replace=False) == 0
+    assert json.loads((config / "preferences.json").read_text()) == {"language": "de"}
+    assert (config / move.INDEX_NAME).is_file()

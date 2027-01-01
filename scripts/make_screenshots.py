@@ -149,21 +149,20 @@ def shoot_checkversion(catalog: Path) -> None:
 def shoot_metasearch(catalog: Path) -> None:
     """The LR-MetaSearch window, with a small index behind it."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    import tempfile
-
     from PySide6.QtWidgets import QApplication
 
     from lrcompanion.metasearch.gui.app import MetaSearchWindow
     from lrcompanion.metasearch.scan import scan
     from lrcompanion.metasearch.store import Index
 
-    index_path = Path(tempfile.mkdtemp(prefix="lrcs-shot-")) / "index.db"
-    with Index.open(index_path) as index:
+    # In the standard place, which is this run's own: named explicitly, the
+    # window would grey out the button that changes it.
+    with Index.open() as index:
         scan([catalog], index)
 
     app = QApplication.instance() or QApplication([])
     for language in LANGUAGES:
-        window = MetaSearchWindow(language=language, index_path=str(index_path))
+        window = MetaSearchWindow(language=language)
         window.resize(1100, 860)
         window.show()
         for _ in range(60):
@@ -181,6 +180,7 @@ def shoot_metasearch(catalog: Path) -> None:
                 break
         for _ in range(20):
             app.processEvents()
+        _anonymous(window)
         target = IMAGES / "metasearch-{lang}.png".format(lang=language)
         window.grab().save(str(target))
         print("  wrote {p}".format(p=target.relative_to(ROOT)))
@@ -190,11 +190,28 @@ def shoot_metasearch(catalog: Path) -> None:
         window.tabs.setCurrentIndex(_tab(window, "tab_libraries"))
         for _ in range(60):
             app.processEvents()
+        _anonymous(window)
         libraries = IMAGES / "metasearch-{lang}-libraries.png".format(lang=language)
         window.grab().save(str(libraries))
         print("  wrote {p}".format(p=libraries.relative_to(ROOT)))
         window.close()
         app.processEvents()
+
+
+def _anonymous(window) -> None:
+    """Put example values where the computer's name and its disk's id stand.
+
+    The pictures are published. Both were in them until r46.0.0.
+    """
+    for table, column, text in (
+        (window.drive_table, 0, "Fotos"),
+        (window.drive_table, 2, "00000000-0000-0000-0000-000000000000"),
+        (window.library_table, 2, "Fotos"),
+        (window.result_table, 7, "Fotos"),
+    ):
+        for row in range(table.rowCount()):
+            table.item(row, column).setText(text)
+        table.resizeColumnToContents(column)
 
 
 def shoot_launcher() -> None:

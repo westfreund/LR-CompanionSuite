@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r45.0.0 · Build date 2027-01-01**
+**Revision r46.0.0 · Build date 2027-01-01**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -157,9 +157,32 @@ back, marks and groups included.
 
 ### Where the index file lives
 
-Beside the profiles in the configuration directory by default. `--index PATH`
-puts it anywhere else — on the drive it belongs to, say, or somewhere that gets
-backed up.
+Beside the profiles in the configuration directory by default. Since r46.0.0 it
+can be kept somewhere else for good, and every tool in the suite follows:
+
+- **In the window:** *Change place …* beside the index file on the Libraries
+  tab. *Standard place* appears once the index is elsewhere, and leads back.
+- **On the command line:**
+
+```bash
+lrms location                        # where it is, and what it holds
+lrms location --copy-to ~/Backed-up  # copy it there, use it from now on
+lrms location --use FILE             # use an index that already exists
+lrms location --standard             # back to the standard place
+```
+
+**The index is copied, never moved.** The copy is checked before anything is
+switched over, and the old file stays where it is. If the folder already holds
+an index, the window shows what both contain and asks which one should count;
+one that is replaced is kept under a dated name.
+
+**On an external drive, the index is there only while the drive is attached** —
+which costs it its main purpose, answering while the drives are in a cupboard.
+If it is missing, the suite says so and does not start an empty one in its
+place: marks, groups and saved searches exist nowhere else.
+
+`--index PATH` still names another file for a single command.
+Windows that are already open keep the index they started with.
 
 ### Copies and backups are not counted twice
 

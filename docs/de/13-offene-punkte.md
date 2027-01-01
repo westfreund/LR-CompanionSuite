@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r45.0.0 · Build-Datum 2027-01-01**
+**Revision r46.0.0 · Build-Datum 2027-01-01**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -971,15 +971,23 @@ Katalog etwas anderes als im nächsten.
 Eine geteilte Strukturensammlung im Netz ist etwas anderes und nach wie vor
 nicht mehr als eine Idee.
 
-### O-42 · Der Ort des Index, aus dem Fenster heraus
-`--index PFAD` gibt es bei jedem `lrms`-Befehl, auch bei `lrms gui`, und
-`LRFC_CONFIG_DIR` verschiebt das ganze Konfigurationsverzeichnis. Das Sehen
-ist erledigt: Der Reiter Bibliotheken nennt die Indexdatei seit r39.0.0.
-**Es fehlt das Ändern** aus dem Fenster heraus, wo jemand, der die Suite über
-eine Kachel geöffnet hat, keine Kommandozeile für einen Schalter hat.
-**Als Nächstes:** eine Auswahl neben dieser Angabe, in den Einstellungen
-gemerkt, neben Sprache und Farben. Von Andreas am 18. September 2026
-aufgeworfen, als er fragte, wo der Index liegt.
+### O-42 · Der Ort des Index, aus dem Fenster heraus ✔ r46.0.0
+Von Andreas am 18. September 2026 aufgeworfen, als er fragte, wo der Index
+liegt. Das Sehen war seit r39.0.0 erledigt; das Ändern brauchte eine
+Kommandozeile, die niemand hat, der die Suite über eine Kachel öffnet.
+
+**Geliefert** als *Ort ändern …* und *Standardort* im Reiter Bibliotheken und
+als `lrms location`, in den Einstellungen für die ganze Suite gemerkt.
+
+**Was eine bloße Einstellung zerstört hätte.** Der Index ist nicht nur ein
+Zwischenspeicher: Markierungen, Gruppen und gespeicherte Suchen gibt es nur
+dort. Er wird deshalb kopiert und geprüft, und die alte Datei bleibt liegen. Ein
+Ort, der fehlt, weil sein Laufwerk im Schrank liegt, wird gemeldet und nie mit
+einem leeren Index gefüllt. Ein offenes Fenster behält den Index, mit dem es
+gestartet ist, denn die IDs seiner Treffer meinen in einem anderen Index andere
+Fotos. Und `scripts/move_mac.py` packt den Index von dort ein, wo er liegt.
+
+**Nebenbei gefunden:** `lrms gui --index PFAD` war dokumentiert und wirkungslos.
 
 ### O-43 · In Gruppen exportieren, damit keine Maskendaten verloren gehen
 Beim Zusammenführen kann nur der `.lrcat-data`-Speicher einer Bibliothek

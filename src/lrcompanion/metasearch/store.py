@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Iterable, NamedTuple, Optional
 
 from ..logging_setup import get_logger
+from ..preferences import index_file
 from . import default_index_path
 from .volumes import Volume
 
@@ -232,6 +233,24 @@ def now() -> str:
     return datetime.now().isoformat(timespec="seconds")
 
 
+def _not_there(target: Path) -> str:
+    if target != index_file():
+        return "no index at {p}".format(p=target)
+    return (
+        "the index is kept at {p}, which is not there right now; attach its drive, "
+        "or choose another place (lrms location)".format(p=target)
+    )
+
+
+def _is_a_catalog(connection: sqlite3.Connection) -> bool:
+    """Whether this is Lightroom's file. Preparing it would write into it."""
+    return bool(
+        connection.execute(
+            "select 1 from sqlite_master where type = 'table' and name = 'Adobe_images'"
+        ).fetchone()
+    )
+
+
 class Index:
     """An open index file."""
 
@@ -246,10 +265,18 @@ class Index:
     def open(cls, path: Optional[str | Path] = None, create: bool = True) -> Index:
         target = Path(path).expanduser() if path else default_index_path()
         if not target.exists() and not create:
-            raise IndexError_("no index at {p}".format(p=target))
+            raise IndexError_(_not_there(target))
+        if not target.exists() and target == index_file():
+            # Somebody chose this place and the index was there when they did.
+            # A fresh one would look like a library index that forgot
+            # everything, marks and groups included.
+            raise IndexError_(_not_there(target))
         target.parent.mkdir(parents=True, exist_ok=True)
         connection = sqlite3.connect(str(target))
         connection.execute("pragma foreign_keys = on")
+        if _is_a_catalog(connection):
+            connection.close()
+            raise IndexError_("{p} is a Lightroom catalog, not a library index".format(p=target))
         index = cls(target, connection)
         index._prepare()
         return index

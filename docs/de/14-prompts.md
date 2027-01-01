@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r45.0.0 · Build-Datum 2027-01-01**
+**Revision r46.0.0 · Build-Datum 2027-01-01**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -724,6 +724,13 @@ pre-flight checks, execute with a progress callback. Then:
   fail. Where the real path ends in something modal, give that step a small
   method of its own so a headless run can stop just short of it -- a
   toolkit's `exec` usually cannot be replaced from the test.
+* **A setting for where a file lives is a question about what is in it.** An
+  index that can be rebuilt may be started afresh anywhere; one that also holds
+  what a person typed may not. Copy, check, switch over, leave the original, and
+  when the chosen place is missing say so -- creating an empty file there looks
+  exactly like having lost everything. A window that is open keeps the file it
+  started with: ids on screen mean something only there. Refuse a file that is
+  some other program's database *before* the code that prepares a new one runs.
 * **Before giving a widget a context menu, ask what it loses.** A text field
   has one already, and replacing it takes paste away from the field a path is
   pasted into; add to that menu instead. Look up the language when the menu
@@ -972,7 +979,7 @@ Bibliothek verifiziert (O-4).
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
 python -m pip install --upgrade pip && python -m pip install -e '.[dev,gui]'
-pytest                                            # 1.036 Tests sollten grün sein
+pytest                                            # 1.048 Tests sollten grün sein
 ```
 
 *Benutzt* wird die Suite aus einer eigenen, nicht-editierbaren Installation,
@@ -993,7 +1000,7 @@ Danach in dieser Reihenfolge lesen:
 3. `docs/de/09-architektur.md` — die Modulkarte und die Regel, dass kein
    Kernmodul eine Oberfläche kennt
 4. `docs/de/13-offene-punkte.md` — was als Nächstes ansteht. O-1 und O-2 sind
-   geschlossen; die lebenden beginnen bei O-3, die aktuelle Arbeit ab O-42
+   geschlossen; die lebenden beginnen bei O-3, die aktuelle Arbeit ab O-43
 5. `docs/de/08-funktionsweise.md` — die Katalog-Interna
 6. `src/lrcompanion/planner.py` — das Herzstück des Ordnerwerkzeugs
 7. `src/lrcompanion/metasearch/store.py` — der Index und was er enthält

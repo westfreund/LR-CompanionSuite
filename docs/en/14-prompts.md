@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r45.0.0 · Build date 2027-01-01**
+**Revision r46.0.0 · Build date 2027-01-01**
 
 This document preserves the request that created LR-FolderCraft, a generic
 prompt for regenerating a comparable tool from scratch, and the context needed
@@ -719,6 +719,13 @@ pre-flight checks, execute with a progress callback. Then:
   fail. Where the real path ends in something modal, give that step a small
   method of its own so a headless run can stop just short of it -- a
   toolkit's `exec` usually cannot be replaced from the test.
+* **A setting for where a file lives is a question about what is in it.** An
+  index that can be rebuilt may be started afresh anywhere; one that also holds
+  what a person typed may not. Copy, check, switch over, leave the original, and
+  when the chosen place is missing say so -- creating an empty file there looks
+  exactly like having lost everything. A window that is open keeps the file it
+  started with: ids on screen mean something only there. Refuse a file that is
+  some other program's database *before* the code that prepares a new one runs.
 * **Before giving a widget a context menu, ask what it loses.** A text field
   has one already, and replacing it takes paste away from the field a path is
   pasted into; add to that menu instead. Look up the language when the menu
@@ -967,7 +974,7 @@ one Lightroom catalog schema version has been verified against a real library
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
 python -m pip install --upgrade pip && python -m pip install -e '.[dev,gui]'
-pytest                                            # expect 1,036 passing
+pytest                                            # expect 1,048 passing
 ```
 
 The suite is *used* from a separate, non-editable install, not from this
@@ -988,7 +995,7 @@ Then read, in this order:
 3. `docs/en/09-architecture.md` — the module map, and the rule that no core
    module knows about a user interface
 4. `docs/en/13-open-issues.md` — what to do next. O-1 and O-2 are closed; the
-   live ones start at O-3, and the current work is O-42 onward
+   live ones start at O-3, and the current work is O-43 onward
 5. `docs/en/08-how-it-works.md` — the catalog internals
 6. `src/lrcompanion/planner.py` — the heart of the folder tool
 7. `src/lrcompanion/metasearch/store.py` — the index, and what it holds

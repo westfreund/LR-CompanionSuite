@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r45.0.0 · Build date 2027-01-01**
+**Revision r46.0.0 · Build date 2027-01-01**
 
 ## Guiding rule
 
@@ -69,7 +69,7 @@ LR-FolderCraft/
 │   ├── tui/
 │   │   ├── app.py                   the Textual application
 │   │   └── app.tcss                 its stylesheet
-│   ├── preferences.py               what the whole suite remembers: language, colours
+│   ├── preferences.py               what the whole suite remembers: language, colours, index place
 │   ├── colours.py                   the colour schemes, as data — no Qt in here
 │   ├── reveal.py                    handing a path to the system: open it, show it
 │   ├── bands.py                     ISO, focal length and aperture ranges, shared
@@ -84,6 +84,7 @@ LR-FolderCraft/
 │   │   ├── subset.py               copying and reducing catalogs
 │   │   ├── merge.py                the reduced copies, put into one
 │   │   ├── volumes.py              drive identity, per operating system
+│   │   ├── location.py             where the index is kept, and copying it elsewhere
 │   │   ├── drives.py               which drives are attached, and what moved
 │   │   ├── relink.py               proving where a moved library really is
 │   │   ├── main.py                 the `lrms` command
@@ -114,7 +115,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           1,036 tests, synthetic catalog fixture
+├── tests/                           1,048 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```

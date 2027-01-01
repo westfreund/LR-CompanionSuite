@@ -49,6 +49,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from lrcompanion.config import config_dir, default_backup_dir, default_report_dir  # noqa: E402
 from lrcompanion.logging_setup import default_log_dir  # noqa: E402
+from lrcompanion.metasearch import default_index_path  # noqa: E402
+from lrcompanion.preferences import index_file  # noqa: E402
 from lrcompanion.version import __version__  # noqa: E402
 
 FORMAT = 1
@@ -266,6 +268,14 @@ def _snapshot(index: Path, target: Path) -> None:
         raise SystemExit("The library index is damaged: {a}".format(a=answer))
 
 
+def _without_the_place(preferences: Path, scratch: Path) -> Path:
+    data = json.loads(preferences.read_text(encoding="utf-8"))
+    data.pop("index_file", None)
+    copy = scratch / "preferences.json"
+    copy.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+    return copy
+
+
 def pack(out: Path, backups: bool) -> Path:
     """Write one package into *out* and return its path."""
     out = out.expanduser().resolve()
@@ -289,8 +299,18 @@ def pack(out: Path, backups: bool) -> Path:
                     continue
                 if relative.startswith(INDEX_NAME):
                     continue
+                if relative == "preferences.json" and index_file():
+                    # The index travels to the standard place, so the note of
+                    # where it is kept on *this* Mac would only mislead.
+                    path = _without_the_place(path, Path(scratch))
                 package.add("config", relative, path)
-            index = places["config"] / INDEX_NAME
+            index = default_index_path()
+            if not index.is_file() and index_file():
+                raise SystemExit(
+                    "The index is kept at {p}, which is not there: attach its drive.".format(
+                        p=index
+                    )
+                )
             if index.is_file():
                 copy = Path(scratch) / INDEX_NAME
                 _snapshot(index, copy)
@@ -458,7 +478,8 @@ def check() -> bool:
     rows.append((config.is_dir(), "settings", str(config)))
     for name in ("preferences.json", "profiles", "metasearch-profiles"):
         rows.append(((config / name).exists(), name, ""))
-    rows.append((_index_says(config / INDEX_NAME)[0], "index", _index_says(config / INDEX_NAME)[1]))
+    sound, said = _index_says(default_index_path())
+    rows.append((sound, "index", said))
     notes = sum(1 for _ in _files(places["memory"]))
     rows.append((notes > 0, "assistant memory", "{n} files".format(n=notes)))
     backups = sum(1 for _ in _files(places["backups"]))

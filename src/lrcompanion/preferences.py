@@ -3,7 +3,8 @@
 Distinct from a *profile*, which is a way of working saved under a name and
 loaded deliberately, and from the folder window's ``gui-state.json``, which is
 one window's own furniture. This is the handful of settings that belong to the
-person rather than to a tool: today, which language everything speaks.
+person rather than to a tool: which language everything speaks, which colours
+it is drawn in, and where the library index is kept.
 
 Kept in its own small file so that every front end -- three windows, three
 command lines, two terminal interfaces and the launcher -- reads the same
@@ -185,3 +186,21 @@ def set_colour_scheme(key: str) -> str:
     _write(data)
     log.info("Colour scheme preference set to %s", key)
     return key
+
+
+def index_file() -> Optional[Path]:
+    """Where the library index is kept, or nothing for the standard place."""
+    stored = _read().get("index_file")
+    if not isinstance(stored, str) or not stored.strip():
+        return None
+    return Path(stored)
+
+
+def set_index_file(path: Optional[Path]) -> None:
+    """Remember *path* as the index's place; nothing means the standard one."""
+    data = _read()
+    data.pop("index_file", None)
+    if path is not None:
+        data["index_file"] = str(path)
+    _write(data)
+    log.info("Index file preference set to %s", path or "the standard place")

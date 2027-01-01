@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r45.0.0 · Build date 2027-01-01**
+**Revision r46.0.0 · Build date 2027-01-01**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -145,6 +145,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r44.2.0** | 1 Jan 2027 | — | Andreas asked for the project to be moved to another MacBook, to be used and maintained there from now on. `CLAUDE.md` had claimed that nothing beyond the repository was needed, which was true of the work and not of the workshop: settings, profiles, the index, the assistant's memory and the chats of two days in Copilot existed on one machine only, and the repository is public. `scripts/move_mac.py` packs them privately, restores them without overwriting, installs both environments and checks the result. Rehearsed in a fresh clone with an empty home. |
 | **r44.2.1** | 1 Jan 2027 | — | The first session on the new Mac checked the move and found it complete, and three older faults beside it. `lrms status` warned that the libraries came from different Lightroom versions while listing nine on the same one: it counted the file Lightroom leaves behind after an upgrade, which the index already knew to be a copy. Four window tests passed and then aborted the process, because they left a window open with a worker still running; it only showed once the suite was split into parts. And the development chapter still listed as not done two things Andreas had done in August. |
 | **r45.0.0** | 1 Jan 2027 | Griffbereit | O-47: the right click reaches LR-FolderCraft, so it now works in eight places in four windows. It had been filed as "an install and two lookups, not a design", and that was nearly true. Three things would have gone wrong with the plain install: the catalog field would have lost cut, copy and paste; Lightroom could have been offered a catalog in the middle of a run that was writing to it; and the menu kept the language of the moment the window opened, a fault the other three windows had carried since r43.0.0. |
+| **r46.0.0** | 1 Jan 2027 | Ortswechsel | O-42: the place of the index can be changed from the window and with `lrms location`, for the whole suite at once. Every tool already asked one function where the index is, so the setting itself was one line; the work was in what it could destroy. Marks and groups exist only in the index, so it is copied and checked and the original stays; a place whose drive is missing is reported rather than filled with an empty index; and an open window keeps the index its hits came from. On the way it turned out that `lrms gui --index` had been documented and ignored. |
 
 ---
 
@@ -572,12 +573,13 @@ noted otherwise.
 | 20 Sep | the same, after r44.0.1 | the right click, by Andreas | opens the library, shows it in the Finder — confirmed in use |
 | 20 Sep | the whole suite, by Andreas | the colour schemes of r44.0.0 in daily use | confirmed: "das mit den Farben gefällt mir" |
 | 1 Jan 2027 | synthetic catalog, the new Mac | the menus of r45.0.0 drawn in the real macOS style | paste kept, *Open in Lightroom* grey during a run; **not yet clicked by Andreas** |
+| 1 Jan 2027 | a copy of the real index, 45,063 photographs | copied to an exFAT disk image, read there, image detached | same contents; once detached, reported missing and **no empty index created**; not yet used by Andreas |
 
 Every cycle ended byte-identical to where it started: ten catalog tables, every
 path, and all 51,063 files on disk.
 
 **Most of the defects that mattered were found by real runs, not by the test
-suite.** Its job is to keep them fixed — 1,036 tests by now. The pattern held to
+suite.** Its job is to keep them fixed — 1,048 tests by now. The pattern held to
 the end: every entry from 17 September onward began with Andreas using the
 tool and reporting what he saw.
 

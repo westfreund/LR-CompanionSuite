@@ -109,6 +109,28 @@ class DiscardWorker(QObject):
             self.failed.emit(str(exc))
 
 
+class LocationWorker(QObject):
+    """Copies the index into another folder and keeps it there from now on."""
+
+    finished = Signal(object)  # location.Contents
+    failed = Signal(str)
+
+    def __init__(self, source: str, folder: str, replace: bool = False):
+        super().__init__()
+        self.source = source
+        self.folder = folder
+        self.replace = replace
+
+    def run(self) -> None:
+        try:
+            from ..location import copy_to
+
+            self.finished.emit(copy_to(Path(self.source), Path(self.folder), self.replace))
+        except Exception as exc:  # noqa: BLE001 - reported in the window
+            log.error("Moving the index failed: %s", traceback.format_exc())
+            self.failed.emit(str(exc))
+
+
 class DriveWorker(QObject):
     """Asks the platform which drives are attached, and mends what moved.
 

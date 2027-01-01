@@ -1,6 +1,6 @@
 # Installation
 
-**Revision r45.0.0 · Build-Datum 2027-01-01**
+**Revision r46.0.0 · Build-Datum 2027-01-01**
 
 LR-FolderCraft ist ein Python-Paket. Die Installationsskripte legen eine
 isolierte virtuelle Umgebung an, sodass am System-Python nichts verändert wird.
@@ -186,9 +186,10 @@ bestätigen, dass das Werkzeug den Katalog öffnen kann.
 Überschreibbar über die Umgebungsvariablen `LRFC_CONFIG_DIR`, `LRFC_LOG_DIR`,
 `LRFC_BACKUP_DIR` und `LRFC_REPORT_DIR`.
 
-Der Bibliotheksindex lässt sich auch für sich allein verschieben — er ist eine
-SQLite-Datei ohne Beiwerk — mit `--index PFAD` bei jedem `lrms`-Befehl, auch
-bei `lrms gui`.
+Der Bibliotheksindex lässt sich auch für sich allein woanders führen, mit *Ort
+ändern …* in LR-MetaSearch oder `lrms location --copy-to ORDNER`. `--index PFAD`
+bei jedem `lrms`-Befehl, auch bei `lrms gui`, nennt eine andere Datei für diesen
+einen Aufruf.
 
 Backups nach Möglichkeit auf einen **anderen Datenträger** als den Katalog
 legen:

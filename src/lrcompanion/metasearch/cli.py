@@ -16,7 +16,7 @@ from typing import Iterable
 
 from ..logging_setup import get_logger
 from ..preferences import language as preferred_language
-from . import default_index_path
+from . import default_index_path, location, standard_index_path
 from .curation import (
     CurationError,
     add_to_group,
@@ -292,6 +292,22 @@ def add_subcommands(inner, add_global_flags) -> None:
     p_status.add_argument("--all", action="store_true", help="list copies too")
     add_global_flags(p_status)
 
+    p_location = inner.add_parser(
+        "location", help="where the index is kept, and keep it somewhere else"
+    )
+    where = p_location.add_mutually_exclusive_group()
+    where.add_argument(
+        "--copy-to",
+        default="",
+        metavar="FOLDER",
+        help="copy the index into this folder and keep it there from now on",
+    )
+    where.add_argument("--use", default="", metavar="FILE", help="use an index that already exists")
+    where.add_argument(
+        "--standard", action="store_true", help="go back to the place beside the profiles"
+    )
+    add_global_flags(p_location)
+
     p_drives = inner.add_parser(
         "drives", help="which drives are attached, and what that means for the index"
     )
@@ -497,11 +513,11 @@ def cmd_index(args: argparse.Namespace) -> int:
         print(
             _(
                 language,
-                "Say what to do: scan, refresh, rebuild, status, find, keywords, values, "
+                "Say what to do: scan, refresh, rebuild, status, location, find, keywords, values, "
                 "duplicates, export, "
                 "mark, unmark, marks, set-save, set-list, set-delete, group-add, "
                 "group-remove, group-list, group-show, group-delete, gui, tui.",
-                "Bitte angeben, was zu tun ist: scan, refresh, rebuild, status, find, "
+                "Bitte angeben, was zu tun ist: scan, refresh, rebuild, status, location, find, "
                 "keywords, values, duplicates, "
                 "export, mark, unmark, marks, set-save, set-list, set-delete, group-add, "
                 "group-remove, group-list, group-show, group-delete, gui, tui.",
@@ -1529,7 +1545,7 @@ def _gui(args, language: str) -> int:
             )
         )
         return ERROR
-    return run(["lrms"] + (["--lang=de"] if language == "de" else []))
+    return run(["lrms"] + (["--lang=de"] if language == "de" else []), index_path=args.index or "")
 
 
 def _tui(args, language: str) -> int:
@@ -1548,6 +1564,45 @@ def _tui(args, language: str) -> int:
         )
         return ERROR
     return run_tui(index_path=args.index or "", language=language)
+
+
+def _location(args, language: str) -> int:
+    """Say where the index is, or keep it somewhere else. Deletes nothing."""
+    before = default_index_path()
+    if args.copy_to:
+        location.copy_to(before, Path(args.copy_to))
+    elif args.use:
+        location.use(Path(args.use))
+    elif args.standard:
+        location.use_standard()
+    now_at = default_index_path()
+    print(_(language, "Index: {p}", "Index: {p}").format(p=now_at))
+    if now_at == standard_index_path():
+        print(_(language, "  the standard place", "  der Standardort"))
+    if now_at.is_file():
+        found = location.inspect(now_at)
+        print(
+            _(
+                language,
+                "  {c} libraries, {p} photographs, last read {d}",
+                "  {c} Bibliotheken, {p} Fotos, zuletzt gelesen {d}",
+            ).format(
+                c=found.catalogs,
+                p=_n(found.photos, language),
+                d=found.last_read[:16].replace("T", " ") or "–",
+            )
+        )
+    else:
+        print(_(language, "  not there right now", "  zurzeit nicht vorhanden"))
+    if now_at != before and before.is_file():
+        print(
+            _(
+                language,
+                "  The index at {p} was left where it is and is no longer used.",
+                "  Der Index unter {p} bleibt liegen und wird nicht mehr benutzt.",
+            ).format(p=before)
+        )
+    return OK
 
 
 def _drives(args, language: str) -> int:
@@ -1683,6 +1738,7 @@ HANDLERS = {
     "tui": _tui,
     "scan": _scan,
     "status": _status,
+    "location": _location,
     "drives": _drives,
     "forget": _forget,
     "find": _find,

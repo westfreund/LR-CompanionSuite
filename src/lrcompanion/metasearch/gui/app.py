@@ -52,6 +52,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
@@ -68,7 +69,7 @@ from ...preferences import language as preferred_language
 from ...preferences import set_language as remember_language
 from ...resources import logo_for
 from ...version import METASEARCH_NAME, REVISION, SUITE_NAME, __build_date__
-from .. import default_index_path
+from .. import default_index_path, location, standard_index_path
 from ..edits import EDIT_ASPECTS, MASK_KINDS
 from ..facets import values as facet_values
 from ..merge import merged_file_name
@@ -90,6 +91,7 @@ from .workers import (
     DriveWorker,
     DuplicateWorker,
     ExportWorker,
+    LocationWorker,
     MergeWorker,
     RefreshWorker,
     ScanWorker,
@@ -140,7 +142,12 @@ class MetaSearchWindow(QMainWindow):
     def __init__(self, language: str = "en", index_path: str = ""):
         super().__init__()
         self.language = language
-        self.index_path = index_path
+        #: Settled once, here: the table of hits carries photo ids, and those
+        #: mean something only in the index they came from. Another window
+        #: choosing another place must not change what this one is asking.
+        self.index_path = index_path or str(default_index_path())
+        #: Named on the command line, for this start only.
+        self.index_named = bool(index_path)
         self.threads: list = []
         self.hits: list = []
         self.total = 0
@@ -832,9 +839,22 @@ class MetaSearchWindow(QMainWindow):
         row.addWidget(self.scan_button)
         row.addWidget(self.copies_toggle)
         row.addStretch(1)
+        column.addLayout(row)
+
+        # Seen since r39.0.0, changed since r46.0.0 (O-42). On a row of its
+        # own, and free to be cut off: a path is as long as somebody's folders
+        # are deep, and must not decide how wide the window has to be.
+        row = QHBoxLayout()
         self.index_label = QLabel()
         self.index_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        row.addWidget(self.index_label)
+        self.index_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        row.addWidget(self.index_label, 1)
+        self.index_place_button = QPushButton()
+        self.index_place_button.clicked.connect(self.change_index_place)
+        row.addWidget(self.index_place_button)
+        self.index_standard_button = QPushButton()
+        self.index_standard_button.clicked.connect(self.index_to_standard_place)
+        row.addWidget(self.index_standard_button)
         column.addLayout(row)
 
         # Keeping the index current, which needs no folder to be chosen: the
@@ -1168,7 +1188,7 @@ class MetaSearchWindow(QMainWindow):
                 self.cv_reports = from_index(index, health=self.cv_health_check.isChecked())
         except Exception as exc:  # noqa: BLE001 - shown in the window
             log.info("Nothing to check: %s", exc)
-            self.say(tr("index_empty", self.language))
+            self.say(self._why_no_index())
             return
         self.cv_reference = reference_version(self.cv_reports)
         self._fill_checkversion()
@@ -1455,11 +1475,7 @@ class MetaSearchWindow(QMainWindow):
         self.colour_menu.retranslate(language)
         self.about_action.setText(tr("about", language))
         self.recompute_action.setText(tr("recompute_menu", language))
-        self.index_label.setText(
-            "{l}: {p}".format(
-                l=tr("index_file", language), p=self.index_path or default_index_path()
-            )
-        )
+        self._show_index_place()
 
     def toggle_language(self) -> None:
         self.language = "de" if self.language == "en" else "en"
@@ -1501,6 +1517,8 @@ class MetaSearchWindow(QMainWindow):
             self.discard_button,
         ):
             button.setEnabled(not busy)
+        for button in (self.index_place_button, self.index_standard_button):
+            button.setEnabled(not busy and not self.index_named)
         self.progress.setRange(0, 0 if busy else 100)
         if not busy:
             self.progress.setValue(0)
@@ -1638,7 +1656,7 @@ class MetaSearchWindow(QMainWindow):
                 here, _gone = known_catalogs(index, only_stale=only_stale)
         except Exception as exc:  # noqa: BLE001 - shown in the window
             log.info("Nothing to refresh: %s", exc)
-            self.say(tr("index_empty", self.language))
+            self.say(self._why_no_index())
             return
         if not here:
             self.say(
@@ -1654,7 +1672,7 @@ class MetaSearchWindow(QMainWindow):
                 here, _gone = known_catalogs(index)
         except Exception as exc:  # noqa: BLE001 - shown in the window
             log.info("Nothing to rebuild: %s", exc)
-            self.say(tr("index_empty", self.language))
+            self.say(self._why_no_index())
             return
         if not here:
             self.say(tr("refresh_nothing", self.language))
@@ -1678,7 +1696,7 @@ class MetaSearchWindow(QMainWindow):
                 counts = index.counts()
         except Exception as exc:  # noqa: BLE001 - shown in the window
             log.info("Nothing to discard: %s", exc)
-            self.say(tr("index_empty", self.language))
+            self.say(self._why_no_index())
             return
         answer = QMessageBox.question(
             self,
@@ -2110,6 +2128,143 @@ class MetaSearchWindow(QMainWindow):
             self._remember_root(volume.mount)
         self.tabs.setCurrentIndex(0)
 
+    # -- where the index is kept (O-42) ----------------------------------
+
+    def _show_index_place(self) -> None:
+        language = self.language
+        self.index_label.setText("{l}: {p}".format(l=tr("index_file", language), p=self.index_path))
+        self.index_label.setToolTip(self.index_path)
+        self.index_place_button.setText(tr("index_place", language))
+        self.index_standard_button.setText(tr("index_standard", language))
+        hint = "index_place_named" if self.index_named else "index_place_hint"
+        self.index_place_button.setToolTip(tr(hint, language))
+        self.index_standard_button.setToolTip(
+            tr("index_standard_hint", language).format(p=standard_index_path())
+        )
+        self.index_place_button.setEnabled(not self.index_named)
+        self.index_standard_button.setEnabled(not self.index_named)
+        self.index_standard_button.setVisible(Path(self.index_path) != standard_index_path())
+
+    def _why_no_index(self) -> str:
+        """An index on a drive in the cupboard is not an empty one."""
+        if location.missing() == Path(self.index_path):
+            return tr("index_not_there", self.language).format(p=self.index_path)
+        return tr("index_empty", self.language)
+
+    def change_index_place(self) -> None:
+        folder = QFileDialog.getExistingDirectory(
+            self, tr("index_place_pick", self.language), str(Path(self.index_path).parent)
+        )
+        if folder:
+            self._index_into(Path(folder))
+
+    def index_to_standard_place(self) -> None:
+        self._index_into(standard_index_path().parent)
+
+    def _index_into(self, folder: Path) -> None:
+        """Keep the index in *folder*: the one already there, or a copy of ours."""
+        target = location.file_in(folder)
+        if target == Path(self.index_path):
+            self.say(tr("index_same_place", self.language).format(p=target))
+            return
+        ours = theirs = None
+        try:
+            ours = location.inspect(Path(self.index_path))
+        except IndexError_ as exc:
+            log.info("No index to take along: %s", exc)
+        if target.exists():
+            try:
+                theirs = location.inspect(target)
+            except IndexError_ as exc:
+                self._failed(str(exc))
+                return
+        if ours is None and theirs is None:
+            if target == standard_index_path():
+                # Nothing at either end: the way out for a place that is gone
+                # for good, and what a first scan then fills.
+                location.use_standard()
+                self._index_moved(target)
+                return
+            self._failed(tr("index_nothing_to_copy", self.language).format(p=self.index_path))
+            return
+        choice = self._ask_about_index(target, ours, theirs)
+        if choice == "use":
+            try:
+                location.use(target)
+            except Exception as exc:  # noqa: BLE001 - shown in the window
+                self._failed(str(exc))
+                return
+            self._index_moved(target)
+        elif choice == "copy":
+            self._busy(True, tr("working", self.language))
+            worker = LocationWorker(self.index_path, str(folder), replace=theirs is not None)
+            worker.finished.connect(self._index_copied)
+            worker.failed.connect(self._failed)
+            self._start(worker)
+
+    def _contents(self, found) -> str:
+        return tr("index_holds", self.language).format(
+            c=found.catalogs,
+            p=self._n(found.photos),
+            d=found.last_read[:16].replace("T", " ") or "–",
+        )
+
+    def _ask_about_index(self, target: Path, ours, theirs) -> str:
+        """``copy``, ``use`` or nothing. Its own method, as it is modal."""
+        language = self.language
+        box = QMessageBox(self)
+        box.setWindowTitle(METASEARCH_NAME)
+        box.setIcon(QMessageBox.Question)
+        copy = use = None
+        if theirs is None:
+            box.setText(tr("index_copy_ask", language).format(p=target))
+            box.setInformativeText(tr("index_copy_detail", language).format(o=self.index_path))
+        else:
+            box.setText(tr("index_found_ask", language).format(p=target))
+            lines = [tr("index_there", language).format(w=self._contents(theirs))]
+            if ours is not None:
+                lines.append(tr("index_ours", language).format(w=self._contents(ours)))
+                lines.append(tr("index_aside", language))
+            box.setInformativeText("\n\n".join(lines))
+            use = box.addButton(tr("index_use_it", language), QMessageBox.AcceptRole)
+        if ours is not None:
+            copy = box.addButton(
+                tr("index_copy_here" if theirs is None else "index_copy_over", language),
+                QMessageBox.AcceptRole,
+            )
+        cancel = box.addButton(tr("cancel", language), QMessageBox.RejectRole)
+        box.setDefaultButton(cancel)
+        box.exec()
+        clicked = box.clickedButton()
+        if use is not None and clicked is use:
+            return "use"
+        return "copy" if copy is not None and clicked is copy else ""
+
+    def _index_copied(self, found) -> None:
+        self._busy(False)
+        self._index_moved(found.path)
+
+    def _index_moved(self, target: Path) -> None:
+        """Everything on screen came out of the other index; take it down."""
+        before = Path(self.index_path)
+        self.index_path = str(target)
+        self.hits = []
+        self.total = 0
+        self.result_table.setRowCount(0)
+        self.hits_label.clear()
+        self.duplicate_summary.clear()
+        self.duplicate_view.clear()
+        self.cv_reports = []
+        self.cv_table.setRowCount(0)
+        self.cv_summary.clear()
+        self.cv_upgrade_button.setEnabled(False)
+        self.cv_reread_button.setEnabled(False)
+        self._show_index_place()
+        self.say(tr("index_moved", self.language).format(p=target))
+        if before.is_file():
+            self.say(tr("index_left", self.language).format(p=before))
+        self._refresh_libraries()
+
     def _refresh_libraries(self) -> None:
         try:
             with Index.open(self.index_path or None, create=False) as index:
@@ -2125,7 +2280,7 @@ class MetaSearchWindow(QMainWindow):
             self.camera_completer.model().setStringList([])
             self.lens_completer.model().setStringList([])
             self.catalog_completer.model().setStringList([])
-            self.say(tr("index_empty", self.language))
+            self.say(self._why_no_index())
             return
 
         language = self.language
@@ -2597,7 +2752,7 @@ class MetaSearchWindow(QMainWindow):
         super().closeEvent(event)
 
 
-def run(argv: Optional[list] = None) -> int:
+def run(argv: Optional[list] = None, index_path: str = "") -> int:
     """Open the window on its own."""
     setup_logging(tag="lrms-gui")
     application = QApplication.instance() or QApplication(list(argv or sys.argv))
@@ -2606,7 +2761,7 @@ def run(argv: Optional[list] = None) -> int:
     # own default stays English so that a test constructing one is not at the
     # mercy of the machine it runs on.
     asked = "de" if "--lang=de" in (argv or sys.argv) else None
-    window = MetaSearchWindow(language=preferred_language(asked))
+    window = MetaSearchWindow(language=preferred_language(asked), index_path=index_path)
     # Set on the application, not only the window: that is what the macOS Dock
     # and the Windows task bar read.
     application.setWindowIcon(window.windowIcon())
