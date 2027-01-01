@@ -28,6 +28,12 @@ TEXT = {
         "Read the library again, for instance after closing Lightroom",
         "Die Bibliothek neu lesen, zum Beispiel nachdem Lightroom geschlossen wurde",
     ),
+    "lightroom": ("Open in Lightroom", "In Lightroom öffnen"),
+    "lightroom_tip": (
+        "Opens this library in Lightroom. While it is open there, nothing can be added here.",
+        "Öffnet diese Bibliothek in Lightroom. Solange sie dort offen ist, lässt sich hier "
+        "nichts ergänzen.",
+    ),
     "no_library": ("No library chosen yet.", "Noch keine Bibliothek gewählt."),
     "reading": ("Reading the library…", "Die Bibliothek wird gelesen…"),
     "ready": (

@@ -5,7 +5,7 @@ open it; wherever a folder is shown, a right click should open a window there.
 Both were already possible -- by reading a path out of a table and typing it
 somewhere else, which is the kind of thing an interface exists to save.
 
-One module, because there are eight such places across four windows and the
+One module, because there are nine such places across five windows and the
 wording has to be the same in all of them. The strings live here rather than in
 each window's own table: they say what the *system* does, not what the tool
 does, and three copies of "Show in Finder" would have drifted apart.
@@ -43,6 +43,32 @@ TEXT = {
 def tr(key: str, language: str = "en") -> str:
     english, german = TEXT[key]
     return german if language == "de" else english
+
+
+def open_library(owner, path, language: str = "en") -> bool:
+    """Hand the library at *path* to Lightroom; say so if that cannot be done."""
+    path = Path(path).expanduser()
+    if _missing(owner, path, language):
+        return False
+    try:
+        open_with_system(path)
+    except RevealError as error:
+        _failed(owner, error, language)
+        return False
+    return True
+
+
+def _missing(owner, path: Path, language: str) -> bool:
+    """A path whose drive is not attached is the ordinary case here."""
+    if path.exists():
+        return False
+    QMessageBox.information(owner, "", tr("gone", language).format(p=path))
+    return True
+
+
+def _failed(owner, error, language: str) -> None:
+    log.info("Could not reveal: %s", error)
+    QMessageBox.warning(owner, "", tr("failed", language).format(e=error))
 
 
 class Reveal(QObject):
@@ -135,31 +161,15 @@ class Reveal(QObject):
     # -- what the entries do ---------------------------------------------
 
     def _open(self, path: Path) -> None:
-        if self._missing(path):
-            return
-        try:
-            open_with_system(path)
-        except RevealError as error:
-            self._failed(error)
+        open_library(self.owner, path, self.language)
 
     def _show(self, path: Path) -> None:
-        if self._missing(path):
+        if _missing(self.owner, path, self.language):
             return
         try:
             show_in_file_manager(path)
         except RevealError as error:
-            self._failed(error)
-
-    def _missing(self, path: Path) -> bool:
-        """A path whose drive is not attached is the ordinary case here."""
-        if path.exists():
-            return False
-        QMessageBox.information(self.owner, "", tr("gone", self.language).format(p=path))
-        return True
-
-    def _failed(self, error) -> None:
-        log.info("Could not reveal: %s", error)
-        QMessageBox.warning(self.owner, "", tr("failed", self.language).format(e=error))
+            _failed(self.owner, error, self.language)
 
 
 def _path(value) -> Optional[Path]:

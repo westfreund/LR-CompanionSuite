@@ -702,7 +702,6 @@ def test_a_refusal_is_yellow_and_a_failed_check_red(application, library, window
     lock.unlink()
     window.recheck_button.click()
     until(application, lambda: "Ready" in window.state_label.text())
-    tick(window, "Portfolio")  # a locked library is not read, so its folders were gone
     until(application, lambda: window.apply_button.isEnabled())
     monkeypatch.setattr(writing, "_problem_after", lambda *_: "row counts")
     window.apply_button.click()
@@ -763,6 +762,52 @@ def test_a_locked_library_is_shown_as_such_and_can_be_looked_at_again(applicatio
     lock.unlink()
     window.recheck_button.click()
     until(application, lambda: "Ready" in window.state_label.text())
+
+
+def test_opening_in_lightroom_and_coming_back(application, library, window, monkeypatch):
+    """The button hands it over, and the window notices both ways by itself."""
+    from PySide6.QtCore import QEvent
+
+    from lrcompanion.gui import menus
+
+    tick(window, "Portfolio")
+    until(application, lambda: window.apply_button.isEnabled())
+    ticked = window.ticked_folders()
+    lock = Path(str(library.catalog_path) + ".lock")
+    handed = []
+    monkeypatch.setattr(
+        menus, "open_with_system", lambda path: handed.append(path) or lock.write_text("")
+    )
+    window.lightroom_button.click()
+    assert handed == [Path(library.catalog_path)]
+
+    monkeypatch.setattr(window, "isActiveWindow", lambda: True)
+    application.sendEvent(window, QEvent(QEvent.ActivationChange))
+    until(application, lambda: "Quit Lightroom" in window.state_label.text())
+    assert not window.apply_button.isEnabled()
+
+    lock.unlink()
+    application.sendEvent(window, QEvent(QEvent.ActivationChange))
+    until(application, lambda: window.apply_button.isEnabled())
+    assert window.ticked_folders() == ticked
+
+    reads = []
+    monkeypatch.setattr(window, "_open_library", lambda: reads.append(1))
+    application.sendEvent(window, QEvent(QEvent.ActivationChange))
+    assert not reads  # nothing has changed, so nothing is read again
+
+
+def test_no_library_no_button_and_a_missing_one_is_said(application, library, window, monkeypatch):
+    from lrcompanion.gui import menus
+
+    said = []
+    monkeypatch.setattr(menus.QMessageBox, "information", lambda *words: said.append(words[-1]))
+    monkeypatch.setattr(menus, "open_with_system", lambda path: said.append("opened"))
+    Path(library.catalog_path).rename(str(library.catalog_path) + ".away")
+    window.lightroom_button.click()
+    assert len(said) == 1 and "Not there any more" in said[0]
+    window.choose_library("")
+    assert not window.lightroom_button.isEnabled()
 
 
 def test_switching_the_language_reaches_every_part(application, library, window):

@@ -41,8 +41,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ...catalog.db import has_pending_wal, is_locked
 from ...gui import theme
-from ...gui.menus import Reveal
+from ...gui.menus import Reveal, open_library
 from ...gui.theme import ColourMenu, mark_ink
 from ...gui.workers import run_in_thread, wait_for_threads
 from ...logging_setup import get_logger, setup_logging
@@ -75,6 +76,10 @@ class KeywordCraftWindow(QMainWindow):
         self.threads: list = []
         self.reference = ""
         self.opened = None
+        #: The library file as it was when last read, and the folders ticked
+        #: before Lightroom had it: a library in use is not read at all.
+        self._seen: tuple = ()
+        self._kept: set = set()
         self.plan: Optional[KeywordPlan] = None
         #: Keywords somebody unticked. Kept by name, so that they stay
         #: unticked while folders and options are being tried out.
@@ -120,6 +125,17 @@ class KeywordCraftWindow(QMainWindow):
         super().changeEvent(event)
         if event.type() in (QEvent.PaletteChange, QEvent.ApplicationPaletteChange):
             self._recolour()
+        elif event.type() == QEvent.ActivationChange and self.isActiveWindow():
+            self._look_again()
+
+    def _look_again(self) -> None:
+        """Back at this window: has Lightroom opened or closed the library?
+
+        "Ready" was true when it was written. Nobody should have to remember
+        a button to make it true again.
+        """
+        if self.opened is not None and not self.busy and _state_of(self.catalog) != self._seen:
+            self._open_library()
 
     def _recolour(self) -> None:
         if hasattr(self, "mark"):
@@ -171,6 +187,9 @@ class KeywordCraftWindow(QMainWindow):
         self.recheck_button = QPushButton()
         self.recheck_button.clicked.connect(self._open_library)
         row.addWidget(self.recheck_button)
+        self.lightroom_button = QPushButton()
+        self.lightroom_button.clicked.connect(self.do_open_in_lightroom)
+        row.addWidget(self.lightroom_button)
         return holder
 
     def _options_box(self) -> QGroupBox:
@@ -327,6 +346,7 @@ class KeywordCraftWindow(QMainWindow):
             (self.library_label, "library"),
             (self.browse_button, "browse"),
             (self.recheck_button, "recheck"),
+            (self.lightroom_button, "lightroom"),
             (self.all_button, "all_folders"),
             (self.none_button, "no_folders"),
             (self.split_check, "opt_split"),
@@ -338,6 +358,7 @@ class KeywordCraftWindow(QMainWindow):
         ):
             widget.setText(tr(key, language))
         self.recheck_button.setToolTip(tr("recheck_tip", language))
+        self.lightroom_button.setToolTip(tr("lightroom_tip", language))
         self.split_check.setToolTip(tr("opt_split_tip", language))
         self.parents_check.setToolTip(tr("opt_parents_tip", language))
         self.what_box.setTitle(tr("what", language))
@@ -452,12 +473,17 @@ class KeywordCraftWindow(QMainWindow):
         if path:
             self.choose_library(path)
 
+    def do_open_in_lightroom(self) -> None:
+        if self.catalog and not self.busy:
+            open_library(self, self.catalog, self.language)
+
     @property
     def catalog(self) -> str:
         return str(self.library_combo.currentData() or "")
 
     def _library_chosen(self, _index: int) -> None:
         self.refused.clear()
+        self._kept.clear()
         # A green lamp belongs to the library it was earned on.
         self.progress.setValue(0)
         self._judge("", "outcome_none")
@@ -478,6 +504,7 @@ class KeywordCraftWindow(QMainWindow):
     def _open_library(self) -> None:
         if not self.catalog or self.busy:
             return
+        self._seen = _state_of(self.catalog)
         worker = OpenWorker(self.catalog, self.reference)
         worker.finished.connect(self._library_opened)
         worker.failed.connect(self._failed)
@@ -487,7 +514,8 @@ class KeywordCraftWindow(QMainWindow):
     def _library_opened(self, opened) -> None:
         if opened.catalog != self.catalog:
             return  # another one was chosen in the meantime
-        ticked = set(self.ticked_folders())
+        ticked = set(self.ticked_folders()) or self._kept
+        self._kept = ticked if not opened.folders else set()
         self.opened = opened
         self._fill_tree(opened.folders, ticked)
         self._show_state()
@@ -515,6 +543,7 @@ class KeywordCraftWindow(QMainWindow):
         free = self.opened is not None and not self.opened.stopping and not self.busy
         self.apply_button.setEnabled(bool(free and self.plan is not None and self._wanted()))
         self.undo_button.setEnabled(bool(free and self.opened.last_run is not None))
+        self.lightroom_button.setEnabled(bool(self.catalog) and not self.busy)
         for widget in (
             self.library_combo,
             self.browse_button,
@@ -834,6 +863,15 @@ class KeywordCraftWindow(QMainWindow):
         self.progress.setValue(100)
         self._judge("ok", "outcome_undone", n=result.removed)
         self._open_library()
+
+
+def _state_of(catalog: str) -> tuple:
+    """Enough about the library file to tell that it is not as it was."""
+    path = Path(catalog)
+    try:
+        return is_locked(path), has_pending_wal(path), path.stat().st_mtime_ns
+    except OSError:
+        return ()
 
 
 def run(argv=None, language: str = "", index_path: str = "", catalog: str = "") -> int:

@@ -148,10 +148,10 @@ verified against Andreas's own drive, add the row in the same commit.
 
 ## Where things stand
 
-At the time this file was last touched: **r49.0.0**, five tools
+At the time this file was last touched: **r50.0.0**, five tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion, LR-KeywordCraft) plus the
 `lrcs` launcher,
-1,124 tests, all green. Check `src/lrcompanion/version.py` and
+1,126 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 
@@ -195,8 +195,8 @@ writes for a keyword was read off two of its backups (`keywordcraft/apply.py`,
 module docstring); verify any further table the same way before touching it. Its
 undo removes the run's rows and never restores the backup. Ask
 `catalog.db.has_pending_wal()` whether a `-wal` holds anything: on exFAT a
-one-byte one stays behind after every clean close. Until O-50 says otherwise,
-Lightroom has not yet opened a library this tool wrote to.
+one-byte one stays behind after every clean close. Andreas
+confirmed the result in Lightroom on a test library on 1 January 2027.
 
 **A test that calls the handler is not a test of the feature.** All six tests
 of that menu called the lookup method directly and passed while a right click

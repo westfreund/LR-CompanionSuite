@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r49.0.0 · Build-Datum 2027-01-01**
+**Revision r50.0.0 · Build-Datum 2027-01-01**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -1128,9 +1128,11 @@ auf die letzte Zeile zu den Zuordnungen passen. Kein XMP-Block hatte sich
 geändert; in die Dateien kommen die Stichwörter also nur über *Metadaten in
 Datei speichern*.
 
-**Noch zu sehen:** ob Lightroom mit dem Ergebnis zufrieden ist. Dazu braucht es
-Lightroom und einen Menschen; die Schritte stehen am Ende von Kapitel 16. Bis
-dahin kein Lauf auf einer Bibliothek, an der etwas liegt.
+**In Lightroom bestätigt, durch Andreas** am selben Tag, an einer Testbibliothek
+mit kopierten Fotos: keine Meldung beim Öffnen, die neuen Stichwörter mit ihren
+Zahlen, und nach dem Zurücknehmen war ein zwischendurch von Hand ergänztes
+Stichwort noch da. Die Schritte stehen am Ende von Kapitel 16. Einen Lauf auf
+einer wirklich benutzten Bibliothek gab es noch nicht.
 
 ### O-20 · Weitere Sprachen über EN/DE hinaus
 `rules.py` hält Monats- und Wochentagsnamen in einem nach Sprache

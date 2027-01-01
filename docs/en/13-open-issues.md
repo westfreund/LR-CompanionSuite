@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r49.0.0 · Build date 2027-01-01**
+**Revision r50.0.0 · Build date 2027-01-01**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -1056,9 +1056,11 @@ photograph's touch counter and two derived tables that agree with the
 assignments to the last row. No XMP block had changed, so the keywords reach
 the files only through *Save Metadata to Files*.
 
-**Still to be seen:** whether Lightroom is content with the result. That takes
-Lightroom and a person; the steps are in the last part of chapter 16. Until
-then, no run on a library that matters.
+**Confirmed in Lightroom by Andreas** on the same day, with a test library of
+copied photographs: no message on opening, the new keywords with their counts,
+and after taking the run back a keyword added by hand in between was still
+there. The steps are in the last part of chapter 16. A run on a library in real
+use has not been made yet.
 
 ### O-20 · Localisation beyond EN/DE
 `rules.py` holds month and weekday names in a dictionary keyed by language, and

@@ -1,6 +1,6 @@
 # LR-KeywordCraft — Stichwörter aus den Ordnernamen
 
-**Revision r49.0.0 · Build-Datum 2027-01-01**
+**Revision r50.0.0 · Build-Datum 2027-01-01**
 
 Wer Fotos nach Datum und Anlass ablegt, hat schon aufgeschrieben, was sie
 zeigen, nur nicht dort, wo Lightroom sucht. `2026-11/2026-11-20 Bilderschule`
@@ -51,6 +51,9 @@ Zu öffnen über den Startbildschirm (`lrcs`) oder mit `lrkey gui`.
    geschrieben und geprüft. Bis dahin ist nichts geschrieben.
 5. ***Letzten Lauf zurücknehmen…*** entfernt genau das, was dieser Lauf ergänzt
    hat.
+6. ***In Lightroom öffnen*** übergibt die Bibliothek. Solange Lightroom sie offen
+   hat, lässt sich hier nichts ergänzen; dass sie wieder geschlossen ist, merkt
+   das Fenster selbst.
 
 Der Balken darunter zeigt, wie weit ein Lauf ist; bei einer großen Bibliothek
 entfällt das meiste auf Kopieren und Vergleichen der Datei. Die Ampel sagt, wie

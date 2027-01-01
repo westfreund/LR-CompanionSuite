@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r49.0.0 · Build-Datum 2027-01-01**
+**Revision r50.0.0 · Build-Datum 2027-01-01**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -153,6 +153,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r47.0.0** | 01.01.2027 | Aufgeräumt | O-44: Beim Ersetzen eines Exports werden die Vorschauordner genannt, die Lightroom neben den alten gelegt hat, samt Größe, und auf Wunsch mitgelöscht. Ein Blick auf das echte Laufwerk zeigte eine dritte Art, die im Rückstand fehlte, *Smart Previews*, und einen Export, neben dem solche Ordner schon liegen. Dabei stellte sich die Frage, die niemand gestellt hatte: Was, wenn Lightroom den Katalog gerade geöffnet hat? „Ersetzen“ hätte ihn trotzdem gelöscht. Jetzt verweigert es. |
 | **r48.0.0** | 01.01.2027 | Stichwort | O-50: Ein fünftes Werkzeug, LR-KeywordCraft, macht aus dem, was die Ordnernamen sagen, Stichwörter. Andreas gab die Regel, das Beispiel und zwei Bedingungen vor: eine Bibliothek auf Lightrooms aktuellem Stand, und zuerst eine Kopie. Was Lightroom schreibt, ist nicht geraten, sondern an zwei seiner eigenen Sicherungen abgelesen, zwischen denen 51.165 Zuordnungen lagen: sechs Tabellen, zwei davon abgeleitet, und kein XMP. Das Undo entfernt die Zeilen des Laufs, statt die Kopie einzuspielen, damit bleibt, was seitdem in Lightroom geschah. Auf exFAT lehnte es zunächst sein eigenes Ergebnis ab, weil SQLite dort nach sauberem Schließen eine `-wal` von einem Byte liegen lässt; was kürzer ist als der Kopf dieses Protokolls, gilt jetzt als leer, auch in LR-CheckVersion. Der Rechtsklick funktioniert an neun Stellen in fünf Fenstern. `move_mac.py` hätte die Katalogkopien aus Laufordnern ins kleine Einstellungspaket gelegt; sie reisen jetzt mit den Sicherungen. |
 | **r49.0.0** | 01.01.2027 | Ampel | Beim ersten gemeinsamen Test von LR-KeywordCraft wünschte sich Andreas einen Fortschrittsbalken und eine Ampel für die Prüfung am Ende. Der Balken ist gemessen: Kopieren und Vergleichen der Bibliotheksdatei ist der größte Teil des Wartens, also auch des Balkens. Gelb und Rot sind bewusst getrennt, „abgelehnt, nichts angefasst“ ist nicht „Prüfung fehlgeschlagen“. Derselbe Test kostete das Dock sein Symbol: Das Installationsskript löschte die App bei jedem Update und überschreibt sie jetzt. |
+| **r50.0.0** | 01.01.2027 | Brücke | Der gemeinsame Test ist bestanden: Lightroom öffnet ohne jede Meldung, was LR-KeywordCraft geschrieben hat. Andreas' nächster Wunsch war ein Knopf dorthin. Er zog etwas Zweites nach sich: Sobald Lightroom die Bibliothek hat, stimmt „Bereit“ nicht mehr, also schaut das Fenster beim Zurückkehren selbst nach und behält die angekreuzten Ordner. |
 
 ---
 
@@ -614,13 +615,14 @@ anders vermerkt.
 | 01.01.2027 | eine Kopie der echten Vorschauen des Exports `lila`, auf einem exFAT-Abbild | von r47.0.0 genannt und entfernt | 104 MB in 338 Einträgen weg, die Datei daneben unberührt; die Originale auf dem Laufwerk nur gelesen |
 | 01.01.2027 | Kopien zweier echter Bibliotheken | LR-KeywordCraft auf alle Ordner, 20.128 und 34.180 Zuordnungen, danach zurückgenommen | jeweils unter einer Sekunde; nur die sechs erwarteten Tabellen geändert, ein zweiter Plan fand nichts Fehlendes; nach dem Undo weichen nur Id-Zähler, Zeitstempel und Zeilennummern ab |
 | 01.01.2027 | dieselben auf einem exFAT-Abbild | geschrieben und zurückgenommen | das Undo lehnte zuerst wegen einer `-wal` von einem Byte ab; behoben, wiederholt, gleiches Ergebnis. **Noch nicht in Lightroom geöffnet** |
-| 01.01.2027 | eine Testbibliothek mit 20 kopierten Fotos, durch Andreas | in Lightroom geöffnet, dann LR-KeywordCraft r48.0.0 auf alle Ordner | 61 Zuordnungen und 13 neue Stichwörter, Tabelle für Tabelle mit der Sicherung verglichen: nur die erwarteten sechs Tabellen geändert. **Das Öffnen in Lightroom danach steht noch aus** |
+| 01.01.2027 | eine Testbibliothek mit 20 kopierten Fotos, durch Andreas | in Lightroom geöffnet, dann LR-KeywordCraft r48.0.0 auf alle Ordner | 61 Zuordnungen und 13 neue Stichwörter, Tabelle für Tabelle mit der Sicherung verglichen: nur die erwarteten sechs Tabellen geändert |
+| 01.01.2027 | dieselbe Bibliothek, durch Andreas in Lightroom | nach dem Lauf geöffnet, ein Stichwort von Hand ergänzt, geschlossen, Lauf mit r49.0.0 zurückgenommen, wieder geöffnet | **bestätigt**: keine Meldung, neue Stichwörter da; danach alle 61 Zuordnungen und 13 Stichwörter weg, das von Hand ergänzte geblieben |
 
 Jeder Zyklus endete bitidentisch am Ausgangszustand: zehn Katalogtabellen, alle
 Pfade und alle 51.063 Dateien auf der Platte.
 
 **Die meisten Fehler, die zählten, fanden echte Läufe, nicht die Testsuite.**
-Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.124 Tests. Das
+Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.126 Tests. Das
 Muster hielt bis zum Schluss: Jeder Eintrag ab dem 17. September begann damit,
 dass Andreas das Werkzeug benutzte und berichtete, was er sah.
 

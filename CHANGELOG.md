@@ -16,6 +16,27 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [50.0.0] — 2027-01-01
+
+"Brücke": LR-KeywordCraft opens the library in Lightroom, and has been confirmed
+there.
+
+### Added
+
+- **Open in Lightroom**, a button beside the library.
+- **The window notices by itself** when Lightroom has opened or closed the library
+  in the meantime, and keeps the ticked folders.
+
+### Confirmed
+
+- **Lightroom accepts what LR-KeywordCraft writes** (O-50): no message, the new
+  keywords with their counts; after taking the run back, a keyword given by hand
+  in between was still there.
+
+### Tests
+
+Two, 1,126 in all.
+
 ## [49.0.0] — 2027-01-01
 
 "Ampel": LR-KeywordCraft shows how far a run is, and how it ended.

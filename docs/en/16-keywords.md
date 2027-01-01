@@ -1,6 +1,6 @@
 # LR-KeywordCraft — keywords out of the folder names
 
-**Revision r49.0.0 · Build date 2027-01-01**
+**Revision r50.0.0 · Build date 2027-01-01**
 
 Whoever files photographs by date and occasion has written down what they show
 already, only not where Lightroom searches. `2026-11/2026-11-20 Bilderschule`
@@ -49,6 +49,8 @@ Start it from the launcher (`lrcs`) or with `lrkey gui`.
 4. ***Add keywords…*** asks once more, then copies, writes and checks. Until
    then nothing has been written.
 5. ***Take back last run…*** removes exactly what that run added.
+6. ***Open in Lightroom*** hands the library over. While Lightroom has it, nothing
+   can be added here; the window notices by itself once it is closed again.
 
 The bar below shows how far a run is; on a large library most of it is copying
 and comparing the file. The traffic light says how it ended:
