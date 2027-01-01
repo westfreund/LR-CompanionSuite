@@ -1,6 +1,6 @@
 # Development and continuation
 
-**Revision r53.0.0 · Build date 2027-01-01**
+**Revision r54.0.0 · Build date 2027-01-01**
 
 This document exists so that work can be picked up later — by you, by someone
 else, or by an AI assistant — without reconstructing context from the code.
@@ -27,10 +27,10 @@ against real libraries as it was built — see the verification table in
 | Drives | complete: identity per operating system, a drive that moved found again, one never read offered |
 | Library versions | complete: LR-CheckVersion (`lrcheck`), statistics, seven health checks, walking outdated libraries through Lightroom |
 | Link repair | complete: plan, apply (verified backup, journal, undo), own window, own command `lrlink` (O-34) |
-| Keywords | complete: LR-KeywordCraft (`lrkey`), plan, apply (verified backup, journal), undo row by row, check of names beforehand, renaming folders (O-52), a history that takes back several runs, own window (O-50); confirmed in Lightroom |
+| Keywords | complete: LR-KeywordCraft (`lrkey`), plan, apply (verified backup, journal), undo row by row, check of names beforehand, renaming folders (O-52), a history that takes back several runs, a page that lists and judges the keywords already there (O-53, reading only), own window (O-50); confirmed in Lightroom |
 | GUI | complete: Qt in five tabs, all settings, folder decisions, profiles, progress |
 | Appearance | complete: seven colour schemes, one choice for the whole suite, remembered beside the language; contrast checked by test |
-| Tests | 1,176 tests, 84 % coverage |
+| Tests | 1,191 tests, 84 % coverage |
 | CI | GitLab, Python 3.9–3.13 |
 | Docs | complete, EN and DE |
 | Installers | macOS, Linux, Windows |

@@ -33,6 +33,8 @@ class Names(NamedTuple):
     library: str = ""
     #: Text of a folder name to what it should be; empty for no keyword.
     texts: Mapping[str, str] = {}
+    #: Keywords of the library somebody looked at and called right, by path.
+    confirmed: Tuple[str, ...] = ()
 
     @property
     def renames(self) -> Tuple[Tuple[str, str], ...]:
@@ -75,7 +77,12 @@ def _names(kept: object) -> Names:
         return Names()
     texts = kept.get("texts")
     texts = texts if isinstance(texts, dict) else {}
-    return Names(str(kept.get("library") or ""), {str(k): str(v) for k, v in texts.items()})
+    confirmed = kept.get("confirmed")
+    return Names(
+        str(kept.get("library") or ""),
+        {str(k): str(v) for k, v in texts.items()},
+        tuple(str(path) for path in confirmed) if isinstance(confirmed, list) else (),
+    )
 
 
 def load(catalog: str | Path) -> Names:
@@ -92,7 +99,11 @@ def load(catalog: str | Path) -> Names:
 def save(catalog: str | Path, names: Names) -> Path:
     """Keep *names*, and say where they went."""
     catalog, target = Path(catalog), beside(catalog)
-    content = {"library": names.library, "texts": dict(names.texts)}
+    content = {
+        "library": names.library,
+        "texts": dict(names.texts),
+        "confirmed": sorted(names.confirmed),
+    }
     elsewhere = _read(_fallback()) or {}
     try:
         if target.exists() and _read(target) is None:

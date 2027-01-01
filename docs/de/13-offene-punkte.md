@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r53.0.0 · Build-Datum 2027-01-01**
+**Revision r54.0.0 · Build-Datum 2027-01-01**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -1243,14 +1243,18 @@ daneben, damit die Farbe nicht allein steht:
 
 | Farbe | Bedeutung | Beispiel |
 | --- | --- | --- |
-| Rot | sehr wahrscheinlich ein Fehler, mit Vorschlag | fast gleich geschrieben wie ein viel häufigeres Stichwort; dasselbe Wort doppelt |
-| Gelb | bitte ansehen | nur einmal benutzt, unbenutzt, sehr lang, mehrere Namen in einem |
+| Rot | sehr wahrscheinlich ein Fehler, mit Vorschlag | fast gleich geschrieben wie ein viel häufigeres Stichwort; dasselbe Wort doppelt an einer Stelle |
+| Gelb | bitte ansehen | nur einmal benutzt, unbenutzt, sehr lang, mehrere Namen in einem, dasselbe Wort unter einem anderen Oberstichwort |
 | Grün | nichts aufgefallen, oder von einem Menschen bestätigt | |
 
 Grün heißt nicht „passt zum Bild“. Was jemand bestätigt, wird neben der Bibliothek
 gemerkt und nicht erneut gemeldet.
 
-**Nächster Schritt:** die Seite, die nur liest.
+**Schritt 1 erledigt in r54.0.0:** die Seite, die nur liest, `lrkey keywords` und die Liste
+als Datei; beschrieben in Kapitel 16.
+
+**Als Nächstes, Schritt 2:** umbenennen und zusammenführen. Zuerst an Lightrooms Sicherungen
+ablesen, was es dabei schreibt.
 
 ### O-20 · Weitere Sprachen über EN/DE hinaus
 `rules.py` hält Monats- und Wochentagsnamen in einem nach Sprache

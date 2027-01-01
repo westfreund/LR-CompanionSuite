@@ -1,6 +1,6 @@
 # LR-KeywordCraft — keywords out of the folder names
 
-**Revision r53.0.0 · Build date 2027-01-01**
+**Revision r54.0.0 · Build date 2027-01-01**
 
 Whoever files photographs by date and occasion has written down what they show
 already, only not where Lightroom searches. `2026-11/2026-11-20 Bilderschule`
@@ -96,6 +96,31 @@ compare it with. Nor does it know which of two spellings is right; it proposes t
 one that is a keyword already, or else the more frequent one. If that one is wrong,
 rename the keyword in Lightroom first.
 
+## The keywords that are there already
+
+The second page, ***Keywords in the library***, lists every keyword of the library with
+its number of photographs. **It changes nothing in the library.**
+
+![The keywords in the library](../images/keywordcraft-keywords-en.png)
+
+| Colour | Meaning | When |
+| --- | --- | --- |
+| red, *mistake?* | very probably a mistake | spelled nearly like a keyword with at least three times as many photographs; or the same word twice in the same place |
+| yellow, *please look* | may well be right | nearly the same spelling without a clear majority; another form of a word (`Portrait`, `Portraits`); the same word under another parent; several names in one; long; on one photograph only, or on none |
+| green, *nothing found* | nothing stood out | also everything you called right |
+
+**Green does not mean that the word fits the pictures.** A wrong name spelled correctly
+stays green, and so does a slip with nothing to compare it with. Red is a guess too: the
+more frequent spelling is not always the right one.
+
+- A click on a column heading sorts. Above the list are a search and a choice of colours.
+- ***It is right*** turns the selected keywords green and remembers it in the file beside
+  the library, `Fujifilm.lrkey.json`. *Point out again* takes that back.
+- ***Save as list…*** writes what is shown to a CSV file for a spreadsheet.
+
+Correct what is wrong in Lightroom for now, in the keyword list; doing it from here is the
+next step (O-53). While Lightroom has the library open the page stays empty.
+
 ## Renaming folders
 
 Where the folder name itself is wrong, it can be put right here, **on the disk and in
@@ -151,6 +176,7 @@ lrkey folders CATALOG                       # its folders, as --folder wants the
 lrkey names   CATALOG --folder 2026-11      # which texts deserve a second look
 lrkey plan    CATALOG --folder 2026-11      # which keywords are missing where
 lrkey apply   CATALOG --folder 2026-11      # add them, after asking
+lrkey keywords CATALOG                      # the keywords it has, and which look wrong
 lrkey rename  CATALOG --folder 2026-11/Hafn --to Hafen    # rename a folder, after asking
 lrkey runs                                  # every earlier run
 lrkey runs --details                        # and what each of them did
@@ -171,6 +197,9 @@ lrkey undo    JOURNAL [JOURNAL …]           # take back, the newest first
 | `--storage-folder NAME` | treat this folder name like `RAW`: no keyword |
 | `--date-format FORM` | `iso` (2026-11-20, the default), `dots` (2026.11.20), `german` (20.11.2026) |
 | `--month-language LANG` | `de` or `en`; the output language otherwise |
+
+`keywords` shows the conspicuous ones; `--all` shows the others too, `--csv FILE` writes
+all of them to a file.
 
 `rename` takes `--folder` and `--to` more than once, always in pairs. `apply` and
 `rename` also take `--yes` (do not ask) and `--runs-dir` (where backup and

@@ -16,6 +16,23 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [54.0.0] — 2027-01-01
+
+"Sichtung": LR-KeywordCraft lists the keywords a library has and says which of them
+look wrong.
+
+### Added
+
+- **Keywords in the library**, a second page in the window (O-53, first step): every
+  keyword with its number of photographs, sortable and searchable, in traffic-light
+  colours with the reason in words. It changes nothing in the library.
+- *It is right* turns a keyword green; that is remembered beside the library.
+- *Save as list…* and `lrkey keywords`, with `--all` and `--csv`.
+
+### Tests
+
+1,191 in all.
+
 ## [53.0.0] — 2027-01-01
 
 "Fahrtenbuch": LR-KeywordCraft shows every earlier run and takes back the ones you

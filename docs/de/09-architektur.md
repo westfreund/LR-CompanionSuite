@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r53.0.0 · Build-Datum 2027-01-01**
+**Revision r54.0.0 · Build-Datum 2027-01-01**
 
 ## Leitregel
 
@@ -108,6 +108,7 @@ LR-FolderCraft/
 │   │   ├── words.py                 was ein Pfad aussagt; ohne Katalog
 │   │   ├── hints.py                 was vor dem Übernehmen auffällt: Tippfehler, lange Namen
 │   │   ├── names.py                 die gemerkten Berichtigungen je Bibliothek
+│   │   ├── review.py                die vorhandenen Stichwörter, jedes mit Farbe und Grund
 │   │   ├── plan.py                  welchem Foto welches Stichwort fehlt
 │   │   ├── apply.py                 Sicherung, Journal, Schreiben, Prüfen, Undo je Zeile
 │   │   ├── rename.py                Ordner umbenennen, Platte und Katalog zugleich
@@ -127,7 +128,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           1.176 Tests, synthetischer Katalog als Fixture
+├── tests/                           1.191 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```
@@ -353,6 +354,10 @@ Rücknahme kann ein Abend Arbeit in Lightroom liegen.
 übrigen Ordnernamen, nicht mit einem Wörterbuch, und schlägt nur vor. Was jemand
 entscheidet, steht in `names.py` und erreicht `words.py` als `Options.renames`;
 Vorschau und Schreiben gehen also denselben Weg.
+
+`review.py` beurteilt mit denselben Vergleichen die Stichwörter, die eine Bibliothek schon
+hat (O-53). Es liest nur, und es sagt Rot, Gelb oder Grün, ohne eine Farbe zu kennen: Danach
+fragt `gui/keywords.py` das Farbschema.
 
 `rename.py` ist der einzige Teil, der Platte und Katalog zusammen ändert (O-52). Die
 Verzeichnisse werden innerhalb der offenen Katalogtransaktion umbenannt, und die wird

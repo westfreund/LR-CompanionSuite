@@ -37,6 +37,17 @@ from .rename import (
     take_back_all,
     used_elsewhere,
 )
+from .review import (
+    GREEN,
+    LEVEL_TEXT,
+    RED,
+    YELLOW,
+    count_levels,
+    explain,
+    read_keywords,
+    review,
+    write_csv,
+)
 from .words import DATE_STYLES, KINDS, Options, key_of
 
 OK, ERROR, USAGE = 0, 1, 2
@@ -129,6 +140,14 @@ def add_subcommands(inner, add_global_flags) -> None:
     p_apply.add_argument("--runs-dir", default="", help="where backups and journals go")
     p_apply.add_argument("-y", "--yes", action="store_true", help="do not ask")
     add_global_flags(p_apply)
+
+    p_keywords = inner.add_parser(
+        "keywords", help="the keywords the library has, and which look wrong -- changes nothing"
+    )
+    p_keywords.add_argument("catalog", help="the library's .lrcat file")
+    p_keywords.add_argument("--all", action="store_true", help="the inconspicuous ones too")
+    p_keywords.add_argument("--csv", default="", metavar="FILE", help="write all of them to a file")
+    add_global_flags(p_keywords)
 
     p_rename = inner.add_parser(
         "rename", help="give folders a better name, on the disk and in the library together"
@@ -352,6 +371,38 @@ def _apply(args, language: str) -> int:
     return OK
 
 
+def _keywords(args, language: str) -> int:
+    verdicts = review(read_keywords(args.catalog), load(args.catalog).confirmed)
+    german = language == "de"
+    for verdict in verdicts:
+        if verdict.level == GREEN and not args.all:
+            continue
+        print(
+            "  {l:<14} {n:>7}  {p}".format(
+                l=LEVEL_TEXT[verdict.level][german],
+                n=verdict.keyword.photos,
+                p=verdict.keyword.path,
+            )
+        )
+        told = explain(verdict, language)
+        if verdict.proposal:
+            told += " -> " + verdict.proposal
+        if told:
+            print("                          " + told)
+    counts = count_levels(verdicts)
+    print(
+        _(
+            language,
+            "{n} keywords: {r} red, {y} yellow, {g} green.",
+            "{n} Stichwörter: {r} rot, {y} gelb, {g} grün.",
+        ).format(n=len(verdicts), r=counts[RED], y=counts[YELLOW], g=counts[GREEN])
+    )
+    if args.csv:
+        write_csv(Path(args.csv).expanduser(), verdicts, language)
+        print(_(language, "Written: {f}", "Geschrieben: {f}").format(f=args.csv))
+    return OK
+
+
 def _rename(args, language: str) -> int:
     reference = reference_from_index()
     runs_dir = Path(args.runs_dir).expanduser() if args.runs_dir else default_runs_dir()
@@ -529,6 +580,7 @@ HANDLERS = {
     "plan": _plan,
     "names": _names,
     "apply": _apply,
+    "keywords": _keywords,
     "rename": _rename,
     "runs": _runs,
     "undo": _undo,

@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
     QStyleFactory,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -54,9 +55,11 @@ from .. import CheckFailed, KeywordCraftError, names
 from ..hints import hints_for, library_names
 from ..plan import Folder, KeywordPlan, texts_in, words_of
 from ..rename import ONLY_FOR_KEYWORDS, RenameResult, last_name, proposals
+from ..review import RED, count_levels
 from ..words import KINDS, Options, key_of, read_path
 from .history import HistoryDialog
 from .i18n import tr
+from .keywords import KeywordsPage
 from .lamp import TrafficLight
 from .names import FoldersDialog, NamesDialog
 from .workers import (
@@ -299,19 +302,21 @@ class KeywordCraftWindow(QMainWindow):
         self.explain_label = QLabel()
         self.explain_label.setWordWrap(True)
         self.explain_label.setEnabled(False)  # muted: help, not a status
-        outer.addWidget(self.explain_label)
         outer.addWidget(self._library_row())
         self.state_label = QLabel()
         self.state_label.setWordWrap(True)
         outer.addWidget(self.state_label)
 
+        adding_page = QWidget()
+        adding = QVBoxLayout(adding_page)
+        adding.addWidget(self.explain_label)
         self.splitter = QSplitter(Qt.Horizontal)
         self.splitter.addWidget(self._folder_side())
         self.splitter.addWidget(self._word_side())
         self.splitter.setStretchFactor(0, 5)
         self.splitter.setStretchFactor(1, 6)
         self.splitter.setChildrenCollapsible(False)
-        outer.addWidget(self.splitter, 1)
+        adding.addWidget(self.splitter, 1)
 
         row = QHBoxLayout()
         self.summary_label = QLabel()
@@ -326,7 +331,7 @@ class KeywordCraftWindow(QMainWindow):
         self.apply_button = QPushButton()
         self.apply_button.clicked.connect(self.do_apply)
         row.addWidget(self.apply_button)
-        outer.addLayout(row)
+        adding.addLayout(row)
 
         row = QHBoxLayout()
         self.lamp = TrafficLight()
@@ -339,12 +344,19 @@ class KeywordCraftWindow(QMainWindow):
         self.progress.setValue(0)
         self.progress.setFixedWidth(280)
         row.addWidget(self.progress)
-        outer.addLayout(row)
+        adding.addLayout(row)
 
         self.log_view = QPlainTextEdit()
         self.log_view.setReadOnly(True)
         self.log_view.setMaximumHeight(96)
-        outer.addWidget(self.log_view)
+        adding.addWidget(self.log_view)
+        self.keywords_page = KeywordsPage(self.language)
+        self.keywords_page.confirmed_changed.connect(self._keywords_confirmed)
+        self.keywords_page.failed.connect(self._page_failed)
+        self.tabs = QTabWidget()
+        self.tabs.addTab(adding_page, "")
+        self.tabs.addTab(self.keywords_page, "")
+        outer.addWidget(self.tabs, 1)
         self.setCentralWidget(central)
 
         self.timer = QTimer(self)
@@ -406,6 +418,8 @@ class KeywordCraftWindow(QMainWindow):
             self.library_combo.setItemText(0, tr("choose_library", language))
         self.actions_menu.setTitle(tr("menu_actions", language))
         self.colour_menu.retranslate(language)
+        self.keywords_page.retranslate(language)
+        self._show_tabs()
         self._show_verdict()
         self._show_state()
         self._show_dates()
@@ -530,6 +544,7 @@ class KeywordCraftWindow(QMainWindow):
 
     def _forget(self) -> None:
         self.opened, self.plan = None, None
+        self._show_keywords()
         self._number += 1  # a preview still on its way belongs to the old library
         self.timer.stop()
         self.tree.clear()
@@ -554,6 +569,7 @@ class KeywordCraftWindow(QMainWindow):
         self.opened = opened
         self._offer_library_names(opened.words, self.library_edit.text())
         self._fill_tree(opened.folders, ticked)
+        self._show_keywords()
         if opened.last_run is not None and opened.last_run.interrupted:
             self._log(tr("interrupted", self.language))
         self._show_state()
@@ -601,6 +617,32 @@ class KeywordCraftWindow(QMainWindow):
         ):
             widget.setEnabled(not self.busy)
         self._show_names_count()
+
+    def _show_keywords(self) -> None:
+        """The second page: what the library has already."""
+        if self.opened is None:
+            self.keywords_page.show_verdicts([], empty="reading" if self.catalog else "kw_choose")
+        else:
+            # Not read at all while Lightroom has it, so not "there are none".
+            empty = "kw_none" if self.opened.folders else "kw_locked"
+            self.keywords_page.show_verdicts(
+                self.opened.verdicts, self.names.confirmed, Path(self.catalog).stem, empty
+            )
+        self._show_tabs()
+
+    def _show_tabs(self) -> None:
+        red = count_levels(self.keywords_page.verdicts)[RED]
+        key = "page_keywords_count" if red else "page_keywords"
+        self.tabs.setTabText(0, tr("page_add", self.language))
+        self.tabs.setTabText(1, tr(key, self.language).format(n=red))
+
+    def _keywords_confirmed(self, paths: list) -> None:
+        self._keep(self.names._replace(confirmed=tuple(paths)))
+        self._show_tabs()
+
+    def _page_failed(self, message: str) -> None:
+        self._log(tr("failed", self.language).format(e=message))
+        self.tabs.setCurrentIndex(0)  # where the log is
 
     def _may_rename(self) -> bool:
         """A library without a keyword list can still have its folders renamed."""

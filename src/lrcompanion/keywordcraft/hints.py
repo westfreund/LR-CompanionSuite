@@ -54,22 +54,26 @@ class Hint(NamedTuple):
     photos: int = 0
 
 
-def _words(text: str) -> List[str]:
+def words_in(text: str) -> List[str]:
     return re.findall(r"[^\W_]+(?:['’][^\W\d_]+)?", text)
 
 
-def _stem(word: str) -> str:
+def stem(word: str) -> str:
     return re.sub(r"(?:['’]s|e[mnrs]|[ens])$", "", word)
 
 
-def _alike(first: str, second: str) -> bool:
+def alike(first: str, second: str) -> bool:
     if first == second or min(len(first), len(second)) < SHORTEST:
         return False
     if any(c.isdigit() for c in first + second) or first[0] != second[0]:
         return False
-    if _stem(first) == _stem(second):
+    if stem(first) == stem(second):
         return False  # "Botanischer" and "Botanischen": grammar, not a slip
-    return SequenceMatcher(None, first, second).ratio() >= ALIKE
+    # Cheap bounds first: a large keyword list makes this comparison very often.
+    matcher = SequenceMatcher(None, first, second)
+    if matcher.real_quick_ratio() < ALIKE or matcher.quick_ratio() < ALIKE:
+        return False
+    return matcher.ratio() >= ALIKE
 
 
 class _Vocabulary:
@@ -79,10 +83,10 @@ class _Vocabulary:
         self.weight: Dict[str, int] = {}
         self.spelled: Dict[str, str] = {}
         #: Words that stand in a keyword of the library: somebody chose them.
-        self.chosen = {key_of(w) for text in existing for w in _words(text)}
+        self.chosen = {key_of(w) for text in existing for w in words_in(text)}
         for source in (existing, texts):
             for text, photos in source.items():
-                for word in _words(text):
+                for word in words_in(text):
                     key = key_of(word)
                     self.weight[key] = self.weight.get(key, 0) + photos
                     self.spelled.setdefault(key, word)
@@ -95,8 +99,7 @@ class _Vocabulary:
         rivals = [
             other
             for other in self.weight
-            if _alike(key, other)
-            and (other in self.chosen or self.weight[other] > self.weight[key])
+            if alike(key, other) and (other in self.chosen or self.weight[other] > self.weight[key])
         ]
         if not rivals:
             return None
@@ -106,7 +109,7 @@ class _Vocabulary:
 def _respell(text: str, words: _Vocabulary) -> Tuple[str, int]:
     """*text* with each doubtful word replaced, and the weight behind it."""
     weight = 0
-    for word in _words(text):
+    for word in words_in(text):
         better = words.better(word)
         if better is not None:
             text = re.sub(
@@ -116,9 +119,9 @@ def _respell(text: str, words: _Vocabulary) -> Tuple[str, int]:
     return text, weight
 
 
-def _parts(text: str, names: Mapping[str, str]) -> Tuple[str, bool]:
+def parts_of(text: str, names: Mapping[str, str]) -> Tuple[str, bool]:
     """The names found in *text*, and whether only fillers lie between them."""
-    tokens, found, at, whole = _words(text), [], 0, True
+    tokens, found, at, whole = words_in(text), [], 0, True
     while at < len(tokens):
         for size in range(len(tokens) - at, 0, -1):
             piece = key_of(" ".join(tokens[at : at + size]))
@@ -133,8 +136,8 @@ def _parts(text: str, names: Mapping[str, str]) -> Tuple[str, bool]:
     return (", ".join(unique), whole) if len(unique) > 1 else ("", False)
 
 
-def _is_long(text: str) -> bool:
-    return len(_words(text)) >= LONG_WORDS or len(text) > LONG_LETTERS
+def is_long(text: str) -> bool:
+    return len(words_in(text)) >= LONG_WORDS or len(text) > LONG_LETTERS
 
 
 def library_names(library: str, existing: Mapping[str, int]) -> List[str]:
@@ -143,11 +146,11 @@ def library_names(library: str, existing: Mapping[str, int]) -> List[str]:
     ``Fujifilm`` for ``Fujifilm X100VI``: what the library has already and what
     shares a word with its name, the most used one first.
     """
-    own = {key_of(word) for word in _words(library) if len(word) > 2 and not word.isdigit()}
+    own = {key_of(word) for word in words_in(library) if len(word) > 2 and not word.isdigit()}
     fitting = [
         (photos, text)
         for text, photos in existing.items()
-        if key_of(text) != key_of(library) and own & {key_of(word) for word in _words(text)}
+        if key_of(text) != key_of(library) and own & {key_of(word) for word in words_in(text)}
     ]
     return [library] + [text for _photos, text in sorted(fitting, key=lambda f: (-f[0], f[1]))[:5]]
 
@@ -162,15 +165,15 @@ def hints_for(texts: Mapping[str, int], existing: Mapping[str, int]) -> List[Hin
     fresh = {text: n for text, n in texts.items() if key_of(text) not in have}
     words = _Vocabulary(existing, fresh)
     # A name is a keyword that exists, or a short one these folders yield.
-    names = {key_of(t): t for t in fresh if len(_words(t)) <= 2}
+    names = {key_of(t): t for t in fresh if len(words_in(t)) <= 2}
     names.update({key_of(t): t for t in existing})
     found = []
     for text in fresh:
         spelled, weight = _respell(text, words)
-        parts, whole = _parts(spelled, names)
+        parts, whole = parts_of(spelled, names)
         if whole:
             found.append(Hint(text, PARTS, parts))
-        elif _is_long(text) and not weight:
+        elif is_long(text) and not weight:
             found.append(Hint(text, LONG, parts))
         elif spelled != text:
             found.append(Hint(text, SIMILAR, spelled, weight))

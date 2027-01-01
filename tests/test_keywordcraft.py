@@ -37,6 +37,7 @@ from lrcompanion.keywordcraft.rename import (
     take_back,
     take_back_all,
 )
+from lrcompanion.keywordcraft.review import Keyword, read_keywords, review, write_csv
 from lrcompanion.keywordcraft.words import KINDS, Options, read_path
 
 ROOT = "/Volumes/Bilder/Fujifilm/"
@@ -1017,6 +1018,114 @@ def test_the_history_on_the_command_line(library, capsys):
     assert "Portfolio/" in on_disk(library)
 
 
+# -- the keywords that are there (O-53) ----------------------------------------
+
+
+def judged(*keywords) -> dict:
+    """Name to verdict, for ``(name, photographs)`` or ``(name, photographs, above)``."""
+    listed = [Keyword(n, k[0], tuple(k[2:]), k[1], 0) for n, k in enumerate(keywords, start=1)]
+    return {v.keyword.path: v for v in review(listed)}
+
+
+def whys(verdict) -> list:
+    return [reason.why for reason in verdict.reasons]
+
+
+def test_a_rare_spelling_beside_a_frequent_one_is_red():
+    found = judged(("Stockholm", 90), ("Stokholm", 4), ("Altstadt Stokholm", 2))
+    assert (found["Stokholm"].level, found["Stokholm"].proposal) == ("red", "Stockholm")
+    assert found["Altstadt Stokholm"].proposal == "Altstadt Stockholm"
+    assert found["Stockholm"].level == "green"
+
+
+def test_where_neither_spelling_is_clearly_used_more_nobody_is_called_wrong():
+    found = judged(("Stockholm", 9), ("Stokholm", 8))
+    assert (found["Stokholm"].level, found["Stokholm"].proposal) == ("yellow", "")
+
+
+@pytest.mark.parametrize(
+    "keyword, level, why",
+    [
+        (("Hafen", 5, "Orte"), "yellow", "elsewhere"),  # the same word in two places
+        (("hafen ", 5), "red", "twice"),  # and twice in one
+        (("Portraits", 5), "yellow", "form"),
+        (("Alma und Hafen", 5), "yellow", "parts"),
+        (("Der lange Abend bei uns daheim", 5), "yellow", "long"),
+        (("Leuchtturm", 0), "yellow", "unused"),
+        (("Leuchtturm", 1), "yellow", "once"),
+    ],
+)
+def test_what_stands_out_and_why(keyword, level, why):
+    found = judged(("Hafen", 50), ("Portrait", 50), ("Alma", 50), keyword)
+    verdict = next(v for v in found.values() if v.keyword.id == 4)
+    assert verdict.level == level and why in whys(verdict)
+
+
+def test_names_dates_and_branches_are_left_in_peace():
+    listed = [("Landau", 5), ("Lindau", 90), ("2026-11-20", 5), ("2026-11-21", 90), ("Jena", 3)]
+    assert {v.level for v in judged(*listed).values()} == {"green"}
+    branch = Keyword(1, "Orte", (), 0, 7)  # holds others, so it is not "unused"
+    assert review([branch])[0].level == "green"
+
+
+def test_a_large_list_does_not_take_forever():
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    listed = [
+        (letters[n % 26] + letters[n * 7 % 26] + letters[n // 26 % 26] + f"wort{n}", n)
+        for n in range(4000)
+    ]
+    begun = time.monotonic()
+    judged(*listed)
+    assert time.monotonic() - begun < 15
+
+
+@pytest.fixture
+def words_there(library):
+    """A library with a slip among its keywords, a branch, and a double name."""
+    top = library.root_keyword
+    images = [row[0] for row in library.query("select id_local from Adobe_images order by 1")]
+    right, slip = (library.add_keyword(n, parent=top) for n in ("Stockholm", "Stokholm"))
+    place = library.add_keyword("Orte", parent=top)
+    library.add_keyword("Stockholm", parent=place)
+    for image in images[:4]:
+        library._conn.execute(
+            "insert into AgLibraryKeywordImage (id_local, image, tag) values (?, ?, ?)",
+            (library._new_id(), image, right),
+        )
+    library._conn.execute(
+        "insert into AgLibraryKeywordImage (id_local, image, tag) values (?, ?, ?)",
+        (library._new_id(), images[4], slip),
+    )
+    library._conn.commit()
+    return library
+
+
+def test_the_list_is_read_with_its_branches_and_counts(words_there):
+    before = everything(words_there.catalog_path)
+    found = {k.path: k for k in read_keywords(words_there.catalog_path)}
+    assert found["Stockholm"].photos == 4 and found["Orte > Stockholm"].photos == 0
+    assert found["Orte"].children == 1
+    assert all(k.name for k in found.values())
+    assert everything(words_there.catalog_path) == before
+
+
+def test_the_list_on_the_command_line_and_as_a_file(words_there, tmp_path, capsys):
+    target = tmp_path / "liste.csv"
+    catalog = str(words_there.catalog_path)
+    assert main(["keywords", catalog, "--csv", str(target), "--lang", "de"]) == 0
+    said = capsys.readouterr().out
+    assert "Stokholm" in said and "1 rot" in said and "Eigenes" in said  # on one photo only
+    assert main(["keywords", catalog, "--all", "--lang", "en"]) == 0
+    assert "nothing found" in capsys.readouterr().out
+    text = target.read_text("utf-8-sig")
+    assert "Stokholm;;1;Fehler?;" in text and text.splitlines()[0].startswith("Stichwort;Unter;")
+
+
+def test_a_cell_is_never_a_formula(tmp_path):
+    write_csv(tmp_path / "x.csv", review([Keyword(1, "=1+1", (), 9, 0)]))
+    assert "'=1+1" in (tmp_path / "x.csv").read_text("utf-8-sig")
+
+
 # -- the window ---------------------------------------------------------------
 
 
@@ -1332,6 +1441,56 @@ def test_the_history_takes_back_what_is_ticked(application, library, window):
 
     window.show_names = all_taken_back
     window.history_button.click()
+
+
+def test_the_page_of_keywords(application, words_there, window, tmp_path):
+    from lrcompanion.keywordcraft import names
+    from lrcompanion.keywordcraft.gui.keywords import NAME, PHOTOS
+
+    page, table = window.keywords_page, window.keywords_page.table
+
+    def shown() -> list:
+        return [v.keyword.path for v in page._shown()]
+
+    def row_of(name: str) -> int:
+        return next(r for r in range(table.rowCount()) if table.item(r, NAME).text() == name)
+
+    assert shown()[0] == "Stokholm"  # red first
+    assert "1 red" in window.tabs.tabText(1)
+    page.level_box.setCurrentIndex(2)
+    assert shown() == ["Stokholm"]
+    page.level_box.setCurrentIndex(0)
+    page.search_edit.setText("orte")
+    assert shown() == ["Orte", "Orte > Stockholm"] or shown() == ["Orte > Stockholm", "Orte"]
+    page.where = lambda _proposed: str(tmp_path / "list.csv")
+    page.save_button.click()
+    assert len((tmp_path / "list.csv").read_text("utf-8-sig").splitlines()) == 3
+    page.search_edit.clear()
+    table.sortByColumn(PHOTOS, descending())
+    assert shown()[0] == "Stockholm"  # as numbers, and the verdict moved along
+
+    assert not page.confirm_button.isEnabled()
+    table.selectRow(row_of("Stokholm"))
+    page.confirm_button.click()
+    assert "red" not in window.tabs.tabText(1)
+    assert names.load(words_there.catalog_path).confirmed == ("Stokholm",)
+    window.recheck_button.click()
+    until(application, lambda: not window.threads)
+    assert "red" not in window.tabs.tabText(1)  # remembered
+    table.selectRow(row_of("Stokholm"))
+    assert page.confirm_button.text() == "Point out again"
+    page.confirm_button.click()
+    assert "1 red" in window.tabs.tabText(1)
+    window.toggle_language()
+    assert (
+        "1 rot" in window.tabs.tabText(1) and table.horizontalHeaderItem(NAME).text() == "Stichwort"
+    )
+
+
+def descending():
+    from PySide6.QtCore import Qt
+
+    return Qt.DescendingOrder
 
 
 def test_a_name_that_cannot_be_is_a_yellow_lamp(application, library, window):

@@ -178,6 +178,7 @@ def shoot_keywordcraft(directory: Path) -> None:
             photo = builder.add_photo("F{n:04d}.RAF".format(n=number), folder=folder)
             if number % 3:
                 builder.tag(photo, year)
+    _existing_keywords(builder)
     builder.close()
 
     app = QApplication.instance() or QApplication([])
@@ -200,9 +201,36 @@ def shoot_keywordcraft(directory: Path) -> None:
         target = IMAGES / "keywordcraft-{lang}.png".format(lang=language)
         window.grab().save(str(target))
         print("  wrote {p}".format(p=target.relative_to(ROOT)))
+        window.tabs.setCurrentIndex(1)
+        for _ in range(20):
+            app.processEvents()
+        target = IMAGES / "keywordcraft-keywords-{lang}.png".format(lang=language)
+        window.grab().save(str(target))
+        print("  wrote {p}".format(p=target.relative_to(ROOT)))
+        window.tabs.setCurrentIndex(0)
         _shoot_names(window, language)
         window.close()
         app.processEvents()
+
+
+def _existing_keywords(builder) -> None:
+    """Invented ones, with a few slips among them for the page that finds them."""
+    photos = [row[0] for row in builder.query("select rootFile from Adobe_images order by 1")]
+    places = builder.add_keyword("Orte", parent=builder.root_keyword)
+    for name, count, parent in (
+        ("Stockholm", 64, places),
+        ("Stokholm", 3, places),
+        ("Hafen", 41, builder.root_keyword),
+        ("Hafen", 6, places),
+        ("Portrait", 38, builder.root_keyword),
+        ("Portraits", 5, builder.root_keyword),
+        ("Langzeitbelichtung", 22, builder.root_keyword),
+        ("Leuchtturm", 1, builder.root_keyword),
+        ("Nebel", 0, builder.root_keyword),
+    ):
+        keyword = builder.add_keyword(name, parent=parent)
+        for photo in photos[:count]:
+            builder.tag(photo, keyword)
 
 
 def _shoot_names(window, language: str) -> None:

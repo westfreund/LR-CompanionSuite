@@ -86,6 +86,55 @@ TEXT = {
         "Das Stichwort für die Bibliothek. Ein anderes Wort eintippen oder eines wählen, das "
         "es dort schon gibt; es wird gemerkt. Die Bibliothek selbst behält ihren Namen.",
     ),
+    "page_add": ("Add keywords", "Stichwörter ergänzen"),
+    "page_keywords": ("Keywords in the library", "Vorhandene Stichwörter"),
+    "page_keywords_count": (
+        "Keywords in the library ({n} red)",
+        "Vorhandene Stichwörter ({n} rot)",
+    ),
+    "kw_explain": (
+        "Every keyword of the library. Red is very probably a mistake, yellow deserves a look. "
+        "Green means nothing stood out, not that the word fits the pictures. This page changes "
+        "nothing in the library.",
+        "Alle Stichwörter der Bibliothek. Rot ist sehr wahrscheinlich ein Fehler, Gelb bitte "
+        "ansehen. Grün heißt, dass nichts auffiel, nicht, dass das Wort zu den Bildern passt. "
+        "Diese Seite ändert nichts in der Bibliothek.",
+    ),
+    "kw_search": ("Search keywords", "Stichwörter durchsuchen"),
+    "kw_show_all": ("Show all", "Alle zeigen"),
+    "kw_show_open": ("Red and yellow", "Rot und Gelb"),
+    "kw_show_red": ("Red only", "Nur Rot"),
+    "kw_show_yellow": ("Yellow only", "Nur Gelb"),
+    "kw_show_green": ("Green only", "Nur Grün"),
+    "kw_level": ("Assessment", "Bewertung"),
+    "kw_name": ("Keyword", "Stichwort"),
+    "kw_below": ("Below", "Unter"),
+    "kw_photos": ("Photos", "Fotos"),
+    "kw_why": ("Why", "Warum"),
+    "kw_proposal": ("Proposal", "Vorschlag"),
+    "kw_count": (
+        "{n} keywords: {r} red, {y} yellow, {g} green",
+        "{n} Stichwörter: {r} rot, {y} gelb, {g} grün",
+    ),
+    "kw_choose": ("Choose a library above.", "Bitte oben eine Bibliothek wählen."),
+    "kw_none": (
+        "This library has no keywords yet.",
+        "Diese Bibliothek hat noch keine Stichwörter.",
+    ),
+    "kw_locked": (
+        "Cannot be read just now: Lightroom has the library open.",
+        "Gerade nicht lesbar: Lightroom hat die Bibliothek offen.",
+    ),
+    "kw_confirm": ("It is right", "Ist richtig so"),
+    "kw_unconfirm": ("Point out again", "Wieder melden"),
+    "kw_confirm_tip": (
+        "Turns the selected keywords green and remembers it beside the library. Several can be "
+        "selected with ⌘ or Ctrl.",
+        "Stellt die ausgewählten Stichwörter auf Grün und merkt es sich neben der Bibliothek. "
+        "Mehrere lassen sich mit ⌘ oder Strg auswählen.",
+    ),
+    "kw_save": ("Save as list…", "Als Liste speichern…"),
+    "kw_file": ("{l} keywords.csv", "{l} Stichwörter.csv"),
     "history": ("History…", "Verlauf…"),
     "history_tip": (
         "Every earlier run on this library: what it did, and taking back one or several.",

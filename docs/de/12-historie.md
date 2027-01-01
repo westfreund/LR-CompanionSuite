@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r53.0.0 · Build-Datum 2027-01-01**
+**Revision r54.0.0 · Build-Datum 2027-01-01**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -157,6 +157,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r51.0.0** | 01.01.2027 | Lektorat | Nach dem ersten Lauf auf einer wirklich benutzten Bibliothek fragte Andreas nach Vorschlägen für bessere Namen, bevor sie Stichwörter werden: Tippfehler, lange Namen, und ein Ersatzbegriff für die Bibliothek. Naheliegend war das Wörterbuch von macOS. An den Ordnernamen von neun echten Bibliotheken fand es zwei, drei Fehler und wollte rund zwanzig Orte und Personen in andere Wörter verwandeln. Verglichen wird jetzt mit dem, was die Bibliothek selbst sagt: ihren Stichwörtern und den übrigen Ordnernamen. Nichts ist vorab angekreuzt. |
 | **r52.0.0** | 01.01.2027 | Türschild | O-52: Ordner umbenennen, auf der Platte und in der Bibliothek zugleich, von Andreas vorgeschlagen. Was Lightroom dabei ändert, stand schon in seinen eigenen Sicherungen: sechs umbenannte Ordner, und nur ihr Pfad war anders. Dieselben Kataloge zeigten eine Falle: Auf einem exFAT-Laufwerk besteht `ü` aus zwei Zeichen, auf der internen Platte aus einem, und der Katalog folgt immer der Platte; der neue Name wird deshalb von dort zurückgelesen. Ebenfalls auf Andreas' Vorschlag liegen die gemerkten Berichtigungen jetzt neben der Bibliothek statt in den Einstellungen des Rechners. |
 | **r53.0.0** | 01.01.2027 | Fahrtenbuch | Das Umbenennen ist in Lightroom bestätigt. Nach dem Zurücknehmen fragte Andreas nach einer Liste der früheren Läufe und der Möglichkeit, einen oder mehrere zurückzunehmen; bis dahin bot das Fenster nur den letzten an. Die Protokolle enthielten schon alles. Mehrere gehen immer vom neuesten zum ältesten, denn ein zweimal umbenannter Ordner findet nur so zu seinem ersten Namen zurück. |
+| **r54.0.0** | 01.01.2027 | Sichtung | O-53, erster Schritt: die Stichwörter, die eine Bibliothek schon hat, auf einer eigenen Seite, mit den Ampelfarben, die Andreas sich gewünscht hat. Rot bleibt zwei Fällen vorbehalten, einer Schreibweise mit klarer Mehrheit gegen sich und demselben Wort zweimal an einer Stelle; eine Liste, die überall rot ist, liest niemand. Dasselbe Wort unter einem anderen Oberstichwort war als rot geplant und wurde gelb, denn Lightroom erlaubt es, und manche machen es mit Absicht. |
 
 ---
 
@@ -625,12 +626,13 @@ anders vermerkt.
 | 01.01.2027 | zwei Sicherungen einer echten Bibliothek, von Lightroom selbst angelegt, nur gelesen | dazwischen sechs Ordner mit 766 Fotos in Lightroom umbenannt | nur `pathFromRoot` geändert, Zeile und Ids dieselben; an keinem Foto eine Änderung, die vom Umbenennen käme |
 | 01.01.2027 | eine Kopie der Testbibliothek samt Fotos auf einem exFAT-Abbild | vier Ordner in einem Lauf umbenannt, ineinander liegende, mit Umlauten und nur in der Großschreibung geändert; danach zurückgenommen | nur `AgLibraryFolder` geändert, Schreibweise in Katalog und Platte gleich, Begleitdateien mitgewandert; danach jede Tabelle und jeder Pfad wie vorher |
 | 01.01.2027 | die Testbibliothek, durch Andreas, r52.0.0 | einen Ordner umbenannt, in Lightroom geöffnet, zurückgenommen, wieder in Lightroom geöffnet; danach nur lesend mit beiden Sicherungen verglichen | **bestanden**: vom Werkzeug nur `AgLibraryFolder` geändert, alles andere sind Lightrooms eigene Anzeige-Einstellungen; alle 20 Fotos am verzeichneten Ort, Katalog unbeschädigt |
+| 01.01.2027 | neun echte Bibliotheken, nur gelesen | jedes Stichwort von r54.0.0 beurteilt | 3 rot, dem Anschein nach alle echte Tippfehler; 32 gelb, meist an keinem oder nur an einem Foto. Andreas hat die Liste noch nicht durchgesehen |
 
 Jeder Zyklus endete bitidentisch am Ausgangszustand: zehn Katalogtabellen, alle
 Pfade und alle 51.063 Dateien auf der Platte.
 
 **Die meisten Fehler, die zählten, fanden echte Läufe, nicht die Testsuite.**
-Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.176 Tests. Das
+Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.191 Tests. Das
 Muster hielt bis zum Schluss: Jeder Eintrag ab dem 17. September begann damit,
 dass Andreas das Werkzeug benutzte und berichtete, was er sah.
 

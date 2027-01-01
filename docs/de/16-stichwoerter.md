@@ -1,6 +1,6 @@
 # LR-KeywordCraft — Stichwörter aus den Ordnernamen
 
-**Revision r53.0.0 · Build-Datum 2027-01-01**
+**Revision r54.0.0 · Build-Datum 2027-01-01**
 
 Wer Fotos nach Datum und Anlass ablegt, hat schon aufgeschrieben, was sie
 zeigen, nur nicht dort, wo Lightroom sucht. `2026-11/2026-11-20 Bilderschule`
@@ -104,6 +104,34 @@ ein Tippfehler, zu dem es kein Gegenstück gibt. Welche von zwei Schreibweisen
 stimmt, weiß sie auch nicht; sie schlägt die vor, die schon Stichwort ist, sonst
 die häufigere. Ist die falsch, zuerst das Stichwort in Lightroom umbenennen.
 
+## Die Stichwörter, die es schon gibt
+
+Die zweite Seite, ***Vorhandene Stichwörter***, zeigt alle Stichwörter der Bibliothek mit
+der Zahl ihrer Fotos. **Sie ändert nichts in der Bibliothek.**
+
+![Die vorhandenen Stichwörter](../images/keywordcraft-keywords-de.png)
+
+| Farbe | Bedeutung | Wann |
+| --- | --- | --- |
+| rot, *Fehler?* | sehr wahrscheinlich ein Fehler | fast geschrieben wie ein Stichwort mit mindestens dreimal so vielen Fotos; oder dasselbe Wort zweimal an derselben Stelle |
+| gelb, *bitte ansehen* | kann durchaus stimmen | fast gleich geschrieben, aber ohne klare Mehrheit; eine andere Form eines Wortes (`Portrait`, `Portraits`); dasselbe Wort unter einem anderen Oberstichwort; mehrere Namen in einem; lang; nur an einem Foto oder an keinem |
+| grün, *unauffällig* | nichts aufgefallen | auch alles, was du für richtig erklärt hast |
+
+**Grün heißt nicht, dass das Wort zu den Bildern passt.** Ein richtig geschriebener, aber
+falscher Name bleibt grün, ebenso ein Tippfehler, zu dem es kein Gegenstück gibt. Auch Rot
+ist eine Vermutung: Die häufigere Schreibweise ist nicht immer die richtige.
+
+- Ein Klick auf eine Spaltenüberschrift sortiert. Über der Liste stehen eine Suche und eine
+  Auswahl nach Farbe.
+- ***Ist richtig so*** stellt die ausgewählten Stichwörter auf Grün und merkt es sich in der
+  Datei neben der Bibliothek, `Fujifilm.lrkey.json`. *Wieder melden* nimmt das zurück.
+- ***Als Liste speichern…*** schreibt, was gerade zu sehen ist, in eine CSV-Datei für eine
+  Tabellenkalkulation.
+
+Was falsch ist, vorerst in Lightroom berichtigen, in der Stichwortliste; von hier aus geht
+es im nächsten Schritt (O-53). Solange Lightroom die Bibliothek offen hat, bleibt die Seite
+leer.
+
 ## Ordner umbenennen
 
 Ist der Ordnername selbst falsch, lässt er sich hier berichtigen, **auf der
@@ -162,6 +190,7 @@ lrkey folders KATALOG                       # seine Ordner, so wie --folder sie 
 lrkey names   KATALOG --folder 2026-11      # welche Texte einen zweiten Blick verdienen
 lrkey plan    KATALOG --folder 2026-11      # welche Stichwörter wo fehlen
 lrkey apply   KATALOG --folder 2026-11      # ergänzen, nach Rückfrage
+lrkey keywords KATALOG                      # seine Stichwörter, und welche falsch aussehen
 lrkey rename  KATALOG --folder 2026-11/Hafn --to Hafen    # Ordner umbenennen, nach Rückfrage
 lrkey runs                                  # alle früheren Läufe
 lrkey runs --details                        # dazu, was jeder getan hat
@@ -182,6 +211,9 @@ lrkey undo    JOURNAL [JOURNAL …]           # zurücknehmen, den neuesten zuer
 | `--storage-folder NAME` | diesen Ordnernamen wie `RAW` behandeln: kein Stichwort |
 | `--date-format FORM` | `iso` (2026-11-20, der Standard), `dots` (2026.11.20), `german` (20.11.2026) |
 | `--month-language SPRACHE` | `de` oder `en`; sonst die Sprache der Ausgabe |
+
+`keywords` zeigt die auffälligen; `--all` zeigt auch die übrigen, `--csv DATEI` schreibt
+alle in eine Datei.
 
 `rename` nimmt `--folder` und `--to` auch mehrfach, immer paarweise. `apply` und
 `rename` kennen außerdem `--yes` (nicht nachfragen) und `--runs-dir` (wohin

@@ -25,6 +25,7 @@ from ..plan import (
     reference_from_index,
 )
 from ..rename import apply_renames, plan_renames, take_back_all, used_elsewhere
+from ..review import read_keywords, review
 
 log = get_logger("keywordcraft.gui.workers")
 
@@ -39,6 +40,7 @@ class Opened(NamedTuple):
     reference: str
     runs: list  # every earlier run on it, the newest first
     words: dict  # its keywords, and how many photographs carry each
+    verdicts: list  # the same keywords one by one, each with its colour
 
     @property
     def last_run(self):
@@ -108,6 +110,7 @@ class OpenWorker(_Worker):
             self.reference,
             runs(default_runs_dir(), catalog),
             {} if busy or not folders else keywords_of(self.catalog),
+            [] if busy else review(read_keywords(self.catalog)),
         )
 
 

@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r53.0.0 · Build date 2027-01-01**
+**Revision r54.0.0 · Build date 2027-01-01**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -1169,14 +1169,17 @@ words beside it so that the colour does not stand alone:
 
 | Colour | Meaning | Example |
 | --- | --- | --- |
-| Red | very probably a mistake, with a proposal | spelled nearly like a much more frequent keyword; the same word twice |
-| Yellow | please look | used only once, unused, very long, several names in one |
+| Red | very probably a mistake, with a proposal | spelled nearly like a much more frequent keyword; the same word twice in one place |
+| Yellow | please look | used only once, unused, very long, several names in one, the same word under another parent |
 | Green | nothing stood out, or confirmed by a person | |
 
 Green does not mean "fits the picture". What somebody confirms is remembered beside the
 library and not reported again.
 
-**Next:** the page that only reads.
+**Step 1 done in r54.0.0:** the page that only reads, `lrkey keywords` and the list as a
+file; described in chapter 16.
+
+**Next, step 2:** renaming and merging. First read off Lightroom's backups what it writes.
 
 ### O-20 · Localisation beyond EN/DE
 `rules.py` holds month and weekday names in a dictionary keyed by language, and
