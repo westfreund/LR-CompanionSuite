@@ -1,6 +1,6 @@
 # LR-KeywordCraft — keywords out of the folder names
 
-**Revision r50.0.0 · Build date 2027-01-01**
+**Revision r51.0.0 · Build date 2027-01-01**
 
 Whoever files photographs by date and occasion has written down what they show
 already, only not where Lightroom searches. `2026-11/2026-11-20 Bilderschule`
@@ -45,7 +45,8 @@ Start it from the launcher (`lrcs`) or with `lrkey gui`.
    *Date* column shows what was recognised in the name.
 3. **Check the keywords on the right**: where each comes from, how many
    photographs lack it, how many have it, and whether the library knows it
-   already. Untick what you do not want.
+   already. Untick what you do not want. *Check names…* shows what deserves a
+   second look first, see [below](#checking-names-before-they-become-keywords).
 4. ***Add keywords…*** asks once more, then copies, writes and checks. Until
    then nothing has been written.
 5. ***Take back last run…*** removes exactly what that run added.
@@ -61,22 +62,53 @@ and comparing the file. The traffic light says how it ended:
 | yellow, middle | not carried out, for instance because Lightroom is open; the library is unchanged |
 | red, left | the check failed and the copy was put back, or something unexpected happened; read the message first |
 
+## Checking names before they become keywords
+
+A folder name is typed in a hurry; a keyword is searched by for years. The figure
+on ***Check names…*** says how many texts of the ticked folders stand out:
+
+![The list of names](../images/keywordcraft-names-en.png)
+
+| Why | Proposal |
+| --- | --- |
+| A word is nearly the same as one used more often, as a keyword or in other folder names | that spelling |
+| A text is made of several names, `Hafen mit Bilderschule` | several keywords |
+| A text is long: five words or more, or over 40 characters | the known names in it; the field stays empty otherwise |
+
+Nothing is ticked beforehand. Double-click *Becomes* to type something else: a
+comma makes several keywords, an empty field makes none. The preview shows at once
+what you chose, and it is remembered for this library. **The folders keep their
+names**; only the keywords made from them change.
+
+**Another word for the library.** The field beside *Library as* holds its file
+name. Type over it, or pick one of the library's own keywords that share a word
+with it. This choice is remembered too; the library file itself is never renamed.
+
+**What the check cannot do.** It compares letters and understands no meaning: a
+wrong name spelled correctly goes unnoticed, and so does a slip with nothing to
+compare it with. Nor does it know which of two spellings is right; it proposes the
+one that is a keyword already, or else the more frequent one. If that one is wrong,
+rename the keyword in Lightroom first.
+
 ## On the command line
 
 ```bash
 lrkey check   CATALOG                       # may it be written to? changes nothing
 lrkey folders CATALOG                       # its folders, as --folder wants them
+lrkey names   CATALOG --folder 2026-11      # which texts deserve a second look
 lrkey plan    CATALOG --folder 2026-11      # which keywords are missing where
 lrkey apply   CATALOG --folder 2026-11      # add them, after asking
 lrkey runs                                  # every earlier run
 lrkey undo    JOURNAL                       # take one back
 ```
 
-| Option of `plan` and `apply` | Meaning |
+| Option of `names`, `plan` and `apply` | Meaning |
 | --- | --- |
 | `--folder FOLDER` | this folder and everything below it; may be repeated |
 | `--all` | every folder of the library |
-| `--library-name TEXT` | the library's keyword; its file name otherwise |
+| `--library-name TEXT` | the library's keyword; otherwise the remembered one, or its file name |
+| `--rename OLD=NEW` | write `NEW` for this text; commas make several keywords, nothing makes none; may be repeated, is not remembered |
+| `--ignore-names` | do not use the corrections remembered for this library |
 | `--leave-out KIND` | no keyword of this kind: `text`, `date`, `year`, `month`, `library` |
 | `--without KEYWORD` | not this one keyword |
 | `--keep-together` | `A - B` stays one keyword |
@@ -165,6 +197,9 @@ Delete the folder afterwards.
 
 - Verified on libraries of version 1504001. A newer one is announced and not
   refused.
+- A library without a single keyword is refused: give any photograph one in
+  Lightroom, close it, check again.
+- Folders are not renamed; that is noted as O-52.
 - Keywords are never nested under a parent, and never renamed or merged.
 - A smart collection or a search over keywords sees the new ones only after
   Lightroom has opened the library again.

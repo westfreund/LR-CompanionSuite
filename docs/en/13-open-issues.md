@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r50.0.0 · Build date 2027-01-01**
+**Revision r51.0.0 · Build date 2027-01-01**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -1059,8 +1059,14 @@ the files only through *Save Metadata to Files*.
 **Confirmed in Lightroom by Andreas** on the same day, with a test library of
 copied photographs: no message on opening, the new keywords with their counts,
 and after taking the run back a keyword added by hand in between was still
-there. The steps are in the last part of chapter 16. A run on a library in real
-use has not been made yet.
+there. The steps are in the last part of chapter 16. The first run on a library in
+real use followed the same day: 220 assignments on 44 photographs, compared with
+the backup, nothing lost.
+
+**Addition r51.0.0, asked for by Andreas:** check names before they become
+keywords, and another word for the library. Decided: no dictionary but a comparison
+with the library's own keywords and folder names; nothing is ticked beforehand;
+what was decided is remembered per library. Mistakes in meaning are not found.
 
 ### O-51 · Checking libraries for completeness, with help to put them right
 Asked for by Andreas on 1 January 2027, explicitly to be prepared only: is a
@@ -1119,6 +1125,27 @@ Nothing is deleted, and importing happens in Lightroom only.
 5. Only shown, or a list in a file to work through as well?
 
 **Next:** settle the five questions, then start with the check per file.
+
+### O-52 · Renaming subfolders, on the disk and in the catalog
+Proposed by Andreas on 1 January 2027: where a folder name is wrong, the folder
+itself should be put right, together with its entry in the library. The library file
+keeps its name; for that there is the substitute word since r51.0.0.
+
+**Why this is a step of its own:** so far LR-KeywordCraft only adds rows. Here disk
+and catalog change together, and if one of them stays behind, Lightroom no longer
+finds the photographs.
+
+- The folder on the disk and `AgLibraryFolder.pathFromRoot` for it and everything
+  below, in one run with backup, journal and an undo for both sides.
+- Only with Lightroom closed and the drive attached. Where the new name exists
+  already, refuse rather than merge.
+- To be settled: changing nothing but capitals, and umlauts in their two
+  spellings, on a drive that tells neither apart; and other libraries that use the
+  same folder.
+- Order for the user: rename first, then add keywords.
+
+**Next:** build it on the test library and check it together in Lightroom there,
+and only then on a real one.
 
 ### O-20 · Localisation beyond EN/DE
 `rules.py` holds month and weekday names in a dictionary keyed by language, and

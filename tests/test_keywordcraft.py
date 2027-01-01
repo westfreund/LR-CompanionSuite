@@ -8,6 +8,7 @@ import re
 import sqlite3
 import time
 import unicodedata
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,7 @@ import pytest
 from lrcompanion.keywordcraft import KeywordCraftError, default_runs_dir
 from lrcompanion.keywordcraft import apply as writing
 from lrcompanion.keywordcraft.apply import apply_plan, genealogy_step, runs, undo
+from lrcompanion.keywordcraft.hints import hints_for, library_names
 from lrcompanion.keywordcraft.main import main
 from lrcompanion.keywordcraft.plan import (
     blocking,
@@ -23,6 +25,7 @@ from lrcompanion.keywordcraft.plan import (
     choose,
     folders_of,
     newest_version,
+    texts_in,
     words_of,
 )
 from lrcompanion.keywordcraft.words import KINDS, Options, read_path
@@ -455,6 +458,10 @@ def test_current_means_what_the_newest_library_says(library, tmp_path):
 
 def test_a_catalog_without_these_tables_is_refused(builder, tmp_path):
     builder.add_photo("A1.CR2", folder="2026-11-20 Zoo/")
+    # Without a single keyword there is nothing to hang one on, and it says so.
+    assert "keyword-list" in names(check_library(builder.catalog_path, tmp_path))
+    with sqlite3.connect(builder.catalog_path) as conn:
+        conn.execute("drop table AgLibraryKeywordImage")
     assert "keyword-tables" in names(check_library(builder.catalog_path, tmp_path))
 
 
@@ -601,6 +608,79 @@ def test_there_is_no_way_round_a_lock(library, capsys):
 
     with pytest.raises(SystemExit):
         build_parser().parse_args(["apply", "x.lrcat", "--all", "--ignore-lock"])
+
+
+# -- names worth a second look ------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text, proposal",
+    [
+        ("Stokholm", "Stockholm"),  # the library spells it otherwise
+        ("Weihnachten am Marktplaz", "Weihnachten am Marktplatz"),  # so do other folders
+        ("Botanischer Garten mit Alma", "Botanischer Garten, Alma"),
+        ("Nationalpark Triglva", "Nationalpark, Triglav"),
+        ("Der lange Abend als wir alle im Regen standen", ""),
+    ],
+)
+def test_what_is_pointed_out(text, proposal):
+    existing = {"Stockholm": 252, "Botanischer Garten": 374, "Alma": 9, "Nationalpark": 70}
+    existing["Triglav"] = 70
+    texts = {text: 3, "Weihnachten am Marktplatz": 454}
+    assert [h.proposal for h in hints_for(texts, existing) if h.text == text] == [proposal]
+
+
+@pytest.mark.parametrize(
+    "text", ["Landau", "Botanischen Garten", "Jena", "Stockholm", "Almas Garten", "Versuch 2"]
+)
+def test_what_is_left_in_peace(text):
+    """Names are not slips, grammar is not one, and a keyword is a decision."""
+    existing = {"Lindau": 50, "Botanischer Garten": 374, "Gera": 9, "Stockholm": 2, "Versuch 1": 4}
+    existing.update({"Stockholn": 900, "Alma": 9})
+    assert not [h for h in hints_for({text: 3}, existing) if h.proposal]
+
+
+def test_a_library_can_go_by_another_keyword():
+    existing = {"Fujifilm": 257, "Leipzig": 1000, "Fujifilm Workshop": 3}
+    assert library_names("Fujifilm X100VI", existing) == [
+        "Fujifilm X100VI",
+        "Fujifilm",
+        "Fujifilm Workshop",
+    ]
+
+
+def test_a_correction_finds_the_keyword_that_is_there(library):
+    """No second one beside it, which is the point of correcting."""
+    options = replace(OPTIONS, renames=(("bilderschule", "November, Neu"),))
+    plan = plan_for(library, "2026-11", options=options)
+    texts = [a.text for a in plan.additions if a.kind == "text"]
+    assert "Neu" in texts and "Bilderschule" not in texts
+    assert "Bilderschule" in texts_in(plan.folders, options)
+
+
+def test_a_broken_memory_is_an_empty_one(tmp_path):
+    from lrcompanion.keywordcraft import names
+
+    names.save("/a/One.lrcat", names.Names("Eins", {"Alt": "Neu"}))
+    names.save("/b/Two.lrcat", names.Names("Zwei"))
+    assert names.load("/elsewhere/One.lrcat") == names.Names("Eins", {"Alt": "Neu"})
+    names._file().write_text("{", encoding="utf-8")
+    assert names.load("/a/One.lrcat") == names.Names()
+
+
+def test_names_on_the_command_line(library, capsys):
+    from lrcompanion.keywordcraft import names
+
+    catalog = str(library.catalog_path)
+    names.save(catalog, names.Names("Kamera", {"Bilderschule": "Schule"}))
+    assert main(["plan", catalog, "--all", "--rename", "Hafen=Port", "--lang", "en"]) == 0
+    said = capsys.readouterr().out
+    assert all(word in said for word in ("Kamera", "Schule", "Port"))
+    assert main(["plan", catalog, "--all", "--ignore-names", "--lang", "en"]) == 0
+    assert "Kamera" not in capsys.readouterr().out
+    assert main(["names", catalog, "--all", "--lang", "en"]) == 0
+    assert "texts to look at" in capsys.readouterr().out
+    assert main(["plan", catalog, "--all", "--rename", "nonsense", "--lang", "en"]) == 1
 
 
 # -- the window ---------------------------------------------------------------
@@ -808,6 +888,54 @@ def test_no_library_no_button_and_a_missing_one_is_said(application, library, wi
     assert len(said) == 1 and "Not there any more" in said[0]
     window.choose_library("")
     assert not window.lightroom_button.isEnabled()
+
+
+def test_the_list_of_names_is_worked_through_and_remembered(application, library, window):
+    """From the button to the catalog, and still there in the next window."""
+    from PySide6.QtCore import Qt
+
+    from lrcompanion.keywordcraft.gui.app import KeywordCraftWindow
+    from lrcompanion.keywordcraft.gui.names import BECOMES, TEXT
+
+    tick(window, "2026-11")
+    until(application, lambda: window.plan is not None)
+    seen = []
+
+    def work_through(dialog):
+        table = dialog.table
+        rows = {table.item(r, TEXT).text(): r for r in range(table.rowCount())}
+        seen.extend(rows)
+        assert not dialog.answers()  # nothing is decided beforehand
+        table.item(rows["Bilderschule"], BECOMES).setText("Schule, Bilder")
+        table.item(rows["Hafen"], TEXT).setCheckState(Qt.Checked)  # left empty
+        return True
+
+    window.show_names = work_through
+    window.names_button.click()
+    assert window.plan is None  # what was shown is out of date
+    until(application, lambda: window.plan is not None)
+    window.ask = lambda *_: True
+    window.apply_button.click()
+    until(application, lambda: not window.busy and window.opened.last_run is not None)
+    there = set().union(*keywords_by_photo(library).values())
+    assert {"Schule", "Bilder", "Nacht"} <= there
+    assert not {"Bilderschule", "Hafen"} & there
+
+    window.library_edit.setText("Kamera")
+    until(application, lambda: window.plan is not None)
+    again = KeywordCraftWindow(catalog=str(library.catalog_path))
+    until(application, lambda: again.opened is not None and not again.threads)
+    assert dict(again.names.texts) == {"Bilderschule": "Schule, Bilder", "Hafen": ""}
+    assert again.library_edit.text() == "Kamera"
+    again.close()
+
+
+def test_cancelling_the_list_changes_nothing(application, library, window):
+    tick(window, "2026-11")
+    until(application, lambda: window.plan is not None)
+    window.show_names = lambda dialog: dialog._tick_proposals() and False
+    window.names_button.click()
+    assert window.plan is not None and not window.names.texts
 
 
 def test_switching_the_language_reaches_every_part(application, library, window):

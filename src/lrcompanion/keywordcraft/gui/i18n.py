@@ -80,6 +80,46 @@ TEXT = {
         "Liest auch die Ordner darüber. Ordner, die nur die Ablage beschreiben, wie RAW oder "
         "JPEG, werden nie zum Stichwort.",
     ),
+    "opt_library_tip": (
+        "The keyword for the library. Type another word or choose one the library already "
+        "has; it is remembered. The library itself keeps its name.",
+        "Das Stichwort für die Bibliothek. Ein anderes Wort eintippen oder eines wählen, das "
+        "es dort schon gibt; es wird gemerkt. Die Bibliothek selbst behält ihren Namen.",
+    ),
+    "names": ("Check names…", "Namen prüfen…"),
+    "names_count": ("Check names… ({n})", "Namen prüfen… ({n})"),
+    "names_tip": (
+        "Goes through the texts out of the folder names: slips, long names, and names that "
+        "are really several keywords.",
+        "Geht die Texte aus den Ordnernamen durch: Tippfehler, lange Namen und Namen, die "
+        "eigentlich mehrere Stichwörter sind.",
+    ),
+    "names_title": ("Check the names", "Namen prüfen"),
+    "names_explain": (
+        "Tick what should be corrected. Double-click “Becomes” to type something better: a "
+        "comma makes several keywords, an empty field makes none. This changes the keywords "
+        "only; the folders keep their names. Your choice is remembered for this library.",
+        "Ankreuzen, was berichtigt werden soll. Ein Doppelklick auf „Wird zu“ lässt dich "
+        "etwas Besseres eintippen: Ein Komma ergibt mehrere Stichwörter, ein leeres Feld "
+        "keines. Das ändert nur die Stichwörter, die Ordner behalten ihre Namen. Die Auswahl "
+        "wird für diese Bibliothek gemerkt.",
+    ),
+    "names_col_text": ("In the folder name", "Im Ordnernamen"),
+    "names_col_becomes": ("Becomes", "Wird zu"),
+    "names_col_why": ("Why", "Warum"),
+    "names_show_all": ("Show the inconspicuous ones too", "Auch die unauffälligen zeigen"),
+    "names_tick_all": ("Tick every proposal", "Alle Vorschläge ankreuzen"),
+    "names_use": ("Use", "Übernehmen"),
+    "why_similar": (
+        "Close to a word on {n} photos",
+        "Ähnelt einem Wort an {n} Fotos",
+    ),
+    "why_parts": ("Made of several names", "Besteht aus mehreren Namen"),
+    "why_long": (
+        "Long; these names in it are known",
+        "Lang; diese Namen darin sind bekannt",
+    ),
+    "why_long_open": ("Long; please shorten or leave empty", "Lang; bitte kürzen oder leeren"),
     "all_folders": ("Tick all", "Alle ankreuzen"),
     "no_folders": ("Tick none", "Keinen ankreuzen"),
     "summary_none": (

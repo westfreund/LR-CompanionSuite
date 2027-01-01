@@ -168,6 +168,9 @@ def shoot_keywordcraft(directory: Path) -> None:
         ("2026-10/2026-10-19...26 Herbstreise/", 31),
         ("2026-11/2026-11-20 Bilderschule/", 24),
         ("2026-11/2026-11-21 Weihnachtsmarkt/", 18),
+        ("2026-12/2026-12-05 Weinachtsmarkt/", 14),
+        ("2026-12/2026-12-12 Hafen mit Bilderschule/", 22),
+        ("2026-12/2026-12-24 Ein langer Abend bei Freunden am See/", 27),
         ("Portfolio/", 9),
     ):
         for _ in range(count):
@@ -197,8 +200,37 @@ def shoot_keywordcraft(directory: Path) -> None:
         target = IMAGES / "keywordcraft-{lang}.png".format(lang=language)
         window.grab().save(str(target))
         print("  wrote {p}".format(p=target.relative_to(ROOT)))
+        _shoot_names(window, language)
         window.close()
         app.processEvents()
+
+
+def _shoot_names(window, language: str) -> None:
+    """The list of names to work through, over every folder of the library."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+
+    window._tick_all(Qt.Checked)  # noqa: SLF001
+    for _ in range(2000):
+        QApplication.processEvents()
+        if window.plan is not None:
+            break
+        time.sleep(0.005)
+    target = IMAGES / "keywordcraft-names-{lang}.png".format(lang=language)
+
+    def photograph(dialog) -> bool:
+        dialog.resize(900, 330)
+        dialog.show()
+        dialog._tick_proposals()  # noqa: SLF001
+        for _ in range(20):
+            QApplication.processEvents()
+        dialog.grab().save(str(target))
+        dialog.close()
+        return False
+
+    window.show_names = photograph
+    window.do_names()
+    print("  wrote {p}".format(p=target.relative_to(ROOT)))
 
 
 def shoot_metasearch(catalog: Path) -> None:

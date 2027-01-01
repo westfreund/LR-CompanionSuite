@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r50.0.0 · Build date 2027-01-01**
+**Revision r51.0.0 · Build date 2027-01-01**
 
 This document preserves the request that created LR-FolderCraft, a generic
 prompt for regenerating a comparable tool from scratch, and the context needed
@@ -899,6 +899,11 @@ pre-flight checks, execute with a progress callback. Then:
   SQLite leaves a side file of one byte after a clean close. A check for
   "exists" or "not empty" then refuses a sound database, the tool's own result
   first of all. Anything shorter than the log's 32-byte header is empty.
+* **Check names against the collection, not against a dictionary.** Folder names
+  are made of towns and people, and a spell checker turns those into ordinary
+  words ten times for every slip it finds. The words the collection already uses
+  are the better reference. Measure it on real names before choosing, and leave
+  the decision to a person: the spelling in use may itself be the wrong one.
 
 ## Functional requirements
 
@@ -993,7 +998,7 @@ one Lightroom catalog schema version has been verified against a real library
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
 python -m pip install --upgrade pip && python -m pip install -e '.[dev,gui]'
-pytest                                            # expect 1,126 passing
+pytest                                            # expect 1,143 passing
 ```
 
 The suite is *used* from a separate, non-editable install, not from this

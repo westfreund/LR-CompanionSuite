@@ -1,6 +1,6 @@
 # Entwicklung und Fortsetzung
 
-**Revision r50.0.0 · Build-Datum 2027-01-01**
+**Revision r51.0.0 · Build-Datum 2027-01-01**
 
 Dieses Dokument existiert, damit die Arbeit später fortgesetzt werden kann —
 von Ihnen, von jemand anderem oder von einem KI-Assistenten — ohne den Kontext
@@ -9,8 +9,8 @@ aus dem Code rekonstruieren zu müssen.
 ## Aktueller Stand
 
 **Fünf Werkzeuge; vier im täglichen Einsatz, das fünfte neu.** LR-KeywordCraft
-(r48.0.0) ist an einer Testbibliothek in Lightroom bestätigt; einen Lauf auf einer
-wirklich benutzten Bibliothek gab es noch nicht (O-50). Die
+(r48.0.0) ist an einer Testbibliothek in Lightroom bestätigt und hat den ersten Lauf auf
+einer wirklich benutzten Bibliothek hinter sich (O-50). Die
 Ordner-Reorganisation wurde in r1.0.0 Ende-zu-Ende gegen einen echten
 Lightroom-Classic-Katalog verifiziert (Schema 18.0.0, 9.452 Dateien, 337 GiB,
 exFAT); alles Spätere wurde beim Bauen an echten Bibliotheken nachgewiesen —
@@ -28,10 +28,10 @@ siehe die Verifikationstabelle in [12-historie.md](12-historie.md).
 | Laufwerke | vollständig: Kennung je Betriebssystem, verschobenes Laufwerk wird wiedergefunden, unbekanntes angeboten |
 | Bibliotheksstände | vollständig: LR-CheckVersion (`lrcheck`), Statistik, sieben Zustandsprüfungen, Führung durch veraltete Bibliotheken |
 | Verknüpfungsreparatur | vollständig: Plan, Anwenden (geprüfte Sicherung, Journal, Undo), eigenes Fenster, eigener Befehl `lrlink` (O-34) |
-| Stichwörter | vollständig: LR-KeywordCraft (`lrkey`), Plan, Anwenden (geprüfte Sicherung, Journal), Undo je Zeile, eigenes Fenster (O-50); in Lightroom bestätigt |
+| Stichwörter | vollständig: LR-KeywordCraft (`lrkey`), Plan, Anwenden (geprüfte Sicherung, Journal), Undo je Zeile, Namensprüfung vorab, eigenes Fenster (O-50); in Lightroom bestätigt |
 | GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
 | Aussehen | fertig: sieben Farbschemata, eine Wahl für die ganze Suite, neben der Sprache gemerkt; Kontrast per Test geprüft |
-| Tests | 1.126 Tests, 84 % Abdeckung |
+| Tests | 1.143 Tests, 84 % Abdeckung |
 | CI | GitLab, Python 3.9–3.13 |
 | Dokumentation | vollständig, EN und DE |
 | Installationsskripte | macOS, Linux, Windows |

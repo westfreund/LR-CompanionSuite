@@ -195,7 +195,8 @@ window already keeps.
 
 `2026-11/2026-11-20 Bilderschule` in the library `Fujifilm` becomes the keywords
 `Bilderschule`, `2026-11-20`, `2026`, `November` and `Fujifilm`, on every
-photograph of the folder that lacks them.
+photograph of the folder that lacks them. Names that deserve a second look first, slips and
+long ones, are pointed out with a proposal.
 
 ```bash
 lrkey folders CATALOG                    # the library's folders
@@ -417,7 +418,8 @@ jenes Fenster ohnehin führt.
 
 Aus `2026-11/2026-11-20 Bilderschule` in der Bibliothek `Fujifilm` werden die
 Stichwörter `Bilderschule`, `2026-11-20`, `2026`, `November` und `Fujifilm`, an
-jedem Foto des Ordners, dem sie fehlen.
+jedem Foto des Ordners, dem sie fehlen. Namen, die vorher einen zweiten Blick
+verdienen, etwa Tippfehler und überlange, zeigt es mit einem Vorschlag an.
 
 ```bash
 lrkey folders KATALOG                    # die Ordner der Bibliothek

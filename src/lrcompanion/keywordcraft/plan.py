@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import shutil
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
 from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
 
@@ -27,7 +28,7 @@ from ..safety import (
     _check_lock,
 )
 from . import KeywordCraftError
-from .words import Options, Reading, key_of, read_path
+from .words import TEXT, Options, Reading, key_of, read_path
 
 log = get_logger("keywordcraft.plan")
 
@@ -175,6 +176,30 @@ def read_folders(conn: CatalogConnection) -> List[Folder]:
 def folders_of(catalog: str | Path) -> List[Folder]:
     with open_catalog(catalog) as conn:
         return read_folders(conn)
+
+
+def keywords_of(catalog: str | Path) -> Dict[str, int]:
+    """Every keyword of the library and how many photographs carry it."""
+    found: Dict[str, int] = {}
+    with open_catalog(catalog) as conn:
+        for row in conn.query(
+            "select k.name, count(i.id_local) as photos from AgLibraryKeyword k"
+            " left join AgLibraryKeywordImage i on i.tag = k.id_local"
+            " where k.name is not null group by k.id_local"
+        ):
+            found[str(row["name"])] = found.get(str(row["name"]), 0) + int(row["photos"])
+    return found
+
+
+def texts_in(folders: Iterable[Folder], options: Options) -> Dict[str, int]:
+    """What the folders' names say as text, before anybody corrected it."""
+    plain = replace(options, renames=())
+    found: Dict[str, int] = {}
+    for folder in folders:
+        for fact in read_path(folder.root, folder.path, plain).facts if folder.photos else ():
+            if fact.kind == TEXT:
+                found[fact.text] = found.get(fact.text, 0) + folder.photos
+    return found
 
 
 def choose(folders: Sequence[Folder], wanted: Sequence[str]) -> List[Folder]:
@@ -455,8 +480,19 @@ def check_library(catalog: str | Path, runs_dir: Path, reference: str = "") -> L
     except (CatalogError, sqlite3.Error) as error:
         return checks + [Check("readable", ERROR, str(error), str(error))]
     checks.append(_check_version(version, reference or newest_version()))
-    if missing or not has_root:
-        what = ", ".join(missing) or ROOT_TAG
+    if not missing and not has_root:
+        checks.append(
+            Check(
+                "keyword-list",
+                ERROR,
+                "This library has no keywords yet. Give any photograph one in Lightroom, "
+                "close Lightroom and check again.",
+                "Diese Bibliothek hat noch keine Stichwörter. Bitte in Lightroom einem Foto "
+                "irgendeines geben, Lightroom schließen und erneut prüfen.",
+            )
+        )
+    if missing:
+        what = ", ".join(missing)
         checks.append(
             Check(
                 "keyword-tables",

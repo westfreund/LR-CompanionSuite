@@ -15,6 +15,8 @@ from ..preferences import language as preferred_language
 from ..rules import MONTH_NAMES
 from . import KeywordCraftError, default_runs_dir
 from .apply import apply_plan, runs, undo
+from .hints import LONG, PARTS, SIMILAR, hints_for
+from .names import Names, load
 from .plan import (
     KeywordPlan,
     blocking,
@@ -22,10 +24,12 @@ from .plan import (
     check_library,
     choose,
     folders_of,
+    keywords_of,
     reference_from_index,
+    texts_in,
     words_of,
 )
-from .words import DATE_STYLES, KINDS, Options
+from .words import DATE_STYLES, KINDS, Options, key_of
 
 OK, ERROR, USAGE = 0, 1, 2
 
@@ -63,6 +67,18 @@ def _add_what(parser: argparse.ArgumentParser) -> None:
         "--without", action="append", default=[], metavar="KEYWORD", help="not this keyword"
     )
     parser.add_argument(
+        "--rename",
+        action="append",
+        default=[],
+        metavar="OLD=NEW",
+        help="write NEW for this text; commas make several keywords, nothing makes none",
+    )
+    parser.add_argument(
+        "--ignore-names",
+        action="store_true",
+        help="do not use the corrections remembered for this library",
+    )
+    parser.add_argument(
         "--keep-together", action="store_true", help="'A - B' stays one keyword instead of two"
     )
     parser.add_argument(
@@ -95,6 +111,10 @@ def add_subcommands(inner, add_global_flags) -> None:
     p_plan = inner.add_parser("plan", help="which keywords are missing where -- changes nothing")
     _add_what(p_plan)
     add_global_flags(p_plan)
+
+    p_names = inner.add_parser("names", help="which texts to look at before they become keywords")
+    _add_what(p_names)
+    add_global_flags(p_names)
 
     p_apply = inner.add_parser("apply", help="add the missing keywords -- backed up first")
     _add_what(p_apply)
@@ -154,7 +174,20 @@ def _make_plan(args, language: str) -> KeywordPlan:
         )
     folders = folders_of(args.catalog)
     chosen = folders if args.all else choose(folders, args.folder)
-    name = args.library_name if args.library_name is not None else Path(args.catalog).stem
+    kept = Names() if args.ignore_names else load(args.catalog)
+    name = args.library_name
+    if name is None:
+        name = kept.library or Path(args.catalog).stem
+    renames = dict(kept.renames)
+    for pair in args.rename:
+        old, sign, new = pair.partition("=")
+        if not sign or not old.strip():
+            raise KeywordCraftError(
+                "--rename needs OLD=NEW, not {p}".format(p=pair),
+                "--rename braucht ALT=NEU, nicht {p}".format(p=pair),
+            )
+        renames = {text: new_ for text, new_ in renames.items() if key_of(text) != key_of(old)}
+        renames[old.strip()] = new.strip()
     options = Options(
         kinds=frozenset(KINDS) - frozenset(args.leave_out),
         library=name,
@@ -163,6 +196,7 @@ def _make_plan(args, language: str) -> KeywordPlan:
         date_style=args.date_format,
         month_language=args.month_language or language,
         storage=tuple(args.storage_folder),
+        renames=tuple(renames.items()),
     )
     return build_plan(args.catalog, [folder.id for folder in chosen], options, args.without)
 
@@ -222,6 +256,39 @@ def _plan(args, language: str) -> int:
             "Nothing was changed. This is a preview.",
             "Es wurde nichts verändert. Dies ist eine Vorschau.",
         )
+    )
+    return OK
+
+
+WHY = {
+    SIMILAR: ("like a word used already", "ähnelt einem schon benutzten Wort"),
+    PARTS: ("made of several names", "besteht aus mehreren Namen"),
+    LONG: ("long", "lang"),
+}
+
+
+def _names(args, language: str) -> int:
+    plan = _make_plan(args, language)
+    done = {key_of(text): better for text, better in plan.options.renames}
+    texts = texts_in(plan.folders, plan.options)
+    hints = hints_for(texts, keywords_of(args.catalog))
+    for hint in hints:
+        better = done.get(key_of(hint.text))
+        print(
+            "  {t}\n      {w}: {p}".format(
+                t=hint.text,
+                w=_(language, *WHY[hint.why])
+                if better is None
+                else _(language, "already decided", "schon entschieden"),
+                p=(hint.proposal if better is None else better) or "--",
+            )
+        )
+    print(
+        _(
+            language,
+            "{n} of {a} texts to look at. To correct one: --rename 'OLD=NEW', or the window.",
+            "{n} von {a} Texten zum Ansehen. Berichtigen mit --rename 'ALT=NEU' oder im Fenster.",
+        ).format(n=sum(key_of(h.text) not in done for h in hints), a=len(texts))
     )
     return OK
 
@@ -324,6 +391,7 @@ HANDLERS = {
     "check": _check,
     "folders": _folders,
     "plan": _plan,
+    "names": _names,
     "apply": _apply,
     "runs": _runs,
     "undo": _undo,

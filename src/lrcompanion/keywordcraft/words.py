@@ -72,6 +72,9 @@ class Options:
     month_language: str = "de"
     #: Further folder names to treat like ``RAW``.
     storage: Tuple[str, ...] = ()
+    #: ``(text, better)`` for texts somebody corrected. Commas in *better* make
+    #: several keywords of it, and an empty one makes none.
+    renames: Tuple[Tuple[str, str], ...] = ()
 
 
 class Fact(NamedTuple):
@@ -233,6 +236,15 @@ def _texts(rest: str, options: Options) -> List[str]:
     return found
 
 
+def _renamed(texts: Sequence[str], options: Options) -> List[str]:
+    better = {key_of(text): wanted for text, wanted in options.renames}
+    found: List[str] = []
+    for text in texts:
+        wanted = better.get(key_of(text))
+        found.extend([text] if wanted is None else _texts(wanted, NO_SPLIT))
+    return found
+
+
 def _segments(root: str, path_from_root: str, options: Options) -> List[str]:
     """The folder names to read, outermost first.
 
@@ -272,7 +284,7 @@ def read_path(root: str, path_from_root: str, options: Options) -> Reading:
                 known = when
         texts.extend(_texts(rest, options))
 
-    facts: List[Fact] = [Fact(text, TEXT) for text in texts]
+    facts: List[Fact] = [Fact(text, TEXT) for text in _renamed(texts, options)]
     if known.year and known.month and known.day:
         style = DATE_STYLES.get(options.date_style, DATE_STYLES["iso"])
         facts.append(Fact(date(known.year, known.month, known.day).strftime(style), DATE))

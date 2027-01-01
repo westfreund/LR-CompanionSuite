@@ -19,6 +19,7 @@ from ..plan import (
     build_plan,
     check_library,
     folders_of,
+    keywords_of,
     libraries_in_the_index,
     newest_version,
     reference_from_index,
@@ -36,6 +37,7 @@ class Opened(NamedTuple):
     stopping: list
     reference: str
     last_run: object  # the newest run that can be taken back, or nothing
+    words: dict  # its keywords, and how many photographs carry each
 
 
 class _Worker(QObject):
@@ -94,7 +96,13 @@ class OpenWorker(_Worker):
         catalog = str(Path(self.catalog).expanduser().resolve())
         last = [run for run in runs(default_runs_dir(), catalog) if run.finished and not run.undone]
         return Opened(
-            self.catalog, folders, checks, stopping, self.reference, last[0] if last else None
+            self.catalog,
+            folders,
+            checks,
+            stopping,
+            self.reference,
+            last[0] if last else None,
+            {} if busy or not folders else keywords_of(self.catalog),
         )
 
 

@@ -16,6 +16,33 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [51.0.0] — 2027-01-01
+
+"Lektorat": LR-KeywordCraft points out names that deserve a second look before
+they become keywords.
+
+### Added
+
+- **Check names…**: slips, long names, and names that are really several keywords,
+  with a proposal to tick, change or leave. The folders keep their names.
+- **Another word for the library**: type it, or pick one of its own keywords.
+- Both are **remembered per library**, and the command line uses them too:
+  `lrkey names`, `--rename OLD=NEW`, `--ignore-names`.
+
+### Changed
+
+- A library without a single keyword is told so, and what to do about it, instead
+  of "keeps its keywords differently".
+
+### Confirmed
+
+- **The first run on a library in real use** (O-50): 220 assignments on 44
+  photographs, compared with the backup, nothing lost.
+
+### Tests
+
+1,143 in all.
+
 ## [50.0.0] — 2027-01-01
 
 "Brücke": LR-KeywordCraft opens the library in Lightroom, and has been confirmed

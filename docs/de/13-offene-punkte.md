@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r50.0.0 · Build-Datum 2027-01-01**
+**Revision r51.0.0 · Build-Datum 2027-01-01**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -1131,8 +1131,15 @@ Datei speichern*.
 **In Lightroom bestätigt, durch Andreas** am selben Tag, an einer Testbibliothek
 mit kopierten Fotos: keine Meldung beim Öffnen, die neuen Stichwörter mit ihren
 Zahlen, und nach dem Zurücknehmen war ein zwischendurch von Hand ergänztes
-Stichwort noch da. Die Schritte stehen am Ende von Kapitel 16. Einen Lauf auf
-einer wirklich benutzten Bibliothek gab es noch nicht.
+Stichwort noch da. Die Schritte stehen am Ende von Kapitel 16. Der erste Lauf auf
+einer wirklich benutzten Bibliothek folgte noch am selben Tag: 220 Zuordnungen an
+44 Fotos, mit der Sicherung verglichen, nichts verloren.
+
+**Nachtrag r51.0.0, von Andreas gewünscht:** Namen prüfen, bevor sie Stichwörter
+werden, und ein Ersatzbegriff für die Bibliothek. Entschieden: kein Wörterbuch,
+sondern der Vergleich mit den eigenen Stichwörtern und Ordnernamen; nichts ist
+vorab angekreuzt; was entschieden wurde, wird je Bibliothek gemerkt. Sinnfehler
+findet das nicht.
 
 ### O-51 · Bibliotheken auf Vollständigkeit prüfen, mit Hilfe zur Korrektur
 Von Andreas am 1. Januar 2027 gewünscht, ausdrücklich erst zum Vorbereiten: Ist
@@ -1190,6 +1197,28 @@ Gelöscht wird nichts, und importiert wird nur in Lightroom.
 5. Nur Anzeige, oder auch eine Liste als Datei zum Abarbeiten?
 
 **Als Nächstes:** die fünf Fragen klären, dann mit der Prüfung je Datei beginnen.
+
+### O-52 · Unterordner umbenennen, auf der Platte und im Katalog
+Von Andreas am 1. Januar 2027 vorgeschlagen: Wenn ein Ordnername falsch ist,
+sollte sich der Ordner selbst berichtigen lassen, mitsamt seinem Eintrag in der
+Bibliothek. Die Bibliotheksdatei bleibt, wie sie heißt; für sie gibt es seit
+r51.0.0 den Ersatzbegriff.
+
+**Warum das ein eigener Schritt ist:** LR-KeywordCraft ergänzt bisher nur Zeilen.
+Hier ändern sich Platte und Katalog zusammen, und bleibt eines von beiden stehen,
+findet Lightroom die Fotos nicht mehr.
+
+- Der Ordner auf der Platte und `AgLibraryFolder.pathFromRoot` für ihn und alles
+  darunter, in einem Lauf mit Sicherung, Journal und Undo für beide Seiten.
+- Nur bei geschlossenem Lightroom und angeschlossenem Laufwerk. Gibt es den
+  neuen Namen schon, wird abgelehnt statt zusammengelegt.
+- Zu klären: nur die Groß- und Kleinschreibung zu ändern, und Umlaute in zwei
+  Schreibweisen, auf einem Laufwerk, das beides nicht unterscheidet; außerdem
+  andere Bibliotheken, die denselben Ordner benutzen.
+- Reihenfolge für den Anwender: zuerst umbenennen, dann Stichwörter ergänzen.
+
+**Nächster Schritt:** an der Testbibliothek bauen und dort gemeinsam in Lightroom
+prüfen, erst danach an einer echten.
 
 ### O-20 · Weitere Sprachen über EN/DE hinaus
 `rules.py` hält Monats- und Wochentagsnamen in einem nach Sprache

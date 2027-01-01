@@ -1,6 +1,6 @@
 # LR-KeywordCraft — Stichwörter aus den Ordnernamen
 
-**Revision r50.0.0 · Build-Datum 2027-01-01**
+**Revision r51.0.0 · Build-Datum 2027-01-01**
 
 Wer Fotos nach Datum und Anlass ablegt, hat schon aufgeschrieben, was sie
 zeigen, nur nicht dort, wo Lightroom sucht. `2026-11/2026-11-20 Bilderschule`
@@ -46,7 +46,8 @@ Zu öffnen über den Startbildschirm (`lrcs`) oder mit `lrkey gui`.
    Spalte *Datum* zeigt, was im Namen erkannt wurde.
 3. **Rechts die Stichwörter prüfen**: woher jedes kommt, wie vielen Fotos es
    fehlt, wie viele es schon haben und ob die Bibliothek es bereits kennt. Was
-   nicht gewünscht ist, abwählen.
+   nicht gewünscht ist, abwählen. *Namen prüfen…* zeigt, was vorher einen zweiten
+   Blick verdient, siehe [unten](#namen-prüfen-bevor-sie-stichwörter-werden).
 4. ***Stichwörter ergänzen…*** fragt noch einmal nach, dann wird kopiert,
    geschrieben und geprüft. Bis dahin ist nichts geschrieben.
 5. ***Letzten Lauf zurücknehmen…*** entfernt genau das, was dieser Lauf ergänzt
@@ -65,22 +66,56 @@ er ausging:
 | gelb, Mitte | nicht ausgeführt, zum Beispiel weil Lightroom offen ist; die Bibliothek ist unverändert |
 | rot, links | die Prüfung schlug fehl und die Kopie wurde zurückgespielt, oder etwas Unerwartetes geschah; erst die Meldung lesen |
 
+## Namen prüfen, bevor sie Stichwörter werden
+
+Ein Ordnername ist schnell getippt, nach einem Stichwort wird jahrelang gesucht.
+Die Zahl an ***Namen prüfen…*** sagt, wie viele Texte der angekreuzten Ordner
+auffallen:
+
+![Die Liste der Namen](../images/keywordcraft-names-de.png)
+
+| Warum | Vorschlag |
+| --- | --- |
+| Ein Wort gleicht fast einem, das als Stichwort oder in anderen Ordnernamen öfter vorkommt | dessen Schreibweise |
+| Ein Text besteht aus mehreren Namen, `Hafen mit Bilderschule` | mehrere Stichwörter |
+| Ein Text ist lang: ab fünf Wörtern oder über 40 Zeichen | die bekannten Namen darin; sonst bleibt das Feld leer |
+
+Nichts ist vorab angekreuzt. Ein Doppelklick auf *Wird zu* lässt dich etwas
+anderes eintippen: Ein Komma ergibt mehrere Stichwörter, ein leeres Feld keines.
+Was du übernimmst, zeigt die Vorschau sofort, und es wird für diese Bibliothek
+gemerkt. **Die Ordner behalten ihre Namen**; geändert wird nur, was daraus als
+Stichwort entsteht.
+
+**Ein anderes Wort für die Bibliothek.** Neben *Bibliothek als* steht ihr
+Dateiname. Das Feld lässt sich überschreiben, und die Liste darin bietet
+vorhandene Stichwörter an, die ein Wort mit ihm teilen. Auch diese Wahl wird
+gemerkt; die Bibliotheksdatei selbst wird nie umbenannt.
+
+**Was die Prüfung nicht kann.** Sie vergleicht Buchstaben und versteht keinen
+Sinn: Ein richtig geschriebener, aber falscher Name fällt nicht auf, ebenso wenig
+ein Tippfehler, zu dem es kein Gegenstück gibt. Welche von zwei Schreibweisen
+stimmt, weiß sie auch nicht; sie schlägt die vor, die schon Stichwort ist, sonst
+die häufigere. Ist die falsch, zuerst das Stichwort in Lightroom umbenennen.
+
 ## Auf der Kommandozeile
 
 ```bash
 lrkey check   KATALOG                       # darf er beschrieben werden? ändert nichts
 lrkey folders KATALOG                       # seine Ordner, so wie --folder sie erwartet
+lrkey names   KATALOG --folder 2026-11      # welche Texte einen zweiten Blick verdienen
 lrkey plan    KATALOG --folder 2026-11      # welche Stichwörter wo fehlen
 lrkey apply   KATALOG --folder 2026-11      # ergänzen, nach Rückfrage
 lrkey runs                                  # alle früheren Läufe
 lrkey undo    JOURNAL                       # einen davon zurücknehmen
 ```
 
-| Option von `plan` und `apply` | Bedeutung |
+| Option von `names`, `plan` und `apply` | Bedeutung |
 | --- | --- |
 | `--folder ORDNER` | dieser Ordner und alles darunter; mehrfach möglich |
 | `--all` | alle Ordner der Bibliothek |
-| `--library-name TEXT` | das Stichwort der Bibliothek; sonst ihr Dateiname |
+| `--library-name TEXT` | das Stichwort der Bibliothek; sonst das gemerkte, sonst ihr Dateiname |
+| `--rename ALT=NEU` | für diesen Text `NEU` schreiben; Kommas ergeben mehrere Stichwörter, nichts ergibt keines; mehrfach möglich, wird nicht gemerkt |
+| `--ignore-names` | die für diese Bibliothek gemerkten Berichtigungen nicht anwenden |
 | `--leave-out ART` | kein Stichwort dieser Art: `text`, `date`, `year`, `month`, `library` |
 | `--without STICHWORT` | dieses eine Stichwort nicht |
 | `--keep-together` | `A - B` bleibt ein Stichwort |
@@ -172,6 +207,9 @@ schon tragen. Den Ordner danach löschen.
 
 - Nachgewiesen an Bibliotheken mit Stand 1504001. Ein neuerer wird gemeldet,
   nicht abgelehnt.
+- Eine Bibliothek ganz ohne Stichwörter wird abgelehnt: In Lightroom einem Foto
+  irgendeines geben, schließen, erneut prüfen.
+- Ordner werden nicht umbenannt; das ist als O-52 vorgemerkt.
 - Stichwörter werden nie unter ein Oberstichwort gehängt, nie umbenannt und nie
   zusammengelegt.
 - Eine Smart-Sammlung oder Suche nach Stichwörtern sieht die neuen erst, wenn

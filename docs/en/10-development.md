@@ -1,6 +1,6 @@
 # Development and continuation
 
-**Revision r50.0.0 · Build date 2027-01-01**
+**Revision r51.0.0 · Build date 2027-01-01**
 
 This document exists so that work can be picked up later — by you, by someone
 else, or by an AI assistant — without reconstructing context from the code.
@@ -8,8 +8,8 @@ else, or by an AI assistant — without reconstructing context from the code.
 ## Current state
 
 **Five tools; four in daily use, the fifth new.** LR-KeywordCraft (r48.0.0) is
-confirmed in Lightroom on a test library; a run on a library in real use has not
-been made yet (O-50). The folder reorganisation was
+confirmed in Lightroom on a test library and has made its first run on a library in
+real use (O-50). The folder reorganisation was
 verified end to end against a real Lightroom Classic catalog (schema 18.0.0,
 9,452 files, 337 GiB, exFAT) in r1.0.0, and everything since has been proven
 against real libraries as it was built — see the verification table in
@@ -30,7 +30,7 @@ against real libraries as it was built — see the verification table in
 | Keywords | complete: LR-KeywordCraft (`lrkey`), plan, apply (verified backup, journal), undo row by row, own window (O-50); confirmed in Lightroom |
 | GUI | complete: Qt in five tabs, all settings, folder decisions, profiles, progress |
 | Appearance | complete: seven colour schemes, one choice for the whole suite, remembered beside the language; contrast checked by test |
-| Tests | 1,126 tests, 84 % coverage |
+| Tests | 1,143 tests, 84 % coverage |
 | CI | GitLab, Python 3.9–3.13 |
 | Docs | complete, EN and DE |
 | Installers | macOS, Linux, Windows |

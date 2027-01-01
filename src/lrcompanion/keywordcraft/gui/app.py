@@ -25,7 +25,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QLineEdit,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
@@ -51,10 +50,13 @@ from ...preferences import language as preferred_language
 from ...preferences import set_language as remember_language
 from ...resources import logo_for
 from ...version import KEYWORDCRAFT_NAME, REVISION, SUITE_NAME, __build_date__
-from ..plan import Folder, KeywordPlan, words_of
+from .. import names
+from ..hints import hints_for, library_names
+from ..plan import Folder, KeywordPlan, texts_in, words_of
 from ..words import KINDS, Options, key_of, read_path
 from .i18n import tr
 from .lamp import TrafficLight
+from .names import NamesDialog
 from .workers import ApplyWorker, LibrariesWorker, OpenWorker, PlanWorker, UndoWorker
 
 log = get_logger("keywordcraft.gui")
@@ -84,6 +86,8 @@ class KeywordCraftWindow(QMainWindow):
         #: Keywords somebody unticked. Kept by name, so that they stay
         #: unticked while folders and options are being tried out.
         self.refused: Dict[str, str] = {}
+        #: What somebody corrected in this library's names, also earlier on.
+        self.names = names.Names()
         self.busy = False
         #: The run under way, and how the last one ended: lamp, text, figures.
         self.runner = None
@@ -203,10 +207,14 @@ class KeywordCraftWindow(QMainWindow):
             check.toggled.connect(self._ask_for_preview)
             self.kind_checks[kind] = check
             first.addWidget(check)
-        self.library_edit = QLineEdit()
-        self.library_edit.setMinimumWidth(160)
+        self.library_box = QComboBox()
+        self.library_box.setEditable(True)
+        self.library_box.setInsertPolicy(QComboBox.NoInsert)
+        self.library_box.setCompleter(None)  # what is typed is what is meant
+        self.library_box.setMinimumWidth(160)
+        self.library_edit = self.library_box.lineEdit()
         self.library_edit.textChanged.connect(self._ask_for_preview)
-        first.addWidget(self.library_edit, 1)
+        first.addWidget(self.library_box, 1)
         self.split_check, self.parents_check = QCheckBox(), QCheckBox()
         for check in (self.split_check, self.parents_check):
             check.setChecked(True)
@@ -263,6 +271,12 @@ class KeywordCraftWindow(QMainWindow):
             self.table.setStyle(self._plain_style)
         self.table.itemChanged.connect(self._word_ticked)
         column.addWidget(self.table, 1)
+        row = QHBoxLayout()
+        self.names_button = QPushButton()
+        self.names_button.clicked.connect(self.do_names)
+        row.addWidget(self.names_button)
+        row.addStretch(1)
+        column.addLayout(row)
         return holder
 
     def _build(self) -> None:
@@ -361,6 +375,8 @@ class KeywordCraftWindow(QMainWindow):
         self.lightroom_button.setToolTip(tr("lightroom_tip", language))
         self.split_check.setToolTip(tr("opt_split_tip", language))
         self.parents_check.setToolTip(tr("opt_parents_tip", language))
+        self.names_button.setToolTip(tr("names_tip", language))
+        self.library_box.setToolTip(tr("opt_library_tip", language))
         self.what_box.setTitle(tr("what", language))
         for kind, check in self.kind_checks.items():
             check.setText(tr("opt_" + kind, language))
@@ -487,9 +503,8 @@ class KeywordCraftWindow(QMainWindow):
         # A green lamp belongs to the library it was earned on.
         self.progress.setValue(0)
         self._judge("", "outcome_none")
-        self.library_edit.blockSignals(True)
-        self.library_edit.setText(Path(self.catalog).stem if self.catalog else "")
-        self.library_edit.blockSignals(False)
+        self.names = names.load(self.catalog) if self.catalog else names.Names()
+        self._offer_library_names({})
         self._forget()
         self._open_library()
 
@@ -517,6 +532,7 @@ class KeywordCraftWindow(QMainWindow):
         ticked = set(self.ticked_folders()) or self._kept
         self._kept = ticked if not opened.folders else set()
         self.opened = opened
+        self._offer_library_names(opened.words, self.library_edit.text())
         self._fill_tree(opened.folders, ticked)
         self._show_state()
         self._ask_for_preview()
@@ -555,6 +571,20 @@ class KeywordCraftWindow(QMainWindow):
             self.none_button,
         ):
             widget.setEnabled(not self.busy)
+        self._show_names_count()
+
+    def _offer_library_names(self, existing: Dict[str, int], text: Optional[str] = None) -> None:
+        """What could stand for the library, without touching what stands there."""
+        own = Path(self.catalog).stem if self.catalog else ""
+        text = (self.names.library or own) if text is None else text
+        for widget in (self.library_box, self.library_edit):
+            widget.blockSignals(True)
+        self.library_box.clear()
+        if own:
+            self.library_box.addItems(library_names(own, existing))
+        self.library_edit.setText(text)
+        for widget in (self.library_box, self.library_edit):
+            widget.blockSignals(False)
 
     # -- the folders ---------------------------------------------------------
 
@@ -655,6 +685,7 @@ class KeywordCraftWindow(QMainWindow):
             split=self.split_check.isChecked(),
             parents=self.parents_check.isChecked(),
             month_language=self.language,
+            renames=self.names.renames,
         )
 
     def _ask_for_preview(self, *_ignored) -> None:
@@ -670,6 +701,7 @@ class KeywordCraftWindow(QMainWindow):
 
     def _preview(self) -> None:
         folders = self.ticked_folders()
+        self._remember_library()
         if self.opened is None or not folders:
             self._show_words()
             return
@@ -677,6 +709,52 @@ class KeywordCraftWindow(QMainWindow):
         worker.finished.connect(self._planned)
         worker.failed.connect(self._failed)
         self._start(worker)
+
+    def _remember_library(self) -> None:
+        text = self.library_edit.text().strip()
+        text = "" if self.catalog and text == Path(self.catalog).stem else text
+        if self.catalog and text != self.names.library:
+            self._keep(self.names._replace(library=text))
+
+    def _keep(self, kept: names.Names) -> None:
+        self.names = kept
+        try:
+            names.save(self.catalog, kept)
+        except OSError as error:
+            self._log(tr("failed", self.language).format(e=error))
+
+    def texts(self) -> Dict[str, int]:
+        """The texts of the ticked folders, as the folders spell them."""
+        return texts_in(self.plan.folders, self.options()) if self.plan is not None else {}
+
+    def do_names(self) -> None:
+        """Go through the texts before they become keywords."""
+        texts = self.texts()
+        if not texts or self.busy:
+            return
+        dialog = NamesDialog(texts, self.opened.words, self.names.texts, self.language, self)
+        if not self.show_names(dialog):
+            return
+        # Only what was on the list is decided anew; other folders keep theirs.
+        shown = {key_of(text) for text in texts}
+        kept = {t: better for t, better in self.names.texts.items() if key_of(t) not in shown}
+        self._keep(self.names._replace(texts={**kept, **dialog.answers()}))
+        self._ask_for_preview()
+
+    def show_names(self, dialog) -> bool:
+        """Its own small method, so that a headless test can answer the list."""
+        return dialog.exec() == NamesDialog.Accepted
+
+    def _show_names_count(self) -> None:
+        open_hints = 0
+        texts = self.texts()
+        if texts:
+            done = {key_of(text) for text in self.names.texts}
+            hints = hints_for(texts, self.opened.words)
+            open_hints = sum(key_of(hint.text) not in done for hint in hints)
+        text = tr("names_count" if open_hints else "names", self.language).format(n=open_hints)
+        self.names_button.setText(text)
+        self.names_button.setEnabled(bool(texts) and not self.busy)
 
     def _planned(self, result) -> None:
         number, plan = result
@@ -717,6 +795,7 @@ class KeywordCraftWindow(QMainWindow):
                     cell.setFlags(Qt.ItemIsSelectable)
                 self.table.setItem(row, column, cell)
         self.table.blockSignals(False)
+        self._show_names_count()
         self._show_summary()
 
     def _word_ticked(self, item) -> None:

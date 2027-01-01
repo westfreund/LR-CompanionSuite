@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r50.0.0 · Build-Datum 2027-01-01**
+**Revision r51.0.0 · Build-Datum 2027-01-01**
 
 ## Leitregel
 
@@ -106,11 +106,13 @@ LR-FolderCraft/
 │   │   └── gui/                     das LR-CheckVersion-Fenster
 │   ├── keywordcraft/                LR-KeywordCraft, Stichwörter aus Ordnernamen
 │   │   ├── words.py                 was ein Pfad aussagt; ohne Katalog
+│   │   ├── hints.py                 was vor dem Übernehmen auffällt: Tippfehler, lange Namen
+│   │   ├── names.py                 die gemerkten Berichtigungen je Bibliothek
 │   │   ├── plan.py                  welchem Foto welches Stichwort fehlt
 │   │   ├── apply.py                 Sicherung, Journal, Schreiben, Prüfen, Undo je Zeile
 │   │   ├── main.py                  der Befehl `lrkey`
 │   │   ├── cli.py                   seine Unterbefehle
-│   │   └── gui/                     das LR-KeywordCraft-Fenster mit seiner Ampel
+│   │   └── gui/                     das LR-KeywordCraft-Fenster, seine Ampel, die Namensliste
 │   ├── suite/                       der Startbildschirm über allen fünfen
 │   │   ├── __init__.py             die Liste der Werkzeuge
 │   │   ├── launcher.py             das Fenster mit den Kacheln
@@ -124,7 +126,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           1.126 Tests, synthetischer Katalog als Fixture
+├── tests/                           1.143 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```
@@ -345,6 +347,11 @@ einer Transaktion und prüft das Ergebnis.
 Sein Undo weicht bewusst von dem in LR-LinkRepair ab: Es löscht die Zeilen, die
 das Journal nennt, statt die Sicherung zurückzukopieren, denn zwischen Lauf und
 Rücknahme kann ein Abend Arbeit in Lightroom liegen.
+
+`hints.py` vergleicht die Texte mit den Stichwörtern der Bibliothek und den
+übrigen Ordnernamen, nicht mit einem Wörterbuch, und schlägt nur vor. Was jemand
+entscheidet, steht in `names.py` und erreicht `words.py` als `Options.renames`;
+Vorschau und Schreiben gehen also denselben Weg.
 
 ### `suite/`
 

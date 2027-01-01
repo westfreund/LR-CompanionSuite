@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r50.0.0 · Build-Datum 2027-01-01**
+**Revision r51.0.0 · Build-Datum 2027-01-01**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -904,6 +904,11 @@ pre-flight checks, execute with a progress callback. Then:
   SQLite leaves a side file of one byte after a clean close. A check for
   "exists" or "not empty" then refuses a sound database, the tool's own result
   first of all. Anything shorter than the log's 32-byte header is empty.
+* **Check names against the collection, not against a dictionary.** Folder names
+  are made of towns and people, and a spell checker turns those into ordinary
+  words ten times for every slip it finds. The words the collection already uses
+  are the better reference. Measure it on real names before choosing, and leave
+  the decision to a person: the spelling in use may itself be the wrong one.
 
 ## Functional requirements
 
@@ -998,7 +1003,7 @@ Bibliothek verifiziert (O-4).
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
 python -m pip install --upgrade pip && python -m pip install -e '.[dev,gui]'
-pytest                                            # 1.126 Tests sollten grün sein
+pytest                                            # 1.143 Tests sollten grün sein
 ```
 
 *Benutzt* wird die Suite aus einer eigenen, nicht-editierbaren Installation,

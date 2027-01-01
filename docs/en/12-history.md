@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r50.0.0 · Build date 2027-01-01**
+**Revision r51.0.0 · Build date 2027-01-01**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -150,6 +150,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r48.0.0** | 1 Jan 2027 | Stichwort | O-50: a fifth tool, LR-KeywordCraft, turns what the folder names say into keywords. Andreas gave the rule, the example and two conditions: a library on Lightroom's current version, and a copy first. What Lightroom writes was not guessed but read off two of its own backups with 51,165 assignments between them: six tables, two of them derived, and no XMP. Its undo removes the rows of the run instead of restoring the copy, so that work done in Lightroom since survives. On exFAT the undo first refused its own result, because SQLite leaves a one-byte `-wal` there after a clean close; anything shorter than that log's header now counts as empty, in LR-CheckVersion too. The right click works in nine places in five windows. `move_mac.py` would have put the catalog copies of run folders into the small settings package; they travel with the backups now. |
 | **r49.0.0** | 1 Jan 2027 | Ampel | During the first joint test of LR-KeywordCraft Andreas asked for a progress bar and a traffic light on the check at the end. The bar is measured: copying and comparing the library file is most of the wait, so most of the bar is that. Yellow and red are kept apart on purpose, "refused, nothing touched" is not "the check failed". The same test cost the Dock its icon: the installer deleted the application bundle on every update, and writes over it now. |
 | **r50.0.0** | 1 Jan 2027 | Brücke | The joint test passed: Lightroom opens what LR-KeywordCraft wrote without a word. Andreas's next wish was a button to get there. It brought a second thing with it: as soon as Lightroom has the library, "Ready" is no longer true, so the window looks again whenever somebody comes back to it, and keeps the ticked folders. |
+| **r51.0.0** | 1 Jan 2027 | Lektorat | After the first run on a library in real use Andreas asked for proposals for better names before they become keywords: slips, long names, and another word for the library. The obvious means was the dictionary macOS brings. On the folder names of nine real libraries it found two or three slips and wanted to turn about twenty towns and people into other words. The comparison is now with what the library itself says: its keywords and the other folder names. Nothing is ticked beforehand. |
 
 ---
 
@@ -583,12 +584,14 @@ noted otherwise.
 | 1 Jan 2027 | the same on an exFAT disk image | written and undone | the undo refused at first over a one-byte `-wal`; fixed, repeated, same result. **Not yet opened in Lightroom** |
 | 1 Jan 2027 | a test library with 20 copied photographs, by Andreas | opened in Lightroom, then LR-KeywordCraft r48.0.0 on all folders | 61 assignments and 13 new keywords, compared with the backup table by table: only the expected six tables changed |
 | 1 Jan 2027 | the same library, by Andreas in Lightroom | opened after the run, one keyword added by hand, closed, run taken back with r49.0.0, opened again | **confirmed**: no message, new keywords there; afterwards all 61 assignments and 13 keywords gone, the one added by hand kept |
+| 1 Jan 2027 | **the first library in real use**, by Andreas | LR-KeywordCraft r50.0.0 on one folder of 44 photographs; opened and closed in Lightroom afterwards; then compared with the backup, reading only | exactly 220 new assignments and 5 new keywords, no earlier assignment changed or lost, catalog undamaged |
+| 1 Jan 2027 | nine real libraries, only read | the check of names of r51.0.0 on every folder | 35 hints on 113 texts in the largest collection, several real slips among them; at most one in each of the others. At least once the keyword already there was the wrong spelling. **Not yet used by Andreas** |
 
 Every cycle ended byte-identical to where it started: ten catalog tables, every
 path, and all 51,063 files on disk.
 
 **Most of the defects that mattered were found by real runs, not by the test
-suite.** Its job is to keep them fixed — 1,126 tests by now. The pattern held to
+suite.** Its job is to keep them fixed — 1,143 tests by now. The pattern held to
 the end: every entry from 17 September onward began with Andreas using the
 tool and reporting what he saw.
 

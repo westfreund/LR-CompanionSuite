@@ -9,7 +9,7 @@
 
 **Five tools that sit beside Adobe Lightroom Classic rather than replacing it.**
 
-[![Revision](https://img.shields.io/badge/revision-r50.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r51.0.0-blue)](CHANGELOG.md)
 [![Build date](https://img.shields.io/badge/build-2027--01--01-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20GPL--3.0--or--later-green)](LICENSE)
@@ -322,7 +322,8 @@ There is a tab of the same name in LR-MetaSearch.
 
 `2026-11/2026-11-20 Bilderschule` in the library `Fujifilm` becomes the keywords
 `Bilderschule`, `2026-11-20`, `2026`, `November` and `Fujifilm`, on every
-photograph of the folder that lacks them.
+photograph of the folder that lacks them. Names that deserve a second look first, slips and
+long ones, are pointed out with a proposal.
 
 ```bash
 lrkey folders CATALOG                    # the library's folders
