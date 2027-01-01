@@ -28,7 +28,7 @@ siehe die Verifikationstabelle in [12-historie.md](12-historie.md).
 | Laufwerke | vollständig: Kennung je Betriebssystem, verschobenes Laufwerk wird wiedergefunden, unbekanntes angeboten |
 | Bibliotheksstände | vollständig: LR-CheckVersion (`lrcheck`), Statistik, sieben Zustandsprüfungen, Führung durch veraltete Bibliotheken |
 | Verknüpfungsreparatur | vollständig: Plan, Anwenden (geprüfte Sicherung, Journal, Undo), eigenes Fenster, eigener Befehl `lrlink` (O-34) |
-| Stichwörter | vollständig: LR-KeywordCraft (`lrkey`), Plan, Anwenden (geprüfte Sicherung, Journal), Undo je Zeile, Namensprüfung vorab, Ordner umbenennen (O-52), Verlauf mit Rücknahme mehrerer Läufe, eine Seite, die vorhandene Stichwörter auflistet und beurteilt, sie umbenennen und zusammenführen (O-53), eigenes Fenster (O-50); in Lightroom bestätigt bis auf O-53 |
+| Stichwörter | vollständig: LR-KeywordCraft (`lrkey`), Plan, Anwenden (geprüfte Sicherung, Journal), Undo je Zeile, Namensprüfung vorab, Ordner umbenennen (O-52), Verlauf mit Rücknahme mehrerer Läufe, eine Seite, die vorhandene Stichwörter auflistet und beurteilt, sie umbenennen und zusammenführen (O-53), eigenes Fenster (O-50); in Lightroom bestätigt |
 | GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
 | Aussehen | fertig: sieben Farbschemata, eine Wahl für die ganze Suite, neben der Sprache gemerkt; Kontrast per Test geprüft |
 | Tests | 1.215 Tests, 84 % Abdeckung |

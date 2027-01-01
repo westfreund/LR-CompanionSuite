@@ -122,9 +122,6 @@ While Lightroom has the library open the page stays empty.
 
 ### Correcting them
 
-> **New, and not yet confirmed in Lightroom.** Please try it on a
-> [test library](#the-same-for-correcting) first.
-
 ![Correcting keywords](../images/keywordcraft-correct-en.png)
 
 1. Select one or several keywords and click ***Correct…***. With nothing selected the list

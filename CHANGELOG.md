@@ -34,9 +34,10 @@ the same.
 
 - The traffic light, the log, *History…* and *Take back last run…* are below both pages.
 
-### Not yet confirmed
+### Confirmed
 
-- What a correction leaves behind has not been opened in Lightroom yet.
+- **Renaming and merging a keyword and taking both back, in Lightroom**, on the test
+  library (O-53).
 
 ### Tests
 

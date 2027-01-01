@@ -1257,8 +1257,9 @@ als Datei; beschrieben in Kapitel 16.
 Die Sicherungen enthielten kein Beispiel, deshalb ist es Schritt für Schritt an der
 Testbibliothek abgelesen.
 
-**Offen:** die Bestätigung in Lightroom, gemeinsam an der Testbibliothek. Die Schritte stehen
-in Kapitel 16. Bis dahin nicht an einer echten Bibliothek. Lightroom überlassen bleiben
+**In Lightroom bestätigt** am selben Tag, gemeinsam mit Andreas an der Testbibliothek:
+umbenennen, zusammenführen und beides zurücknehmen. Das Aufteilen in mehrere Stichwörter ist
+nur an Kopien erprobt. An einer echten Bibliothek noch nicht benutzt. Lightroom überlassen bleiben
 Personen und das Zusammenführen eines Stichworts mit Synonymen oder Stichwörtern darunter.
 
 ### O-20 · Weitere Sprachen über EN/DE hinaus

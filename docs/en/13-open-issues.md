@@ -1182,8 +1182,9 @@ file; described in chapter 16.
 **Step 2 built in r55.0.0:** renaming, merging and splitting, `lrkey correct`. The backups
 held no example, so it was read off the test library, step by step.
 
-**Open:** the confirmation in Lightroom, together on the test library. The steps are in
-chapter 16. Until then, not on a real library. Left to Lightroom: people, and merging a
+**Confirmed in Lightroom** on the same day, together with Andreas on the test library:
+renaming, merging, and taking both back. Splitting one keyword into several was tried on
+copies only. Not yet used on a real library. Left to Lightroom: people, and merging a
 keyword with synonyms or with keywords below it.
 
 ### O-20 · Localisation beyond EN/DE

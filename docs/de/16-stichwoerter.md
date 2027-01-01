@@ -132,9 +132,6 @@ Solange Lightroom die Bibliothek offen hat, bleibt die Seite leer.
 
 ### Berichtigen
 
-> **Neu und in Lightroom noch nicht bestätigt.** Bitte zuerst an einer
-> [Testbibliothek](#dasselbe-für-das-berichtigen) ausprobieren.
-
 ![Stichwörter berichtigen](../images/keywordcraft-correct-de.png)
 
 1. Ein oder mehrere Stichwörter auswählen und ***Berichtigen…*** klicken. Ohne Auswahl zeigt
