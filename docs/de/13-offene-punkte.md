@@ -1234,6 +1234,18 @@ besonders, was mit Synonymen, Personen-Stichwörtern und Smart-Sammlungen geschi
 **Grenze:** Ob ein richtig geschriebenes Wort zum Bild passt, sagt kein Vergleich von
 Buchstaben. Die Seite kann nur so gruppieren, dass es einem Menschen auffällt.
 
+**Ampelfarben, von Andreas gewünscht,** an jedem Stichwort, mit dem Grund als Text
+daneben, damit die Farbe nicht allein steht:
+
+| Farbe | Bedeutung | Beispiel |
+| --- | --- | --- |
+| Rot | sehr wahrscheinlich ein Fehler, mit Vorschlag | fast gleich geschrieben wie ein viel häufigeres Stichwort; dasselbe Wort doppelt |
+| Gelb | bitte ansehen | nur einmal benutzt, unbenutzt, sehr lang, mehrere Namen in einem |
+| Grün | nichts aufgefallen, oder von einem Menschen bestätigt | |
+
+Grün heißt nicht „passt zum Bild“. Was jemand bestätigt, wird neben der Bibliothek
+gemerkt und nicht erneut gemeldet.
+
 **Nächster Schritt:** die Seite, die nur liest.
 
 ### O-20 · Weitere Sprachen über EN/DE hinaus

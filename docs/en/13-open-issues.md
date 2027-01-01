@@ -1161,6 +1161,18 @@ keywords of people and smart collections.
 **Limit:** whether a word that is spelled correctly fits the picture is not told by
 comparing letters. The page can only group things so that a person notices.
 
+**Traffic-light colours, asked for by Andreas,** on every keyword, with the reason in
+words beside it so that the colour does not stand alone:
+
+| Colour | Meaning | Example |
+| --- | --- | --- |
+| Red | very probably a mistake, with a proposal | spelled nearly like a much more frequent keyword; the same word twice |
+| Yellow | please look | used only once, unused, very long, several names in one |
+| Green | nothing stood out, or confirmed by a person | |
+
+Green does not mean "fits the picture". What somebody confirms is remembered beside the
+library and not reported again.
+
 **Next:** the page that only reads.
 
 ### O-20 · Localisation beyond EN/DE
