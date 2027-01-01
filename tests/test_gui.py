@@ -432,6 +432,7 @@ def test_the_language_survives_a_restart(qt_app, mixed_gui_catalog):
 
     again = MainWindow()
     assert again.language == "de"
+    again.close()
 
 
 def test_an_explicit_language_beats_the_remembered_one(qt_app, mixed_gui_catalog):
@@ -440,7 +441,9 @@ def test_an_explicit_language_beats_the_remembered_one(qt_app, mixed_gui_catalog
     window.toggle_language()  # remembers German
     window.close()
 
-    assert MainWindow(language="en").language == "en"
+    again = MainWindow(language="en")
+    assert again.language == "en"
+    again.close()
 
 
 def test_the_settings_come_back(qt_app, mixed_gui_catalog, tmp_path):

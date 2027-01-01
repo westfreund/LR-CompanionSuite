@@ -1,6 +1,6 @@
 # Versioning
 
-**Revision r44.2.0 · Build date 2027-01-01**
+**Revision r44.2.1 · Build date 2027-01-01**
 
 ## The scheme
 
@@ -20,10 +20,10 @@ revision then tells you unambiguously whether a given capability exists.
 `src/lrcompanion/version.py` is the single source of truth:
 
 ```python
-__version__   = "44.2.0"
+__version__   = "44.2.1"
 __build_date__ = "2027-01-01"
 __codename__   = "Eingefärbt"
-REVISION       = "r44.2.0 (2027-01-01)"
+REVISION       = "r44.2.1 (2027-01-01)"
 ```
 
 Nothing else hard-codes a version. Everything derives from this file:
@@ -41,19 +41,19 @@ It does, in five places:
 
 ```console
 $ lrfc --version
-LR-FolderCraft r44.2.0 (2027-01-01) - Eingefärbt
+LR-FolderCraft r44.2.1 (2027-01-01) - Eingefärbt
 ```
 
 ```
-LR-FolderCraft r44.2.0 (2027-01-01) - Eingefärbt      <- every report header
+LR-FolderCraft r44.2.1 (2027-01-01) - Eingefärbt      <- every report header
 ```
 
 ```
-LR-FolderCraft — r44.2.0 (2027-01-01) - build 2027-01-01    <- TUI header
+LR-FolderCraft — r44.2.1 (2027-01-01) - build 2027-01-01    <- TUI header
 ```
 
 ```
-2027-01-01 16:26:31 | INFO | Revision r44.2.0 (2027-01-01) | version 44.2.0 | build date 2027-01-01
+2027-01-01 16:26:31 | INFO | Revision r44.2.1 (2027-01-01) | version 44.2.1 | build date 2027-01-01
 ```
 
 ```json
@@ -74,7 +74,7 @@ LR-FolderCraft — r44.2.0 (2027-01-01) - build 2027-01-01    <- TUI header
 7. Commit as `release: rX.Y.Z — <summary>` and tag:
 
 ```bash
-git tag -a v44.2.0 -m "LR-FolderCraft r44.2.0"
+git tag -a v44.2.1 -m "LR-FolderCraft r44.2.1"
 git push origin main --tags
 git push github main --tags     # the read-only mirror, see below
 ```

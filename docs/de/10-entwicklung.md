@@ -1,6 +1,6 @@
 # Entwicklung und Fortsetzung
 
-**Revision r44.2.0 · Build-Datum 2027-01-01**
+**Revision r44.2.1 · Build-Datum 2027-01-01**
 
 Dieses Dokument existiert, damit die Arbeit später fortgesetzt werden kann —
 von Ihnen, von jemand anderem oder von einem KI-Assistenten — ohne den Kontext
@@ -28,7 +28,7 @@ siehe die Verifikationstabelle in [12-historie.md](12-historie.md).
 | Verknüpfungsreparatur | vollständig: Plan, Anwenden (geprüfte Sicherung, Journal, Undo), eigenes Fenster, eigener Befehl `lrlink` (O-34) |
 | GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
 | Aussehen | fertig: sieben Farbschemata, eine Wahl für die ganze Suite, neben der Sprache gemerkt; Kontrast per Test geprüft |
-| Tests | 1.031 Tests, 84 % Abdeckung |
+| Tests | 1.032 Tests, 84 % Abdeckung |
 | CI | GitLab, Python 3.9–3.13 |
 | Dokumentation | vollständig, EN und DE |
 | Installationsskripte | macOS, Linux, Windows |
@@ -55,20 +55,14 @@ erst in Lightroom.
 
 ### Was *nicht* erledigt ist
 
-- Der Umgang mit gewachsenen Ordnerstrukturen aus r2.0.0 -- thematische Ordner,
-  datierte Ordner, Entscheidungen je Ordner -- ist durch Tests gegen synthetische
-  Kataloge abgedeckt, **aber noch nie einer echten Bibliothek mit solcher
-  Struktur begegnet**. Das ist der nächste Schritt.
+- Der Umgang mit gewachsenen Ordnerstrukturen -- thematische Ordner, datierte
+  Ordner, Entscheidungen je Ordner -- ist **erst an einer echten Bibliothek**
+  dieser Art gelaufen, dem Masterkatalog mit 51.049 Fotos (August 2026). Ob
+  ein dort entstandenes Profil eine zweite Sammlung trägt, ist unbelegt.
 - **Das Windows-PowerShell-Skript wurde nie unter Windows ausgeführt.** Es ist
   sorgfältig geschrieben und strukturell geprüft, es stand aber kein
   Windows-Rechner zur Verfügung. Die erste Installation dort ist als Test zu
   behandeln.
-- **Ein Ergebnis wurde noch nicht in Lightroom Classic selbst geöffnet.** Alle
-  bisherige Prüfung geschah auf Datenbank- und Dateisystemebene:
-  Integritätsprüfung, Fremdschlüsselprüfung, Gültigkeit des Ordnerbaums,
-  Pfadauflösung und ein unveränderter Hash über die Bild-, Entwicklungs-,
-  Stichwort- und Sammlungstabellen. Die verbleibende Bestätigung ist visuell,
-  in Lightroom.
 
 ## Einrichtung
 

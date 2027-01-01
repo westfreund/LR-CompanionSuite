@@ -759,7 +759,10 @@ def _status(args, language: str) -> int:
         schemas = {
             row[0]: row[1] for row in index.db.execute("select id, schema_version from catalogs")
         }
-        if len({v for v in schemas.values() if v}) > 1:
+        listed = index.catalogs(include_superseded=args.all)
+        # Only what is listed below: the file Lightroom leaves behind when it
+        # upgrades a library is known as a copy, and is older by definition.
+        if len({schemas[c.id] for c in listed if schemas.get(c.id)}) > 1:
             # Worth saying before somebody tries to merge them: a catalog is
             # upgraded when Lightroom first opens it, and one not opened since
             # stays where it was.
@@ -774,7 +777,7 @@ def _status(args, language: str) -> int:
                     " einmal in Lightroom öffnen und erneut einlesen.",
                 )
             )
-        for catalog in index.catalogs(include_superseded=args.all):
+        for catalog in listed:
             mark = " " if catalog.superseded_by is None else "="
             print(
                 "  {m} {n:<34} {i:>9} {ph}  {v:<16} {s:<9} {when}".format(

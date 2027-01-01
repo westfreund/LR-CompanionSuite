@@ -1515,6 +1515,42 @@ def test_finding_ai_masked_photographs_through_the_command_line(builder, tmp_pat
     assert "1" in capsys.readouterr().out
 
 
+def test_a_copy_left_behind_does_not_raise_the_version_warning(builder, tmp_path, capsys):
+    """Lightroom keeps the old file when it upgrades a library.
+
+    The index knows that file as a copy and leaves it out of the list, so a
+    warning about it contradicts everything printed below it.
+    """
+    from lrcompanion.metasearch.main import main
+
+    builder.add_photo("A0001.CR2")
+    index_path = tmp_path / "index.db"
+    status = ["status", "--index", str(index_path), "--lang", "en"]
+    assert main(["scan", str(builder.catalog_path), "--index", str(index_path)]) == 0
+    with Index.open(index_path) as index:
+        index.db.execute("update catalogs set schema_version = '1504001'")
+        index.db.execute(
+            "insert into catalogs (volume, relative_path, full_path, name, schema_version,"
+            " last_read, superseded_by) select volume, 'old/' || relative_path,"
+            " 'old/' || full_path, name, '1500000', last_read, id from catalogs"
+        )
+        index.db.commit()
+    capsys.readouterr()
+
+    warning = "not all of these were written by the same Lightroom version"
+    assert main(status) == 0
+    assert warning not in capsys.readouterr().out
+    # Listed, the copy is part of what the reader sees, and the warning is true.
+    assert main([*status, "--all"]) == 0
+    assert warning in capsys.readouterr().out
+    # And two current libraries that differ are what it was written for.
+    with Index.open(index_path) as index:
+        index.db.execute("update catalogs set superseded_by = null")
+        index.db.commit()
+    assert main(status) == 0
+    assert warning in capsys.readouterr().out
+
+
 def test_finding_by_iso_focal_length_and_copies_through_the_command_line(builder, tmp_path, capsys):
     from lrcompanion.metasearch.main import main
 

@@ -1,6 +1,6 @@
 # Development and continuation
 
-**Revision r44.2.0 · Build date 2027-01-01**
+**Revision r44.2.1 · Build date 2027-01-01**
 
 This document exists so that work can be picked up later — by you, by someone
 else, or by an AI assistant — without reconstructing context from the code.
@@ -27,7 +27,7 @@ against real libraries as it was built — see the verification table in
 | Link repair | complete: plan, apply (verified backup, journal, undo), own window, own command `lrlink` (O-34) |
 | GUI | complete: Qt in five tabs, all settings, folder decisions, profiles, progress |
 | Appearance | complete: seven colour schemes, one choice for the whole suite, remembered beside the language; contrast checked by test |
-| Tests | 1,031 tests, 84 % coverage |
+| Tests | 1,032 tests, 84 % coverage |
 | CI | GitLab, Python 3.9–3.13 |
 | Docs | complete, EN and DE |
 | Installers | macOS, Linux, Windows |
@@ -52,18 +52,13 @@ faults in the export passed every test and only broke in Lightroom.
 
 ### What has *not* been done
 
-- The r2.0.0 handling of grown folder structures -- topic folders, dated
-  folders, per-folder decisions -- is covered by tests against synthetic
-  catalogs but **has not yet met a real library with such a structure**. That is
-  the next thing to try.
+- The handling of grown folder structures -- topic folders, dated folders,
+  per-folder decisions -- has met **only one real library** of that kind, the
+  master catalog of 51,049 photographs (August 2026). Whether a profile made
+  there carries over to a second collection is unproven.
 - **The Windows PowerShell installer has not been executed on Windows.** It was
   written carefully and structurally checked, but no Windows machine was
   available. Treat the first Windows install as a test.
-- **A result has not been opened in Lightroom Classic itself.** All verification
-  so far is at the database and filesystem level: integrity check, foreign key
-  check, folder tree validity, path resolution and an unchanged hash over the
-  image, develop, keyword and collection tables. The remaining confirmation is
-  visual, in Lightroom.
 
 ## Getting set up
 

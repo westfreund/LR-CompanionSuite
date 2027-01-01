@@ -16,6 +16,30 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [44.2.1] — 2027-01-01
+
+Found while checking that the move to another Mac had worked.
+
+### Fixed
+
+- **`lrms status` warned about differing Lightroom versions when every library
+  it listed was on the same one.** It counted the file Lightroom leaves behind
+  when it upgrades a library, which the index knows as a copy and does not
+  list. The warning now speaks about the libraries shown; with `--all` that
+  includes the copies.
+
+### Fixed in the documentation
+
+- The development chapter still said that no result had been opened in
+  Lightroom and that grown folder structures had never met a real library.
+  Both happened in August 2026.
+
+### Tests
+
+One, 1,032 in all. And four repaired that left a window open: each passed, and
+the process then aborted if nothing else ran after it. Every window test was
+run on its own to find them.
+
 ## [44.2.0] — 2027-01-01
 
 Moving to another Mac. Nothing here alters what the programs do.

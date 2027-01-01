@@ -98,7 +98,16 @@ def test_running_the_launcher_sets_the_application_icon(qt_app, monkeypatch):
 def test_running_the_search_window_sets_the_application_icon(qt_app, monkeypatch):
     from lrcompanion.metasearch.gui import app as search_app
 
-    monkeypatch.setattr(qt_app, "exec", lambda: 0)
+    def closed_at_once():
+        # What ends the real loop is the window being closed, and closing is
+        # what waits for its worker threads. Left open, the test passed and
+        # the process aborted afterwards.
+        for widget in qt_app.topLevelWidgets():
+            if isinstance(widget, MetaSearchWindow):
+                widget.close()
+        return 0
+
+    monkeypatch.setattr(qt_app, "exec", closed_at_once)
     search_app.run(["lrms"])
     icon = qt_app.windowIcon()
     assert not icon.isNull()
@@ -312,6 +321,7 @@ def test_the_camera_and_lens_completers_offer_real_values(qt_app, index_with_a_l
     ]
     assert {"Canon EOS 70D", "Nikon Z6"} <= set(cameras_offered)
     assert window.lens_completer.model().rowCount() >= 1
+    window.close()
 
 
 def test_the_copies_combo_chooses_between_originals_and_copies(qt_app, index_with_a_library):
