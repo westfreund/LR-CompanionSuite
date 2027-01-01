@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r54.0.0 · Build-Datum 2027-01-01**
+**Revision r55.0.0 · Build-Datum 2027-01-01**
 
 ## Leitregel
 
@@ -109,6 +109,7 @@ LR-FolderCraft/
 │   │   ├── hints.py                 was vor dem Übernehmen auffällt: Tippfehler, lange Namen
 │   │   ├── names.py                 die gemerkten Berichtigungen je Bibliothek
 │   │   ├── review.py                die vorhandenen Stichwörter, jedes mit Farbe und Grund
+│   │   ├── correct.py               Stichwörter umbenennen und zusammenführen, und zurück
 │   │   ├── plan.py                  welchem Foto welches Stichwort fehlt
 │   │   ├── apply.py                 Sicherung, Journal, Schreiben, Prüfen, Undo je Zeile
 │   │   ├── rename.py                Ordner umbenennen, Platte und Katalog zugleich
@@ -128,7 +129,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           1.191 Tests, synthetischer Katalog als Fixture
+├── tests/                           1.215 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```
@@ -358,6 +359,11 @@ Vorschau und Schreiben gehen also denselben Weg.
 `review.py` beurteilt mit denselben Vergleichen die Stichwörter, die eine Bibliothek schon
 hat (O-53). Es liest nur, und es sagt Rot, Gelb oder Grün, ohne eine Farbe zu kennen: Danach
 fragt `gui/keywords.py` das Farbschema.
+
+`correct.py` benennt sie um und führt sie zusammen. Als einziger Teil entfernt es
+Zuordnungen, die nicht von ihm selbst stammen. Deshalb hält das Journal die ganze Zeile eines
+zusammengeführten Stichworts und jede seiner Zuordnungen fest; das Zurücknehmen setzt sie
+unter ihren alten Ids wieder ein.
 
 `rename.py` ist der einzige Teil, der Platte und Katalog zusammen ändert (O-52). Die
 Verzeichnisse werden innerhalb der offenen Katalogtransaktion umbenannt, und die wird

@@ -14,6 +14,7 @@ from PySide6.QtCore import QObject, Signal
 from ...logging_setup import get_logger
 from .. import CheckFailed, KeywordCraftError, default_runs_dir
 from ..apply import apply_plan, runs
+from ..correct import apply_corrections, plan_corrections
 from ..plan import (
     blocking,
     build_plan,
@@ -145,6 +146,28 @@ class RenameCheckWorker(_Worker):
     def work(self):
         plan = plan_renames(self.catalog, self.wanted)
         return plan, used_elsewhere(plan, libraries_in_the_index(self.index_path))
+
+
+class CorrectCheckWorker(_Worker):
+    """What these new names would do to the keywords of the library."""
+
+    def __init__(self, catalog: str, wanted):
+        super().__init__()
+        self.catalog, self.wanted = catalog, dict(wanted)
+
+    def work(self):
+        return plan_corrections(self.catalog, self.wanted)
+
+
+class CorrectWorker(_Worker):
+    said = Signal(str, float)
+
+    def __init__(self, plan, reference: str):
+        super().__init__()
+        self.plan, self.reference = plan, reference
+
+    def work(self):
+        return apply_corrections(self.plan, default_runs_dir(), self.reference, self.said.emit)
 
 
 class RenameWorker(_Worker):

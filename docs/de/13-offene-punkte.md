@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r54.0.0 · Build-Datum 2027-01-01**
+**Revision r55.0.0 · Build-Datum 2027-01-01**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -1253,8 +1253,13 @@ gemerkt und nicht erneut gemeldet.
 **Schritt 1 erledigt in r54.0.0:** die Seite, die nur liest, `lrkey keywords` und die Liste
 als Datei; beschrieben in Kapitel 16.
 
-**Als Nächstes, Schritt 2:** umbenennen und zusammenführen. Zuerst an Lightrooms Sicherungen
-ablesen, was es dabei schreibt.
+**Schritt 2 gebaut in r55.0.0:** umbenennen, zusammenführen und aufteilen, `lrkey correct`.
+Die Sicherungen enthielten kein Beispiel, deshalb ist es Schritt für Schritt an der
+Testbibliothek abgelesen.
+
+**Offen:** die Bestätigung in Lightroom, gemeinsam an der Testbibliothek. Die Schritte stehen
+in Kapitel 16. Bis dahin nicht an einer echten Bibliothek. Lightroom überlassen bleiben
+Personen und das Zusammenführen eines Stichworts mit Synonymen oder Stichwörtern darunter.
 
 ### O-20 · Weitere Sprachen über EN/DE hinaus
 `rules.py` hält Monats- und Wochentagsnamen in einem nach Sprache

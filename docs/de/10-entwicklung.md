@@ -1,6 +1,6 @@
 # Entwicklung und Fortsetzung
 
-**Revision r54.0.0 · Build-Datum 2027-01-01**
+**Revision r55.0.0 · Build-Datum 2027-01-01**
 
 Dieses Dokument existiert, damit die Arbeit später fortgesetzt werden kann —
 von Ihnen, von jemand anderem oder von einem KI-Assistenten — ohne den Kontext
@@ -28,10 +28,10 @@ siehe die Verifikationstabelle in [12-historie.md](12-historie.md).
 | Laufwerke | vollständig: Kennung je Betriebssystem, verschobenes Laufwerk wird wiedergefunden, unbekanntes angeboten |
 | Bibliotheksstände | vollständig: LR-CheckVersion (`lrcheck`), Statistik, sieben Zustandsprüfungen, Führung durch veraltete Bibliotheken |
 | Verknüpfungsreparatur | vollständig: Plan, Anwenden (geprüfte Sicherung, Journal, Undo), eigenes Fenster, eigener Befehl `lrlink` (O-34) |
-| Stichwörter | vollständig: LR-KeywordCraft (`lrkey`), Plan, Anwenden (geprüfte Sicherung, Journal), Undo je Zeile, Namensprüfung vorab, Ordner umbenennen (O-52), Verlauf mit Rücknahme mehrerer Läufe, eine Seite, die vorhandene Stichwörter auflistet und beurteilt (O-53, nur lesend), eigenes Fenster (O-50); in Lightroom bestätigt |
+| Stichwörter | vollständig: LR-KeywordCraft (`lrkey`), Plan, Anwenden (geprüfte Sicherung, Journal), Undo je Zeile, Namensprüfung vorab, Ordner umbenennen (O-52), Verlauf mit Rücknahme mehrerer Läufe, eine Seite, die vorhandene Stichwörter auflistet und beurteilt, sie umbenennen und zusammenführen (O-53), eigenes Fenster (O-50); in Lightroom bestätigt bis auf O-53 |
 | GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
 | Aussehen | fertig: sieben Farbschemata, eine Wahl für die ganze Suite, neben der Sprache gemerkt; Kontrast per Test geprüft |
-| Tests | 1.191 Tests, 84 % Abdeckung |
+| Tests | 1.215 Tests, 84 % Abdeckung |
 | CI | GitLab, Python 3.9–3.13 |
 | Dokumentation | vollständig, EN und DE |
 | Installationsskripte | macOS, Linux, Windows |

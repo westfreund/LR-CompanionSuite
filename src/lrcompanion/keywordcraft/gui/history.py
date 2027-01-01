@@ -28,6 +28,15 @@ from .i18n import tr
 WHEN, WHAT, STATE = range(3)
 
 
+def told(run: Run, language: str) -> str:
+    """One line on what a run did."""
+    if run.corrected:
+        return tr("history_corrected", language).format(n=run.corrected, p=run.photographs)
+    return tr("history_renamed" if run.folders else "history_added", language).format(
+        n=run.folders, a=run.assignments, p=run.photographs
+    )
+
+
 class HistoryDialog(QDialog):
     """The log, newest first. What can be taken back has a tick box."""
 
@@ -97,9 +106,7 @@ class HistoryDialog(QDialog):
             state = "history_nothing"
         else:
             state = "history_done" if allowed else "history_locked"
-        what = tr("history_renamed" if run.folders else "history_added", self.language).format(
-            n=run.folders, a=run.assignments, p=run.photographs
-        )
+        what = told(run, self.language)
         cells = (run.when[:16].replace("T", " "), what, tr(state, self.language))
         for position, text in enumerate(cells):
             cell = QTableWidgetItem(text)
@@ -113,16 +120,16 @@ class HistoryDialog(QDialog):
         if not 0 <= row < len(self.runs):
             return
         try:
-            told = details(self.runs[row].journal)
+            done = details(self.runs[row].journal)
         except (OSError, KeyError, ValueError) as error:
             self.details_view.setPlainText(str(error))
             return
-        lines = ["{o}  →  {n}".format(o=old, n=new) for old, new in told.renamed]
-        for name, count, new in told.keywords:
+        lines = ["{o}  →  {n}".format(o=old, n=new) for old, new in done.renamed]
+        for name, count, new in done.keywords:
             key = "history_keyword_new" if new else "history_keyword"
             lines.append(tr(key, self.language).format(k=name, n=count))
-        if told.folders:
-            lines += ["", tr("history_folders", self.language), *told.folders]
+        if done.folders:
+            lines += ["", tr("history_folders", self.language), *done.folders]
         self.details_view.setPlainText("\n".join(lines))
 
     def chosen(self) -> List[Run]:
@@ -138,4 +145,4 @@ class HistoryDialog(QDialog):
         self.undo_button.setEnabled(bool(number))
 
 
-__all__ = ["HistoryDialog"]
+__all__ = ["HistoryDialog", "told"]

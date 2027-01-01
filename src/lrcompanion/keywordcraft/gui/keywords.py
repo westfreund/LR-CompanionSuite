@@ -1,7 +1,8 @@
 """The page with the keywords a library has already, in traffic-light colours.
 
-It changes nothing in the library. What somebody says is right goes into the
-file beside it, where the corrections of names lie as well.
+It changes nothing in the library itself: *Correct…* is the window's. What
+somebody says is right goes into the file beside it, where the corrections of
+names lie as well.
 
 SPDX-License-Identifier: MIT OR GPL-3.0-or-later
 """
@@ -78,6 +79,8 @@ class KeywordsPage(QWidget):
     confirmed_changed = Signal(list)
     #: What could not be saved.
     failed = Signal(str)
+    #: Somebody wants to correct keywords.
+    correct_wanted = Signal()
 
     def __init__(self, language: str = "en", parent=None):
         super().__init__(parent)
@@ -117,10 +120,14 @@ class KeywordsPage(QWidget):
         self.count_label = QLabel()
         row.addWidget(self.count_label, 1)
         self.confirm_button, self.save_button = QPushButton(), QPushButton()
+        self.correct_button = QPushButton()
+        self.correct_button.clicked.connect(self.correct_wanted)
+        self.correct_button.setEnabled(False)  # until the window allows it
         self.confirm_button.clicked.connect(self.do_confirm)
         self.save_button.clicked.connect(self.do_save)
         row.addWidget(self.confirm_button)
         row.addWidget(self.save_button)
+        row.addWidget(self.correct_button)
         column.addLayout(row)
         self.retranslate(language)
 
@@ -132,6 +139,8 @@ class KeywordsPage(QWidget):
             self.level_box.setItemText(number, tr(key, language))
         self.table.setHorizontalHeaderLabels([tr(key, language) for key in COLUMNS])
         self.save_button.setText(tr("kw_save", language))
+        self.correct_button.setText(tr("correct", language))
+        self.correct_button.setToolTip(tr("correct_tip", language))
         self.confirm_button.setToolTip(tr("kw_confirm_tip", language))
         self._fill()
 

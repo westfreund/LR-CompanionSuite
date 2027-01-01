@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import shutil
 import sqlite3
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
@@ -52,6 +53,9 @@ TOOL = "keywordcraft"
 
 #: And those that renamed folders instead of adding keywords, see rename.py.
 RENAME = "rename"
+
+#: And those that renamed or merged keywords, see correct.py.
+CORRECT = "correct"
 
 #: Told which step is under way -- ``backup``, ``write`` or ``check`` -- and how
 #: much of the whole run is done, from 0 to 1. A key rather than a sentence, so
@@ -94,6 +98,7 @@ class Run(NamedTuple):
     undone: bool
     folders: int = 0  # renamed by it, where that is what the run did
     interrupted: bool = False  # cut short between disk and catalog
+    corrected: int = 0  # keywords renamed or merged by it
 
 
 def lightroom_time(moment: Optional[datetime] = None) -> float:
@@ -168,8 +173,14 @@ def _in_pieces(items: Sequence, size: int = 500) -> Iterable[Sequence]:
 # -- writing -----------------------------------------------------------------
 
 
-def _make_keyword(conn: CatalogConnection, text: str, now: float) -> int:
-    root = root_tag(conn)
+def composed(text: str) -> str:
+    return unicodedata.normalize("NFC", text)
+
+
+def make_keyword(
+    conn: CatalogConnection, text: str, now: float, parent: Optional[int] = None
+) -> int:
+    root = parent if parent is not None else root_tag(conn)
     above = conn.scalar("select genealogy from AgLibraryKeyword where id_local = ?", (root,))
     tag = conn.allocate_ids(1)[0]
     conn.connection.execute(
@@ -353,7 +364,7 @@ def _write(plan: KeywordPlan, journal: Journal, progress: Progress = None) -> _E
                 tag = addition.tag if addition.tag is not None else tags.get(name)
                 if tag is None:
                     journal.write("keyword-begin", name=addition.text)
-                    tag = _make_keyword(conn, addition.text, now)
+                    tag = make_keyword(conn, addition.text, now)
                     journal.write("keyword-made", name=addition.text, tag=tag)
                 tags[name] = tag
                 ids = conn.allocate_ids(len(addition.images))
@@ -506,6 +517,7 @@ def runs(runs_dir: str | Path, catalog: str | Path = "") -> List[Run]:
                 happened(records, "undo-commit"),
                 int(summary.get("folders") or 0) if renaming else 0,
                 cut,
+                int(summary.get("corrected") or 0),
             )
         )
     return sorted(found, key=lambda run: (run.when, run.journal), reverse=True)
@@ -516,7 +528,7 @@ class Details(NamedTuple):
 
     folders: Tuple[str, ...]  # whose photographs got keywords
     keywords: Tuple[Tuple[str, int, bool], ...]  # name, photographs, made by the run
-    renamed: Tuple[Tuple[str, str], ...]  # below the root, old and new
+    renamed: Tuple[Tuple[str, str], ...]  # folders or keywords, old and new
 
 
 def details(journal: str | Path) -> Details:
@@ -530,7 +542,11 @@ def details(journal: str | Path) -> Details:
     return Details(
         tuple(str(f) for f in folders) if isinstance(folders, list) else (),
         tuple((name, count, name in made) for name, count in counts.items()),
-        tuple((str(r["old"]), str(r["new"])) for r in records if r.get("event") == "folder-begin"),
+        tuple(
+            (str(r["old"]), str(r["new"]))
+            for r in records
+            if r.get("event") in ("folder-begin", "rename-keyword", "merge-keyword")
+        ),
     )
 
 
@@ -562,6 +578,11 @@ def undo(
         raise KeywordCraftError(
             "this run renamed folders; it added no keywords",
             "dieser Lauf hat Ordner umbenannt und keine Stichwörter ergänzt",
+        )
+    if start["plan"].get("kind") == CORRECT:
+        raise KeywordCraftError(
+            "this run corrected keywords; it added none",
+            "dieser Lauf hat Stichwörter berichtigt und keine ergänzt",
         )
     if not _reached_the_catalog(records):
         raise KeywordCraftError(

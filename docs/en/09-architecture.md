@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r54.0.0 · Build date 2027-01-01**
+**Revision r55.0.0 · Build date 2027-01-01**
 
 ## Guiding rule
 
@@ -107,6 +107,7 @@ LR-FolderCraft/
 │   │   ├── hints.py                 what stands out before it is written: slips, long names
 │   │   ├── names.py                 the corrections remembered per library
 │   │   ├── review.py                the keywords that are there, each with a colour and a reason
+│   │   ├── correct.py               renaming and merging keywords, and back
 │   │   ├── plan.py                  which photographs lack which keyword
 │   │   ├── apply.py                 backup, journal, write, check, undo row by row
 │   │   ├── rename.py                renaming folders, disk and catalog together
@@ -126,7 +127,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           1,191 tests, synthetic catalog fixture
+├── tests/                           1,215 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```
@@ -346,6 +347,10 @@ the same way.
 `review.py` judges the keywords a library has with the same comparisons (O-53). It only
 reads, and it says red, yellow or green without knowing a colour: `gui/keywords.py` asks
 the theme for that.
+
+`correct.py` renames and merges them. It is the only part that removes assignments it did
+not make itself, so the journal keeps the whole row of a merged keyword and every
+assignment it had; taking back puts those in again under their old ids.
 
 `rename.py` is the only part that changes disk and catalog together (O-52). The
 directories are renamed inside the catalog's open transaction, which is committed

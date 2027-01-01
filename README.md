@@ -9,7 +9,7 @@
 
 **Five tools that sit beside Adobe Lightroom Classic rather than replacing it.**
 
-[![Revision](https://img.shields.io/badge/revision-r54.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r55.0.0-blue)](CHANGELOG.md)
 [![Build date](https://img.shields.io/badge/build-2027--01--01-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20GPL--3.0--or--later-green)](LICENSE)
@@ -26,7 +26,7 @@
 | <img src="docs/images/brand/metasearch-64-dark.png" width="48" alt=""> | **LR-MetaSearch** · `lrms` | Search across every library you own, find what is held twice, and build catalogs out of a selection. Reads only. |
 | <img src="docs/images/brand/linkrepair-64-dark.png" width="48" alt=""> | **LR-LinkRepair** · `lrlink` | Mend catalog links that lead nowhere after a drive was renamed or a library moved — never without proof, never on a drive marked as a backup. |
 | <img src="docs/images/brand/checkversion-64-dark.png" width="48" alt=""> | **LR-CheckVersion** · `lrcheck` | What state every library is in — photographs, folders, flags, stars and colours — and which are behind the version Lightroom writes today. Reads only; the upgrading stays your confirmation in Lightroom. |
-| <img src="docs/images/brand/keywordcraft-64-dark.png" width="48" alt=""> | **LR-KeywordCraft** · `lrkey` | Turn what the folder names already say — text, date, year, month, library — into keywords on the photographs. Only adds, and every run can be taken back. |
+| <img src="docs/images/brand/keywordcraft-64-dark.png" width="48" alt=""> | **LR-KeywordCraft** · `lrkey` | Turn what the folder names already say — text, date, year, month, library — into keywords on the photographs. Corrects them, too; every run can be taken back. |
 
 `lrcs` opens a launcher that offers all five. Clicking anywhere on a tile
 starts its tool.
@@ -333,8 +333,8 @@ lrkey apply   CATALOG --folder 2026-11   # add them, backed up first
 lrkey undo    JOURNAL                    # take exactly those off again
 ```
 
-- **Of keywords, only adds.** No keyword that is there is changed or removed, and no image
-  file is touched.
+- **Adds, and corrects on request.** It points out keywords that look wrong, and renames or
+  merges them when you say so. No image file is touched.
 - **A preview first**, in the window with a tick beside every keyword.
 - **Refuses** a library that Lightroom has open, that was not closed cleanly,
   or that is behind Lightroom's current version.

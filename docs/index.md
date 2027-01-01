@@ -18,7 +18,7 @@ no cost. It holds five tools:
 | <img src="images/brand/metasearch-64-dark.png" width="40" alt=""> | **LR-MetaSearch** · `lrms` | Search across every library you own, find what is held twice, and build catalogs out of a selection. Reads only. |
 | <img src="images/brand/linkrepair-64-dark.png" width="40" alt=""> | **LR-LinkRepair** · `lrlink` | Mend catalog links that lead nowhere after a drive was renamed or a library moved — never without proof, never on a drive marked as a backup. |
 | <img src="images/brand/checkversion-64-dark.png" width="40" alt=""> | **LR-CheckVersion** · `lrcheck` | What state every library is in — photographs, folders, flags, stars, colours — and which are behind the version Lightroom writes today. Reads only. |
-| <img src="images/brand/keywordcraft-64-dark.png" width="40" alt=""> | **LR-KeywordCraft** · `lrkey` | Turn what the folder names already say — text, date, year, month, library — into keywords on the photographs. Only adds, and every run can be taken back. |
+| <img src="images/brand/keywordcraft-64-dark.png" width="40" alt=""> | **LR-KeywordCraft** · `lrkey` | Turn what the folder names already say — text, date, year, month, library — into keywords on the photographs. Corrects them, too; every run can be taken back. |
 
 `lrcs` opens a launcher offering all five.
 
@@ -206,8 +206,8 @@ lrkey apply   CATALOG --folder 2026-11   # add them, backed up first
 lrkey undo    JOURNAL                    # take exactly those off again
 ```
 
-- **Of keywords, only adds.** No keyword that is there is changed or removed, and no image
-  file is touched.
+- **Adds, and corrects on request.** It points out keywords that look wrong, and renames or
+  merges them when you say so. No image file is touched.
 - **A preview first**, in the window with a tick beside every keyword.
 - **Refuses** a library that Lightroom has open, that was not closed cleanly,
   or that is behind Lightroom's current version.
@@ -240,7 +240,7 @@ kostenlos. Sie enthält fünf Werkzeuge:
 | <img src="images/brand/metasearch-64-dark.png" width="40" alt=""> | **LR-MetaSearch** · `lrms` | Über alle Bibliotheken suchen, Doppeltes finden und aus einer Auswahl Kataloge bauen. Liest nur. |
 | <img src="images/brand/linkrepair-64-dark.png" width="40" alt=""> | **LR-LinkRepair** · `lrlink` | Katalogverknüpfungen reparieren, die ins Leere zeigen, nachdem ein Laufwerk umbenannt oder eine Bibliothek verschoben wurde — nie ohne Beweis, nie auf einem als Backup markierten Laufwerk. |
 | <img src="images/brand/checkversion-64-dark.png" width="40" alt=""> | **LR-CheckVersion** · `lrcheck` | In welchem Zustand jede Bibliothek ist — Fotos, Ordner, Flags, Sterne, Farben — und welche hinter dem Stand zurückliegen, den Lightroom heute schreibt. Liest nur. |
-| <img src="images/brand/keywordcraft-64-dark.png" width="40" alt=""> | **LR-KeywordCraft** · `lrkey` | Aus dem, was die Ordnernamen schon sagen — Text, Datum, Jahr, Monat, Bibliothek —, Stichwörter an den Fotos machen. Ergänzt nur, und jeder Lauf ist zurücknehmbar. |
+| <img src="images/brand/keywordcraft-64-dark.png" width="40" alt=""> | **LR-KeywordCraft** · `lrkey` | Aus dem, was die Ordnernamen schon sagen — Text, Datum, Jahr, Monat, Bibliothek —, Stichwörter an den Fotos machen. Berichtigt sie auch; jeder Lauf ist zurücknehmbar. |
 
 `lrcs` öffnet einen Startbildschirm, der alle fünf anbietet.
 
@@ -430,8 +430,8 @@ lrkey apply   KATALOG --folder 2026-11   # ergänzen, zuvor gesichert
 lrkey undo    JOURNAL                    # genau diese wieder entfernen
 ```
 
-- **An Stichwörtern ergänzt es nur.** Kein vorhandenes Stichwort wird geändert oder entfernt, keine
-  Bilddatei angefasst.
+- **Ergänzt, und berichtigt auf Wunsch.** Es zeigt Stichwörter, die falsch aussehen, und
+  benennt sie um oder führt sie zusammen, wenn du es sagst. Keine Bilddatei wird angefasst.
 - **Erst die Vorschau**, im Fenster mit einem Haken neben jedem Stichwort.
 - **Lehnt** eine Bibliothek ab, die in Lightroom geöffnet ist, nicht sauber
   geschlossen wurde oder hinter Lightrooms aktuellem Stand zurückliegt.

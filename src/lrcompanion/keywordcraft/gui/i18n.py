@@ -94,11 +94,11 @@ TEXT = {
     ),
     "kw_explain": (
         "Every keyword of the library. Red is very probably a mistake, yellow deserves a look. "
-        "Green means nothing stood out, not that the word fits the pictures. This page changes "
-        "nothing in the library.",
+        "Green means nothing stood out, not that the word fits the pictures. Nothing in the "
+        "library changes before you confirm it under “Correct…”.",
         "Alle Stichwörter der Bibliothek. Rot ist sehr wahrscheinlich ein Fehler, Gelb bitte "
         "ansehen. Grün heißt, dass nichts auffiel, nicht, dass das Wort zu den Bildern passt. "
-        "Diese Seite ändert nichts in der Bibliothek.",
+        "Geändert wird erst etwas, wenn du es unter „Berichtigen…“ bestätigst.",
     ),
     "kw_search": ("Search keywords", "Stichwörter durchsuchen"),
     "kw_show_all": ("Show all", "Alle zeigen"),
@@ -132,6 +132,71 @@ TEXT = {
         "selected with ⌘ or Ctrl.",
         "Stellt die ausgewählten Stichwörter auf Grün und merkt es sich neben der Bibliothek. "
         "Mehrere lassen sich mit ⌘ oder Strg auswählen.",
+    ),
+    "correct": ("Correct…", "Berichtigen…"),
+    "correct_tip": (
+        "Renames keywords or merges two that mean the same. Select them first, or go through "
+        "the proposals.",
+        "Benennt Stichwörter um oder führt zwei gleichbedeutende zusammen. Vorher auswählen "
+        "oder die Vorschläge durchgehen.",
+    ),
+    "correct_title": ("Correct keywords", "Stichwörter berichtigen"),
+    "correct_explain": (
+        "Tick what should be changed; double-click “Becomes” to change a name. The name of a "
+        "keyword that is there already merges the two. A comma makes several keywords. Nothing "
+        "happens before you have confirmed once more.",
+        "Ankreuzen, was geändert werden soll; ein Doppelklick auf „Wird zu“ ändert den Namen. "
+        "Gibt es das Stichwort schon, werden beide zusammengeführt. Ein Komma macht mehrere "
+        "Stichwörter daraus. Vorher wird noch einmal nachgefragt.",
+    ),
+    "correct_col": ("Keyword", "Stichwort"),
+    "correct_rename": ("{o} → {n}: renamed, {p} photos", "{o} → {n}: umbenannt, {p} Fotos"),
+    "correct_merge": (
+        "{o} → {n}: {p} photos get “{n}”, “{o}” goes",
+        "{o} → {n}: {p} Fotos bekommen „{n}“, „{o}“ entfällt",
+    ),
+    "correct_smart": (
+        "ATTENTION: these smart collections look for one of the old words and may find nothing "
+        "afterwards: {l}. Please change their rules in Lightroom.",
+        "ACHTUNG: Diese Smart-Sammlungen suchen nach einem der alten Wörter und finden danach "
+        "eventuell nichts mehr: {l}. Bitte ihre Regeln in Lightroom anpassen.",
+    ),
+    "correct_confirm_title": ("Correct these keywords?", "Diese Stichwörter berichtigen?"),
+    "correct_confirm": (
+        "{s}\n\nLibrary: “{l}”. First a copy of the library file is made and checked. This run "
+        "can be taken back later. Please leave Lightroom closed until it is done.",
+        "{s}\n\nBibliothek: „{l}“. Zuerst wird die Bibliotheksdatei kopiert und die Kopie "
+        "geprüft. Dieser Lauf lässt sich später zurücknehmen. Lightroom bitte geschlossen "
+        "lassen, bis er fertig ist.",
+    ),
+    "correct_yes": ("Correct", "Berichtigen"),
+    "corrected": (
+        "Done and checked. Keywords corrected: {n}. Backup: {b}",
+        "Fertig und geprüft. Stichwörter berichtigt: {n}. Sicherung: {b}",
+    ),
+    "corrected_folders": (
+        "Folder names still say the old word. So that it does not come back, this is "
+        "remembered for the library: {s}",
+        "In Ordnernamen steht noch das alte Wort. Damit es nicht wiederkommt, gilt für diese "
+        "Bibliothek künftig: {s}",
+    ),
+    "outcome_corrected": (
+        "Check passed. Keywords corrected: {n}, photographs concerned: {p}.",
+        "Prüfung bestanden. Stichwörter berichtigt: {n}, betroffene Fotos: {p}.",
+    ),
+    "outcome_corrected_back": (
+        "Check passed. Keywords as they were before: {n}.",
+        "Prüfung bestanden. Stichwörter wieder wie vorher: {n}.",
+    ),
+    "undo_correct_confirm": (
+        "The run of {w} corrected {n} keywords in “{l}”. They get their old names and "
+        "photographs back. Whatever you have done in Lightroom since then stays as it is.",
+        "Der Lauf vom {w} hat in „{l}“ {n} Stichwörter berichtigt. Sie bekommen ihre alten "
+        "Namen und Fotos zurück. Was du seitdem in Lightroom getan hast, bleibt, wie es ist.",
+    ),
+    "history_corrected": (
+        "Keywords corrected: {n}, on {p} photographs",
+        "Stichwörter berichtigt: {n}, an {p} Fotos",
     ),
     "kw_save": ("Save as list…", "Als Liste speichern…"),
     "kw_file": ("{l} keywords.csv", "{l} Stichwörter.csv"),

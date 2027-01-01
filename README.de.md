@@ -9,7 +9,7 @@
 
 **Fünf Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r54.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r55.0.0-blue)](CHANGELOG.md)
 [![Build-Datum](https://img.shields.io/badge/build-2027--01--01-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
@@ -26,7 +26,7 @@
 | <img src="docs/images/brand/metasearch-64-dark.png" width="48" alt=""> | **LR-MetaSearch** · `lrms` | Über alle Bibliotheken suchen, Doppeltes finden und aus einer Auswahl Kataloge bauen. Liest nur. |
 | <img src="docs/images/brand/linkrepair-64-dark.png" width="48" alt=""> | **LR-LinkRepair** · `lrlink` | Katalogverknüpfungen reparieren, die ins Leere zeigen, nachdem ein Laufwerk umbenannt oder eine Bibliothek verschoben wurde — nie ohne Beweis, nie auf einem als Backup markierten Laufwerk. |
 | <img src="docs/images/brand/checkversion-64-dark.png" width="48" alt=""> | **LR-CheckVersion** · `lrcheck` | In welchem Zustand jede Bibliothek ist — Fotos, Ordner, Flags, Sterne und Farben — und welche hinter dem Stand zurückliegen, den Lightroom heute schreibt. Liest nur; das Aktualisieren bleibt deine Bestätigung in Lightroom. |
-| <img src="docs/images/brand/keywordcraft-64-dark.png" width="48" alt=""> | **LR-KeywordCraft** · `lrkey` | Aus dem, was die Ordnernamen schon sagen — Text, Datum, Jahr, Monat, Bibliothek —, Stichwörter an den Fotos machen. Ergänzt nur, und jeder Lauf ist zurücknehmbar. |
+| <img src="docs/images/brand/keywordcraft-64-dark.png" width="48" alt=""> | **LR-KeywordCraft** · `lrkey` | Aus dem, was die Ordnernamen schon sagen — Text, Datum, Jahr, Monat, Bibliothek —, Stichwörter an den Fotos machen. Berichtigt sie auch; jeder Lauf ist zurücknehmbar. |
 
 `lrcs` öffnet einen Startbildschirm, der alle fünf anbietet. Ein Klick
 irgendwo auf eine Kachel startet ihr Werkzeug.
@@ -353,8 +353,8 @@ lrkey apply   KATALOG --folder 2026-11   # ergänzen, zuvor gesichert
 lrkey undo    JOURNAL                    # genau diese wieder entfernen
 ```
 
-- **An Stichwörtern ergänzt es nur.** Kein vorhandenes Stichwort wird geändert oder entfernt, keine
-  Bilddatei angefasst.
+- **Ergänzt, und berichtigt auf Wunsch.** Es zeigt Stichwörter, die falsch aussehen, und
+  benennt sie um oder führt sie zusammen, wenn du es sagst. Keine Bilddatei wird angefasst.
 - **Erst die Vorschau**, im Fenster mit einem Haken neben jedem Stichwort.
 - **Lehnt** eine Bibliothek ab, die in Lightroom geöffnet ist, nicht sauber
   geschlossen wurde oder hinter Lightrooms aktuellem Stand zurückliegt.

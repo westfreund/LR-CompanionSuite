@@ -52,18 +52,21 @@ from ...preferences import set_language as remember_language
 from ...resources import logo_for
 from ...version import KEYWORDCRAFT_NAME, REVISION, SUITE_NAME, __build_date__
 from .. import CheckFailed, KeywordCraftError, names
+from ..correct import CorrectionResult
 from ..hints import hints_for, library_names
 from ..plan import Folder, KeywordPlan, texts_in, words_of
 from ..rename import ONLY_FOR_KEYWORDS, RenameResult, last_name, proposals
 from ..review import RED, count_levels
 from ..words import KINDS, Options, key_of, read_path
-from .history import HistoryDialog
+from .history import HistoryDialog, told
 from .i18n import tr
 from .keywords import KeywordsPage
 from .lamp import TrafficLight
-from .names import FoldersDialog, NamesDialog
+from .names import CorrectDialog, FoldersDialog, NamesDialog
 from .workers import (
     ApplyWorker,
+    CorrectCheckWorker,
+    CorrectWorker,
     LibrariesWorker,
     OpenWorker,
     PlanWorker,
@@ -322,17 +325,21 @@ class KeywordCraftWindow(QMainWindow):
         self.summary_label = QLabel()
         self.summary_label.setWordWrap(True)
         row.addWidget(self.summary_label, 1)
-        self.history_button = QPushButton()
-        self.history_button.clicked.connect(self.do_history)
-        row.addWidget(self.history_button)
-        self.undo_button = QPushButton()
-        self.undo_button.clicked.connect(self.do_undo)
-        row.addWidget(self.undo_button)
         self.apply_button = QPushButton()
         self.apply_button.clicked.connect(self.do_apply)
         row.addWidget(self.apply_button)
         adding.addLayout(row)
 
+        self.keywords_page = KeywordsPage(self.language)
+        self.keywords_page.confirmed_changed.connect(self._keywords_confirmed)
+        self.keywords_page.failed.connect(self._page_failed)
+        self.keywords_page.correct_wanted.connect(self.do_correct)
+        self.tabs = QTabWidget()
+        self.tabs.addTab(adding_page, "")
+        self.tabs.addTab(self.keywords_page, "")
+        outer.addWidget(self.tabs, 1)
+
+        # Below both pages: how a run goes matters to either.
         row = QHBoxLayout()
         self.lamp = TrafficLight()
         row.addWidget(self.lamp)
@@ -342,21 +349,20 @@ class KeywordCraftWindow(QMainWindow):
         self.progress = QProgressBar()
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
-        self.progress.setFixedWidth(280)
+        self.progress.setFixedWidth(220)
         row.addWidget(self.progress)
-        adding.addLayout(row)
+        self.history_button = QPushButton()
+        self.history_button.clicked.connect(self.do_history)
+        row.addWidget(self.history_button)
+        self.undo_button = QPushButton()
+        self.undo_button.clicked.connect(self.do_undo)
+        row.addWidget(self.undo_button)
+        outer.addLayout(row)
 
         self.log_view = QPlainTextEdit()
         self.log_view.setReadOnly(True)
         self.log_view.setMaximumHeight(96)
-        adding.addWidget(self.log_view)
-        self.keywords_page = KeywordsPage(self.language)
-        self.keywords_page.confirmed_changed.connect(self._keywords_confirmed)
-        self.keywords_page.failed.connect(self._page_failed)
-        self.tabs = QTabWidget()
-        self.tabs.addTab(adding_page, "")
-        self.tabs.addTab(self.keywords_page, "")
-        outer.addWidget(self.tabs, 1)
+        outer.addWidget(self.log_view)
         self.setCentralWidget(central)
 
         self.timer = QTimer(self)
@@ -604,6 +610,7 @@ class KeywordCraftWindow(QMainWindow):
             self.opened is not None and bool(self.opened.runs) and not self.busy
         )
         self.rename_button.setEnabled(movable)
+        self.keywords_page.correct_button.setEnabled(bool(free and self.opened.verdicts))
         self.lightroom_button.setEnabled(bool(self.catalog) and not self.busy)
         for widget in (
             self.library_combo,
@@ -642,7 +649,6 @@ class KeywordCraftWindow(QMainWindow):
 
     def _page_failed(self, message: str) -> None:
         self._log(tr("failed", self.language).format(e=message))
-        self.tabs.setCurrentIndex(0)  # where the log is
 
     def _may_rename(self) -> bool:
         """A library without a keyword list can still have its folders renamed."""
@@ -998,10 +1004,11 @@ class KeywordCraftWindow(QMainWindow):
         run = self.opened.last_run if self.opened is not None else None
         if run is None:
             return
-        text = tr("undo_rename_confirm" if run.folders else "undo_confirm", self.language).format(
+        key = "undo_rename_confirm" if run.folders else "undo_confirm"
+        text = tr("undo_correct_confirm" if run.corrected else key, self.language).format(
             w=run.when[:16].replace("T", " "),
             a=self._number_text(run.assignments),
-            n=self._number_text(run.folders),
+            n=self._number_text(run.folders or run.corrected),
             l=Path(run.catalog).stem,
         )
         if self.ask(tr("undo_title", self.language), text, tr("undo_yes", self.language)):
@@ -1016,12 +1023,7 @@ class KeywordCraftWindow(QMainWindow):
         if not chosen:
             return
         lines = [
-            "{w}  {t}".format(
-                w=run.when[:16].replace("T", " "),
-                t=tr("history_renamed" if run.folders else "history_added", self.language).format(
-                    n=run.folders, a=run.assignments, p=run.photographs
-                ),
-            )
+            "{w}  {t}".format(w=run.when[:16].replace("T", " "), t=told(run, self.language))
             for run in chosen
         ]
         if len(lines) > 12:
@@ -1036,14 +1038,17 @@ class KeywordCraftWindow(QMainWindow):
         for result in taken.results:
             if isinstance(result, RenameResult):
                 self._renamed_back(result)
+            elif isinstance(result, CorrectionResult):
+                self._keep(names.unfollow(self.names, result.pairs))
+                self._run_over("outcome_corrected_back", n=len(result.pairs))
             else:
                 self._undone(result)
         if taken.error is not None:
             error = taken.error
-            told = isinstance(error, KeywordCraftError)
-            message = error.message(self.language) if told else str(error)
+            plain = isinstance(error, KeywordCraftError)
+            message = error.message(self.language) if plain else str(error)
             self._log(tr("failed", self.language).format(e=message))
-            lamp = "warning" if told and not isinstance(error, CheckFailed) else "error"
+            lamp = "warning" if plain and not isinstance(error, CheckFailed) else "error"
             self._judge(lamp, "outcome_history_part", n=len(taken.results), m=taken.asked)
         elif taken.asked > 1:
             self._judge("ok", "outcome_history", n=taken.asked)
@@ -1097,18 +1102,74 @@ class KeywordCraftWindow(QMainWindow):
 
     def _renamed(self, result) -> None:
         self._log(tr("renamed", self.language).format(n=result.folders, b=result.backup))
-        self._rename_over("outcome_renamed", result)
+        self._run_over("outcome_renamed", n=result.folders)
         self._open_library()
 
     def _renamed_back(self, result) -> None:
-        self._rename_over("outcome_renamed_back", result)
+        self._run_over("outcome_renamed_back", n=result.folders)
 
-    def _rename_over(self, outcome: str, result) -> None:
+    def _run_over(self, outcome: str, **figures) -> None:
         self.busy = False
         self.plan = None  # it read the old names
         self._show_summary()
         self.progress.setValue(100)
-        self._judge("ok", outcome, n=result.folders)
+        self._judge("ok", outcome, **figures)
+
+    # -- the keywords that are there -----------------------------------------
+
+    def do_correct(self) -> None:
+        """Choose keywords and better names, have them checked, and ask."""
+        if self.opened is None or self.opened.stopping or self.busy:
+            return
+        page = self.keywords_page
+        selected = {v.keyword.id for v in page.selected()}
+        dialog = CorrectDialog(page.verdicts, selected, self.language, self)
+        wanted = dialog.answers() if self.show_names(dialog) else {}
+        if not wanted:
+            return
+        self.busy = True
+        self._show_summary()
+        worker = CorrectCheckWorker(self.catalog, wanted)
+        self.runner = worker
+        worker.finished.connect(self._correct_checked)
+        worker.failed.connect(self._run_failed)
+        self._start(worker)
+
+    def _correct_checked(self, plan) -> None:
+        self.busy = False
+        self._show_summary()
+        language = self.language
+        lines = [
+            tr("correct_merge" if change.merge else "correct_rename", language).format(
+                o=change.old, n=change.new, p=self._number_text(change.photos)
+            )
+            for change in plan.changes
+        ]
+        if len(lines) > 12:
+            lines[12:] = [tr("rename_more", language).format(n=len(lines) - 12)]
+        if plan.smart:
+            lines += ["", tr("correct_smart", language).format(l=", ".join(plan.smart))]
+        text = tr("correct_confirm", language).format(s="\n".join(lines), l=Path(self.catalog).stem)
+        if self.ask(tr("correct_confirm_title", language), text, tr("correct_yes", language)):
+            self._begin(CorrectWorker(plan, self.reference), self._corrected)
+
+    def _corrected(self, result) -> None:
+        self._log(tr("corrected", self.language).format(n=len(result.pairs), b=result.backup))
+        before = self.names
+        texts = texts_in(self.opened.folders, self.options())
+        after = names.follow(before, self.catalog, result.pairs, texts)
+        if after != before:
+            self._keep(after)
+            self._offer_library_names(self.opened.words)
+            new = [
+                "{o} → {n}".format(o=old, n=better)
+                for old, better in after.texts.items()
+                if old not in before.texts
+            ]
+            if new:
+                self._log(tr("corrected_folders", self.language).format(s="; ".join(new)))
+        self._run_over("outcome_corrected", n=len(result.pairs), p=result.photographs)
+        self._open_library()
 
     def _undone(self, result) -> None:
         self.busy = False

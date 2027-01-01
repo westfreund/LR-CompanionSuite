@@ -15,10 +15,12 @@ from pathlib import Path
 
 import pytest
 
+from lrcompanion.catalog.db import open_catalog
 from lrcompanion.keywordcraft import CheckFailed, KeywordCraftError, default_runs_dir
 from lrcompanion.keywordcraft import apply as writing
 from lrcompanion.keywordcraft import rename as renaming
-from lrcompanion.keywordcraft.apply import apply_plan, genealogy_step, runs, undo
+from lrcompanion.keywordcraft.apply import _recount, apply_plan, genealogy_step, runs, undo
+from lrcompanion.keywordcraft.correct import apply_corrections, plan_corrections
 from lrcompanion.keywordcraft.hints import hints_for, library_names
 from lrcompanion.keywordcraft.main import main
 from lrcompanion.keywordcraft.plan import (
@@ -1121,6 +1123,265 @@ def test_the_list_on_the_command_line_and_as_a_file(words_there, tmp_path, capsy
     assert "Stokholm;;1;Fehler?;" in text and text.splitlines()[0].startswith("Stichwort;Unter;")
 
 
+# -- putting them right (O-53, second step) -----------------------------------
+
+
+def tag_of(builder, path: str) -> int:
+    return next(k.id for k in read_keywords(builder.catalog_path) if k.path == path)
+
+
+def counted(builder) -> dict:
+    return {k.path: k.photos for k in read_keywords(builder.catalog_path)}
+
+
+def correct(builder, tmp_path, **wanted):
+    """Keyword to new name; a double underscore stands for a space."""
+    by_id = {tag_of(builder, old.replace("__", " ")): new for old, new in wanted.items()}
+    plan = plan_corrections(builder.catalog_path, by_id)
+    return apply_corrections(plan, tmp_path / "runs")
+
+
+def without_clocks(path) -> dict:
+    """Everything but the two columns that say when a photograph was touched."""
+    found = everything(path)
+    with sqlite3.connect(str(path)) as db:
+        found["Adobe_images"] = db.execute(
+            "select id_local, rootFile, masterImage from Adobe_images order by 1"
+        ).fetchall()
+        found["AgLibraryKeyword"] = db.execute(
+            "select id_local, id_global, name, lc_name, genealogy, parent from AgLibraryKeyword"
+            " order by 1"
+        ).fetchall()
+        found["AgLibraryKeywordCooccurrence"] = sorted(
+            db.execute("select tag1, tag2, value from AgLibraryKeywordCooccurrence")
+        )
+        found["Adobe_variablesTable"] = []  # the id counter only ever goes up
+    return found
+
+
+def settled(builder) -> None:
+    """Have the derived tables agree from the start, as Lightroom's do."""
+    with open_catalog(builder.catalog_path, writable=True) as conn:
+        _recount(conn, {k.id for k in read_keywords(builder.catalog_path)})
+        conn.connection.commit()
+
+
+def test_renaming_changes_two_columns_of_one_row(words_there, tmp_path):
+    settled(words_there)
+    before = everything(words_there.catalog_path)
+    row = "select * from AgLibraryKeyword where name = '{n}'"
+    (old,) = words_there.query(row.format(n="Stokholm"))
+    result = correct(words_there, tmp_path, Stokholm="Göteborg")
+    (new,) = words_there.query(row.format(n="Göteborg"))
+    assert sum(a != b for a, b in zip(old, new)) == 2
+    after = everything(words_there.catalog_path)
+    assert {t for t in before if before[t] != after[t]} == {"AgLibraryKeyword"}
+    assert words_there.query("select lc_name from AgLibraryKeyword where name = 'Göteborg'") == [
+        ("göteborg",)
+    ]
+    take_back(result.journal)
+    assert everything(words_there.catalog_path) == before
+
+
+def test_merging_moves_the_photographs_and_back(words_there, tmp_path):
+    settled(words_there)
+    shared = words_there.query(
+        "select image from AgLibraryKeywordImage where tag = ? limit 1",
+        (tag_of(words_there, "Stockholm"),),
+    )[0][0]
+    words_there._conn.execute(  # one photograph carries both already
+        "insert into AgLibraryKeywordImage (id_local, image, tag) values (?, ?, ?)",
+        (words_there._new_id(), shared, tag_of(words_there, "Stokholm")),
+    )
+    words_there._conn.commit()
+    settled(words_there)
+    before = without_clocks(words_there.catalog_path)
+    assert counted(words_there)["Stokholm"] == 2
+    result = correct(words_there, tmp_path, Stokholm="Stockholm")
+    found = counted(words_there)
+    assert "Stokholm" not in found and found["Stockholm"] == 5
+    assert found["Orte > Stockholm"] == 0  # the one beside it is meant, not any
+    assert derived_tables_agree(words_there)
+    double = "select 1 from AgLibraryKeywordImage group by image, tag having count(*) > 1"
+    assert not words_there.query(double)
+    take_back(result.journal)
+    assert without_clocks(words_there.catalog_path) == before
+
+
+def test_one_keyword_becomes_several_and_back(words_there, tmp_path):
+    settled(words_there)
+    before = without_clocks(words_there.catalog_path)
+    result = correct(words_there, tmp_path, Stokholm="Stockholm, Schären")
+    found = counted(words_there)
+    assert (found["Stockholm"], found["Schären"]) == (5, 1) and "Stokholm" not in found
+    assert derived_tables_agree(words_there)
+    take_back(result.journal)
+    assert without_clocks(words_there.catalog_path) == before
+
+
+def test_two_that_become_the_same_new_word_end_as_one(words_there, tmp_path):
+    settled(words_there)
+    before = without_clocks(words_there.catalog_path)
+    result = correct(words_there, tmp_path, Stokholm="Göteborg", Stockholm="Göteborg")
+    found = counted(words_there)
+    assert found["Göteborg"] == 5 and not {"Stokholm", "Stockholm"} & set(found)
+    take_back(result.journal)
+    assert without_clocks(words_there.catalog_path) == before
+
+
+def test_a_keyword_elsewhere_in_the_list_is_named_by_its_path(words_there, tmp_path):
+    correct(words_there, tmp_path, Stokholm="Orte > Stockholm")
+    assert counted(words_there)["Orte > Stockholm"] == 1
+
+
+def test_only_the_capitals_can_be_changed(words_there, tmp_path):
+    correct(words_there, tmp_path, Stokholm="STOKHOLM")
+    assert counted(words_there)["STOKHOLM"] == 1
+
+
+@pytest.mark.parametrize(
+    "wanted, said",
+    [
+        ({"Stokholm": ""}, "needs a new name"),
+        ({"Stokholm": "Stokholm"}, "already"),
+        ({"Stokholm": "Nir > gends"}, "neither"),
+        ({"Stokholm": "a|b"}, "neither"),
+        ({"Stokholm": "Stokholm, Hafen"}, "itself"),
+        ({"Stokholm": "Stockholm", "Stockholm": "Göteborg"}, "two runs"),
+        ({"Orte": "Stockholm"}, "below it"),
+    ],
+)
+def test_what_cannot_be_corrected_is_said_beforehand(words_there, wanted, said):
+    by_id = {tag_of(words_there, old): new for old, new in wanted.items()}
+    with pytest.raises(KeywordCraftError, match=said):
+        plan_corrections(words_there.catalog_path, by_id)
+
+
+def test_synonyms_and_people_are_left_to_lightroom(words_there):
+    tag = tag_of(words_there, "Stokholm")
+    words_there._conn.execute(
+        "insert into AgLibraryKeywordSynonym (id_local, keyword, name) values (1, ?, 'x')", (tag,)
+    )
+    words_there._conn.commit()
+    with pytest.raises(KeywordCraftError, match="synonyms"):
+        plan_corrections(words_there.catalog_path, {tag: "Stockholm"})
+    plan_corrections(words_there.catalog_path, {tag: "Göteborg"})  # keeps its row, and them
+    words_there._conn.execute("create table AgLibraryKeywordFace (id_local, tag)")
+    words_there._conn.execute("insert into AgLibraryKeywordFace values (1, ?)", (tag,))
+    words_there._conn.commit()
+    with pytest.raises(KeywordCraftError, match="person"):
+        plan_corrections(words_there.catalog_path, {tag: "Göteborg"})
+
+
+def test_a_smart_collection_with_the_old_word_is_named(words_there):
+    words_there._conn.executescript(
+        "create table AgLibraryCollection (id_local integer primary key, name);"
+        "create table AgLibraryCollectionContent"
+        " (id_local integer primary key, collection, content, owningModule);"
+    )
+    for number, (name, word) in enumerate((("Reise", "Stokholm"), ("Meer", "Stokholmer"))):
+        rules = 's = {{ criteria = "keywords", value = "{w}" }}'.format(w=word)
+        words_there._conn.execute("insert into AgLibraryCollection values (?, ?)", (number, name))
+        words_there._conn.execute(
+            "insert into AgLibraryCollectionContent values (?, ?, ?, 'x')", (number, number, rules)
+        )
+    words_there._conn.commit()
+    tag = tag_of(words_there, "Stokholm")
+    assert plan_corrections(words_there.catalog_path, {tag: "Stockholm"}).smart == ("Reise",)
+
+
+def test_an_error_half_way_leaves_the_library_as_it_was(words_there, tmp_path, monkeypatch):
+    from lrcompanion.keywordcraft import correct as module
+
+    before = everything(words_there.catalog_path)
+
+    def breaks(*_ignored):
+        raise OSError("disk full")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(module, "_delete_keywords", breaks)
+        with pytest.raises(OSError):
+            correct(words_there, tmp_path, Stokholm="Stockholm")
+    assert everything(words_there.catalog_path) == before
+    monkeypatch.setattr(module, "_problem_after", lambda *_ignored: "made up")
+    with pytest.raises(CheckFailed):
+        correct(words_there, tmp_path, Stokholm="Stockholm")
+    assert everything(words_there.catalog_path) == before
+    assert not [run for run in runs(tmp_path / "runs") if run.finished]
+
+
+def test_the_check_notices_a_keyword_that_did_not_go(words_there, tmp_path, monkeypatch):
+    from lrcompanion.keywordcraft import correct as module
+
+    monkeypatch.setattr(module, "_delete_keywords", lambda *_ignored: None)
+    with pytest.raises(CheckFailed):
+        correct(words_there, tmp_path, Stokholm="Stockholm")
+
+
+def test_a_library_changed_since_the_question_is_not_corrected(words_there, tmp_path):
+    plan = plan_corrections(words_there.catalog_path, {tag_of(words_there, "Stokholm"): "X"})
+    words_there.add_keyword("X", parent=words_there.root_keyword)
+    with pytest.raises(KeywordCraftError, match="changed in the meantime"):
+        apply_corrections(plan, tmp_path / "runs")
+
+
+def test_taking_back_keeps_what_lightroom_did_since(words_there, tmp_path):
+    result = correct(words_there, tmp_path, Stokholm="Stockholm")
+    newest = words_there.query("select max(id_local) from AgLibraryKeywordImage")[0][0]
+    words_there._conn.execute("delete from AgLibraryKeywordImage where id_local = ?", (newest,))
+    words_there._conn.commit()
+    take_back(result.journal)
+    found = counted(words_there)
+    assert (found["Stokholm"], found["Stockholm"]) == (0, 4)
+    with pytest.raises(KeywordCraftError, match="already"):
+        take_back(result.journal)
+
+
+def test_taking_back_refuses_where_the_old_word_exists_again(words_there, tmp_path):
+    result = correct(words_there, tmp_path, Stokholm="Stockholm")
+    words_there.add_keyword("Stokholm", parent=words_there.root_keyword)
+    before = everything(words_there.catalog_path)
+    with pytest.raises(KeywordCraftError, match="changed again"):
+        take_back(result.journal)
+    assert everything(words_there.catalog_path) == before
+
+
+def test_an_open_library_is_refused_for_correcting_too(words_there, tmp_path):
+    plan = plan_corrections(words_there.catalog_path, {tag_of(words_there, "Stokholm"): "X"})
+    lock = words_there.catalog_path.with_name(words_there.catalog_path.name + ".lock")
+    lock.write_text("", encoding="utf-8")
+    with pytest.raises(KeywordCraftError):
+        apply_corrections(plan, tmp_path / "runs")
+
+
+def test_the_old_word_does_not_come_back_out_of_a_folder(tmp_path):
+    from lrcompanion.keywordcraft.names import Names, follow, unfollow
+
+    kept = Names("", {"Hafn": "Hafen"})
+    pairs = [("Stokholm", "Stockholm"), ("Hafn", "Anderes")]
+    after = follow(kept, tmp_path / "stokholm.lrcat", pairs, ["Stokholm", "Hafn", "Nacht"])
+    assert after.texts == {"Hafn": "Hafen", "Stokholm": "Stockholm"}  # decided stays decided
+    assert after.library == "Stockholm"
+    assert unfollow(after, [("Stockholm", "Stokholm")]).texts == kept.texts
+
+
+def test_correcting_on_the_command_line(words_there, capsys, monkeypatch):
+    catalog = str(words_there.catalog_path)
+    asked = ["correct", catalog, "--keyword", "stokholm", "--to", "Stockholm", "--lang", "en"]
+    monkeypatch.setattr("builtins.input", lambda _question: "n")
+    assert main(asked) == 0
+    assert "Nothing was done" in capsys.readouterr().out and "Stokholm" in counted(words_there)
+    assert main([*asked, "--yes"]) == 0
+    assert "merged" in capsys.readouterr().out and "Stokholm" not in counted(words_there)
+    assert main(["runs", "--details", "--lang", "en"]) == 0
+    said = capsys.readouterr().out
+    assert "1 keyword(s) corrected" in said and "Stokholm -> Stockholm" in said
+    journal = runs(default_runs_dir())[0].journal
+    assert main(["undo", journal, "--lang", "en"]) == 0
+    assert "as they were" in capsys.readouterr().out and counted(words_there)["Stokholm"] == 1
+    assert main([*asked[:3], "Stockholm", *asked[4:], "--yes"]) != 0  # two of that name
+
+
 def test_a_cell_is_never_a_formula(tmp_path):
     write_csv(tmp_path / "x.csv", review([Keyword(1, "=1+1", (), 9, 0)]))
     assert "'=1+1" in (tmp_path / "x.csv").read_text("utf-8-sig")
@@ -1485,6 +1746,40 @@ def test_the_page_of_keywords(application, words_there, window, tmp_path):
     assert (
         "1 rot" in window.tabs.tabText(1) and table.horizontalHeaderItem(NAME).text() == "Stichwort"
     )
+
+
+def test_keywords_are_corrected_from_the_window(application, words_there, window):
+    from lrcompanion.keywordcraft.gui.names import BECOMES, TEXT
+
+    page, seen = window.keywords_page, []
+    page.table.selectRow(0)  # the red one
+
+    def answer(dialog) -> bool:
+        shown = [r for r in range(dialog.table.rowCount()) if not dialog.table.isRowHidden(r)]
+        seen.append([dialog.table.item(r, TEXT).text() for r in shown])
+        assert dialog.answers() == {}  # nothing is ticked beforehand
+        assert dialog.table.item(0, BECOMES).text() == "Stockholm"
+        dialog.tick_button.click()
+        return True
+
+    window.show_names = answer
+    window.ask = lambda title, text, yes: seen.append(text) or False
+    page.correct_button.click()
+    until(application, lambda: len(seen) == 2 and not window.threads)
+    assert seen[0] == ["Stokholm"] and "1 photos get “Stockholm”" in seen[1]
+    assert "Stokholm" in counted(words_there)  # said no
+
+    window.ask = lambda title, text, yes: True
+    page.correct_button.click()
+    until(application, lambda: "Stokholm" not in counted(words_there) and not window.threads)
+    assert window.verdict[:2] == ("ok", "outcome_corrected")
+    assert "red" not in window.tabs.tabText(1)
+    assert all(v.keyword.name != "Stokholm" for v in page.verdicts)
+
+    window.undo_button.click()
+    until(application, lambda: "Stokholm" in counted(words_there) and not window.threads)
+    assert window.verdict[:2] == ("ok", "outcome_corrected_back")
+    assert "1 red" in window.tabs.tabText(1)
 
 
 def descending():

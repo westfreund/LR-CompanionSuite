@@ -247,6 +247,7 @@ def _shoot_names(window, language: str) -> None:
     for name, height, action in (
         ("names", 330, window.do_names),
         ("folders", 290, window.do_rename),
+        ("correct", 220, window.do_correct),
     ):
         target = IMAGES / "keywordcraft-{n}-{lang}.png".format(n=name, lang=language)
 

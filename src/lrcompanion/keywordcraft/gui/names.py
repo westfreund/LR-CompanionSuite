@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT OR GPL-3.0-or-later
 
 from __future__ import annotations
 
-from typing import Dict, List, Mapping, NamedTuple, Optional, Sequence
+from typing import Collection, Dict, List, Mapping, NamedTuple, Optional, Sequence
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 from ..hints import LONG, Hint, hints_for
 from ..plan import Folder
 from ..rename import composed, last_name
+from ..review import GREEN, Verdict, explain
 from ..words import key_of
 from .i18n import tr
 
@@ -173,6 +174,43 @@ def _reason(hint: Optional[Hint], language: str) -> str:
         return ""
     key = "why_long_open" if hint.why == LONG and not hint.proposal else "why_" + hint.why
     return tr(key, language).format(n=hint.photos)
+
+
+class CorrectDialog(WorkList):
+    """The keywords the library has, to be renamed or merged."""
+
+    def __init__(
+        self,
+        verdicts: Sequence[Verdict],
+        selected: Collection[int] = (),
+        language: str = "en",
+        parent=None,
+    ):
+        """*selected* are the ids of those marked on the page; they come first."""
+        self.now = {v.keyword.id: v.keyword.name for v in verdicts}
+        rows = [
+            Row(
+                v.keyword.id,
+                v.keyword.path,
+                (v.proposal if v.level != GREEN else "") or v.keyword.name,
+                explain(v, language),
+                v.keyword.photos,
+                worth_it=v.keyword.id in selected if selected else bool(v.proposal),
+            )
+            for v in verdicts
+        ]
+        rows.sort(key=lambda row: not row.worth_it)
+        words = ("correct_title", "correct_explain", "correct_col", "rename_use")
+        super().__init__(rows, language, words, parent)
+
+    def _tick_proposals(self) -> None:
+        for number, row in enumerate(self.rows):
+            if row.worth_it and self.table.item(number, BECOMES).text() != self.now[row.key]:
+                self.table.item(number, TEXT).setCheckState(Qt.Checked)
+
+    def answers(self) -> Dict[int, str]:
+        """What every ticked keyword is to become, by id."""
+        return {tag: text for tag, text in self._ticked().items() if text != self.now[tag]}
 
 
 class FoldersDialog(WorkList):

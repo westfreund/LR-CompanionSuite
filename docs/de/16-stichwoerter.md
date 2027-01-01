@@ -1,6 +1,6 @@
 # LR-KeywordCraft — Stichwörter aus den Ordnernamen
 
-**Revision r54.0.0 · Build-Datum 2027-01-01**
+**Revision r55.0.0 · Build-Datum 2027-01-01**
 
 Wer Fotos nach Datum und Anlass ablegt, hat schon aufgeschrieben, was sie
 zeigen, nur nicht dort, wo Lightroom sucht. `2026-11/2026-11-20 Bilderschule`
@@ -17,9 +17,9 @@ in der Bibliothek `Fujifilm` sagt fünf Dinge:
 LR-KeywordCraft gibt sie jedem Foto in den gewählten Ordnern, soweit sie
 fehlen.
 
-> **An Stichwörtern ergänzt es nur.** Kein vorhandenes Stichwort wird geändert oder entfernt,
-> keine Bilddatei angefasst. Nur *Ordner umbenennen…* ändert Vorhandenes, und das
-> nur auf ausdrücklichen Wunsch. Vorher wird die Bibliotheksdatei kopiert und die
+> **Das Ergänzen ändert kein vorhandenes Stichwort**, und eine Bilddatei wird nie angefasst.
+> Nur *Berichtigen…* und *Ordner umbenennen…* ändern Vorhandenes, und das nur auf
+> ausdrücklichen Wunsch. Vorher wird die Bibliotheksdatei kopiert und die
 > Kopie geprüft, und jeder Lauf lässt sich zurücknehmen.
 
 ![Das LR-KeywordCraft-Fenster](../images/keywordcraft-de.png)
@@ -107,7 +107,7 @@ die häufigere. Ist die falsch, zuerst das Stichwort in Lightroom umbenennen.
 ## Die Stichwörter, die es schon gibt
 
 Die zweite Seite, ***Vorhandene Stichwörter***, zeigt alle Stichwörter der Bibliothek mit
-der Zahl ihrer Fotos. **Sie ändert nichts in der Bibliothek.**
+der Zahl ihrer Fotos. Das Ansehen ändert nichts in der Bibliothek.
 
 ![Die vorhandenen Stichwörter](../images/keywordcraft-keywords-de.png)
 
@@ -128,9 +128,46 @@ ist eine Vermutung: Die häufigere Schreibweise ist nicht immer die richtige.
 - ***Als Liste speichern…*** schreibt, was gerade zu sehen ist, in eine CSV-Datei für eine
   Tabellenkalkulation.
 
-Was falsch ist, vorerst in Lightroom berichtigen, in der Stichwortliste; von hier aus geht
-es im nächsten Schritt (O-53). Solange Lightroom die Bibliothek offen hat, bleibt die Seite
-leer.
+Solange Lightroom die Bibliothek offen hat, bleibt die Seite leer.
+
+### Berichtigen
+
+> **Neu und in Lightroom noch nicht bestätigt.** Bitte zuerst an einer
+> [Testbibliothek](#dasselbe-für-das-berichtigen) ausprobieren.
+
+![Stichwörter berichtigen](../images/keywordcraft-correct-de.png)
+
+1. Ein oder mehrere Stichwörter auswählen und ***Berichtigen…*** klicken. Ohne Auswahl zeigt
+   die Liste alle, zu denen es einen Vorschlag gibt.
+2. Ankreuzen, was sich ändern soll; ein Doppelklick auf *Wird zu* lässt dich etwas anderes
+   eintippen.
+3. *Weiter…* sagt zu jedem, was geschehen wird, und fragt nach.
+
+| Was du eintippst | Was geschieht |
+| --- | --- |
+| einen neuen Namen | das Stichwort wird **umbenannt**; seine Fotos behalten es |
+| den Namen eines Stichworts, das in der Liste daneben steht | beide werden **zusammengeführt**: Die Fotos bekommen jenes, das falsche entfällt |
+| eine Stelle in der Liste, `Orte > Stockholm` | mit genau diesem zusammengeführt |
+| mehrere Namen mit Kommas | die Fotos bekommen jeden davon, das alte entfällt |
+
+Lightroom selbst lehnt es ab, ein Stichwort auf einen vorhandenen Namen umzubenennen.
+Zusammenführen heißt dort: das richtige vergeben und das falsche löschen. Genau das geschieht
+hier in einem Zug.
+
+- **Smart-Sammlungen** haben den Text eines Stichworts in ihren Regeln. Kommt ein altes Wort
+  darin vor, nennt die Rückfrage sie; die Regeln bitte in Lightroom anpassen.
+- **In Ordnernamen** steht eventuell noch das alte Wort. Dann wird die Berichtigung für diese
+  Bibliothek gemerkt, damit *Stichwörter ergänzen…* es nicht zurückbringt.
+- **Die Bilddateien** behalten das alte Wort, falls es je in sie gespeichert wurde. Danach in
+  Lightroom *Metadaten > Metadaten in Datei speichern* wählen und sie vorher nicht aus den
+  Dateien *lesen*.
+- Abgelehnt wird, was in Lightroom besser aufgehoben ist: Stichwörter von Personen aus der
+  Gesichtserkennung, und das Zusammenführen eines Stichworts mit Synonymen oder mit weiteren
+  Stichwörtern darunter.
+
+*Letzten Lauf zurücknehmen…* gibt dem alten Stichwort seine Fotos zurück. Ein Foto, dem das
+neue seitdem in Lightroom abgenommen wurde, bleibt außen vor. Gibt es das alte Wort
+inzwischen wieder, wird nichts geändert.
 
 ## Ordner umbenennen
 
@@ -191,6 +228,7 @@ lrkey names   KATALOG --folder 2026-11      # welche Texte einen zweiten Blick v
 lrkey plan    KATALOG --folder 2026-11      # welche Stichwörter wo fehlen
 lrkey apply   KATALOG --folder 2026-11      # ergänzen, nach Rückfrage
 lrkey keywords KATALOG                      # seine Stichwörter, und welche falsch aussehen
+lrkey correct KATALOG --keyword Hafn --to Hafen           # umbenennen oder zusammenführen, nach Rückfrage
 lrkey rename  KATALOG --folder 2026-11/Hafn --to Hafen    # Ordner umbenennen, nach Rückfrage
 lrkey runs                                  # alle früheren Läufe
 lrkey runs --details                        # dazu, was jeder getan hat
@@ -215,8 +253,8 @@ lrkey undo    JOURNAL [JOURNAL …]           # zurücknehmen, den neuesten zuer
 `keywords` zeigt die auffälligen; `--all` zeigt auch die übrigen, `--csv DATEI` schreibt
 alle in eine Datei.
 
-`rename` nimmt `--folder` und `--to` auch mehrfach, immer paarweise. `apply` und
-`rename` kennen außerdem `--yes` (nicht nachfragen) und `--runs-dir` (wohin
+`rename` nimmt `--folder` und `--to` auch mehrfach, immer paarweise, ebenso `correct` mit
+`--keyword` und `--to`. `apply`, `correct` und `rename` kennen außerdem `--yes` (nicht nachfragen) und `--runs-dir` (wohin
 Sicherung und Journal kommen).
 
 ## Wie ein Name gelesen wird
@@ -253,6 +291,11 @@ verglichen.
 Vergleich hatte sich kein einziger von 10.027 gespeicherten XMP-Blöcken
 geändert. Sollen die Stichwörter in die Dateien, in Lightroom die Fotos
 markieren und *Metadaten > Metadaten in Datei speichern* wählen (⌘S / Strg+S).
+
+**Das Berichtigen** ist an einer Testbibliothek abgelesen, verglichen vor und nach jedem
+Schritt in Lightroom. Umbenennen ändert den Namen in der Zeile des Stichworts, sonst nichts.
+Zusammenführen schreibt die Zuordnungen an das richtige Stichwort, entfernt die des falschen
+samt seiner Zeile und zählt die beiden Tabellen neu.
 
 ## Sicherheit und der Weg zurück
 
@@ -305,6 +348,16 @@ schon tragen. Den Ordner danach löschen.
 | 4 | Lightroom schließen, *Letzten Lauf zurücknehmen…* | grüne Ampel, der alte Name im Finder |
 | 5 | In Lightroom öffnen | der alte Name, wieder ohne Fragezeichen |
 
+### Dasselbe für das Berichtigen
+
+| Schritt | Was zu tun ist | Was zu sehen sein sollte |
+| --- | --- | --- |
+| 1 | Lightroom schließen. Die Testbibliothek wählen, Seite *Vorhandene Stichwörter*. Ein Stichwort mit vielen Fotos auswählen, *Berichtigen…*, neuen Namen eintippen | grüne Ampel |
+| 2 | Ein anderes auswählen, *Berichtigen…*, den Namen eines vorhandenen **dritten** eintippen | die Rückfrage sagt, dass die Fotos dieses bekommen; grüne Ampel |
+| 3 | In Lightroom öffnen | der neue Name; das zusammengeführte Stichwort ist weg, das dritte hat seine Fotos; keine Meldung |
+| 4 | Lightroom schließen, *Verlauf…*, beide Läufe ankreuzen und zurücknehmen | grüne Ampel |
+| 5 | In Lightroom öffnen | alle Stichwörter wie vorher, mit richtigen Zahlen |
+
 ## Grenzen
 
 - Nachgewiesen an Bibliotheken mit Stand 1504001. Ein neuerer wird gemeldet,
@@ -313,8 +366,8 @@ schon tragen. Den Ordner danach löschen.
   irgendeines geben, schließen, erneut prüfen.
 - Der Stammordner lässt sich nur in Lightroom umbenennen. Der Index von
   LR-MetaSearch kennt neue Ordnernamen erst nach dem Auffrischen.
-- Stichwörter werden nie unter ein Oberstichwort gehängt, nie umbenannt und nie
-  zusammengelegt.
+- Neue Stichwörter werden nie unter ein Oberstichwort gehängt. Eines ganz zu löschen bleibt
+  Lightroom überlassen.
 - Eine Smart-Sammlung oder Suche nach Stichwörtern sieht die neuen erst, wenn
   Lightroom die Bibliothek wieder geöffnet hat.
 - Der Index von LR-MetaSearch kennt sie, sobald die Bibliothek dort aufgefrischt

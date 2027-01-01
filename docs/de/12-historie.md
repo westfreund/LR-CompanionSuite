@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r54.0.0 · Build-Datum 2027-01-01**
+**Revision r55.0.0 · Build-Datum 2027-01-01**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -158,6 +158,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r52.0.0** | 01.01.2027 | Türschild | O-52: Ordner umbenennen, auf der Platte und in der Bibliothek zugleich, von Andreas vorgeschlagen. Was Lightroom dabei ändert, stand schon in seinen eigenen Sicherungen: sechs umbenannte Ordner, und nur ihr Pfad war anders. Dieselben Kataloge zeigten eine Falle: Auf einem exFAT-Laufwerk besteht `ü` aus zwei Zeichen, auf der internen Platte aus einem, und der Katalog folgt immer der Platte; der neue Name wird deshalb von dort zurückgelesen. Ebenfalls auf Andreas' Vorschlag liegen die gemerkten Berichtigungen jetzt neben der Bibliothek statt in den Einstellungen des Rechners. |
 | **r53.0.0** | 01.01.2027 | Fahrtenbuch | Das Umbenennen ist in Lightroom bestätigt. Nach dem Zurücknehmen fragte Andreas nach einer Liste der früheren Läufe und der Möglichkeit, einen oder mehrere zurückzunehmen; bis dahin bot das Fenster nur den letzten an. Die Protokolle enthielten schon alles. Mehrere gehen immer vom neuesten zum ältesten, denn ein zweimal umbenannter Ordner findet nur so zu seinem ersten Namen zurück. |
 | **r54.0.0** | 01.01.2027 | Sichtung | O-53, erster Schritt: die Stichwörter, die eine Bibliothek schon hat, auf einer eigenen Seite, mit den Ampelfarben, die Andreas sich gewünscht hat. Rot bleibt zwei Fällen vorbehalten, einer Schreibweise mit klarer Mehrheit gegen sich und demselben Wort zweimal an einer Stelle; eine Liste, die überall rot ist, liest niemand. Dasselbe Wort unter einem anderen Oberstichwort war als rot geplant und wurde gelb, denn Lightroom erlaubt es, und manche machen es mit Absicht. |
+| **r55.0.0** | 01.01.2027 | Rotstift | O-53, zweiter Schritt: Stichwörter umbenennen und zusammenführen. In 58 Sicherungen von Lightroom war kein einziges umbenanntes oder gelöschtes Stichwort, an dem es sich hätte ablesen lassen; also hat Andreas jeden Schritt an der Testbibliothek von Hand gemacht, und verglichen wurde vorher und nachher. Lightroom lehnt es ab, auf einen vorhandenen Namen umzubenennen; das Zusammenführen bietet also das Werkzeug und Lightroom nicht. Was nicht zu sehen war, wird abgelehnt: Personen, und Zusammenführen bei Synonymen oder Stichwörtern darunter. |
 
 ---
 
@@ -627,12 +628,14 @@ anders vermerkt.
 | 01.01.2027 | eine Kopie der Testbibliothek samt Fotos auf einem exFAT-Abbild | vier Ordner in einem Lauf umbenannt, ineinander liegende, mit Umlauten und nur in der Großschreibung geändert; danach zurückgenommen | nur `AgLibraryFolder` geändert, Schreibweise in Katalog und Platte gleich, Begleitdateien mitgewandert; danach jede Tabelle und jeder Pfad wie vorher |
 | 01.01.2027 | die Testbibliothek, durch Andreas, r52.0.0 | einen Ordner umbenannt, in Lightroom geöffnet, zurückgenommen, wieder in Lightroom geöffnet; danach nur lesend mit beiden Sicherungen verglichen | **bestanden**: vom Werkzeug nur `AgLibraryFolder` geändert, alles andere sind Lightrooms eigene Anzeige-Einstellungen; alle 20 Fotos am verzeichneten Ort, Katalog unbeschädigt |
 | 01.01.2027 | neun echte Bibliotheken, nur gelesen | jedes Stichwort von r54.0.0 beurteilt | 3 rot, dem Anschein nach alle echte Tippfehler; 32 gelb, meist an keinem oder nur an einem Foto. Andreas hat die Liste noch nicht durchgesehen |
+| 01.01.2027 | die Testbibliothek, durch Andreas in Lightroom | ein Stichwort umbenannt, einen vorhandenen Namen versucht, ein anderes allen 20 Fotos gegeben, eines allen abgenommen; vorher und nachher verglichen | Umbenennen ändert nur die Zeile des Stichworts; ein vorhandener Name wird abgelehnt; Abnehmen entfernt die Zeilen und senkt die abgeleiteten Tabellen. Das Löschen eines Stichworts selbst war nicht zu sehen, seine Zeile stand noch da |
+| 01.01.2027 | Kopien zweier echter Bibliotheken und der Testbibliothek, zwei davon auf einem exFAT-Abbild | mit r55.0.0 umbenannt, zusammengeführt und aufgeteilt, bis zu 1.442 Fotos, dann zurückgenommen | nur die sechs erwarteten Tabellen geändert; danach alle Stichwörter und Zuordnungen wie zuvor. **Noch nicht in Lightroom geöffnet** |
 
 Jeder Zyklus endete bitidentisch am Ausgangszustand: zehn Katalogtabellen, alle
 Pfade und alle 51.063 Dateien auf der Platte.
 
 **Die meisten Fehler, die zählten, fanden echte Läufe, nicht die Testsuite.**
-Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.191 Tests. Das
+Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.215 Tests. Das
 Muster hielt bis zum Schluss: Jeder Eintrag ab dem 17. September begann damit,
 dass Andreas das Werkzeug benutzte und berichtete, was er sah.
 

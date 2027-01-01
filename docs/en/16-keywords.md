@@ -1,6 +1,6 @@
 # LR-KeywordCraft — keywords out of the folder names
 
-**Revision r54.0.0 · Build date 2027-01-01**
+**Revision r55.0.0 · Build date 2027-01-01**
 
 Whoever files photographs by date and occasion has written down what they show
 already, only not where Lightroom searches. `2026-11/2026-11-20 Bilderschule`
@@ -17,9 +17,9 @@ in the library `Fujifilm` states five things:
 LR-KeywordCraft gives them to every photograph in the folders you choose,
 wherever they are missing.
 
-> **Of keywords, it only adds.** No keyword that is there is changed or removed, no image
-> file is touched. Only *Rename folders…* changes what exists, and only when you
-> ask for it. The library file is copied and the copy checked first, and
+> **Adding keywords changes none that are there**, and no image file is ever touched. Only
+> *Correct…* and *Rename folders…* change what exists, and only when you ask for it. The
+> library file is copied and the copy checked first, and
 > every run can be taken back.
 
 ![The LR-KeywordCraft window](../images/keywordcraft-en.png)
@@ -99,7 +99,7 @@ rename the keyword in Lightroom first.
 ## The keywords that are there already
 
 The second page, ***Keywords in the library***, lists every keyword of the library with
-its number of photographs. **It changes nothing in the library.**
+its number of photographs. Looking changes nothing in the library.
 
 ![The keywords in the library](../images/keywordcraft-keywords-en.png)
 
@@ -118,8 +118,43 @@ more frequent spelling is not always the right one.
   the library, `Fujifilm.lrkey.json`. *Point out again* takes that back.
 - ***Save as list…*** writes what is shown to a CSV file for a spreadsheet.
 
-Correct what is wrong in Lightroom for now, in the keyword list; doing it from here is the
-next step (O-53). While Lightroom has the library open the page stays empty.
+While Lightroom has the library open the page stays empty.
+
+### Correcting them
+
+> **New, and not yet confirmed in Lightroom.** Please try it on a
+> [test library](#the-same-for-correcting) first.
+
+![Correcting keywords](../images/keywordcraft-correct-en.png)
+
+1. Select one or several keywords and click ***Correct…***. With nothing selected the list
+   shows all keywords there is a proposal for.
+2. Tick what is to change; double-click *Becomes* to type something else.
+3. *Next…* says what will happen to each, and asks.
+
+| What you type | What happens |
+| --- | --- |
+| a new name | the keyword is **renamed**; its photographs keep it |
+| the name of a keyword beside it in the list | the two are **merged**: the photographs get that one, the wrong one goes |
+| a place in the list, `Places > Stockholm` | merged with exactly that one |
+| several names with commas | the photographs get each of them, the old one goes |
+
+Lightroom itself refuses to rename a keyword to a name that exists. Merging there means
+giving the right keyword and deleting the wrong one, which is what is done here in one go.
+
+- **Smart collections** keep the text of a keyword in their rules. Those that name an old
+  word are listed in the question; change their rules in Lightroom.
+- **Folder names** may still say the old word. The correction is then remembered for the
+  library, so that *Add keywords…* does not bring it back.
+- **The picture files** keep the old word if it was ever saved into them. Use *Metadata >
+  Save Metadata to Files* in Lightroom afterwards, and do not *read* it from the files
+  before.
+- Refused, and better done in Lightroom: keywords of people from face recognition, and
+  merging one that has synonyms or other keywords below it.
+
+*Take back last run…* gives the old keyword its photographs back. One that has lost the new
+keyword in Lightroom since then is left out. If the old word exists again by then, nothing
+is changed.
 
 ## Renaming folders
 
@@ -177,6 +212,7 @@ lrkey names   CATALOG --folder 2026-11      # which texts deserve a second look
 lrkey plan    CATALOG --folder 2026-11      # which keywords are missing where
 lrkey apply   CATALOG --folder 2026-11      # add them, after asking
 lrkey keywords CATALOG                      # the keywords it has, and which look wrong
+lrkey correct CATALOG --keyword Hafn --to Hafen           # rename or merge, after asking
 lrkey rename  CATALOG --folder 2026-11/Hafn --to Hafen    # rename a folder, after asking
 lrkey runs                                  # every earlier run
 lrkey runs --details                        # and what each of them did
@@ -201,8 +237,8 @@ lrkey undo    JOURNAL [JOURNAL …]           # take back, the newest first
 `keywords` shows the conspicuous ones; `--all` shows the others too, `--csv FILE` writes
 all of them to a file.
 
-`rename` takes `--folder` and `--to` more than once, always in pairs. `apply` and
-`rename` also take `--yes` (do not ask) and `--runs-dir` (where backup and
+`rename` takes `--folder` and `--to` more than once, always in pairs, and so does `correct`
+with `--keyword` and `--to`. `apply`, `correct` and `rename` also take `--yes` (do not ask) and `--runs-dir` (where backup and
 journal go).
 
 ## How a name is read
@@ -237,6 +273,11 @@ assignments made in between, were compared table by table.
 comparison not one of 10,027 stored XMP blocks had changed. To put the keywords
 into the files, select the photographs in Lightroom and use *Metadata > Save
 Metadata to Files* (⌘S / Ctrl+S).
+
+**Correcting** was read off a test library, compared before and after each step in
+Lightroom. Renaming changes the name in the keyword's own row and nothing else. Merging
+writes the assignments to the right keyword, removes those of the wrong one and its row,
+and counts the two tables afresh.
 
 ## Safety, and the way back
 
@@ -288,6 +329,16 @@ Delete the folder afterwards.
 | 4 | Close Lightroom, *Take back last run…* | a green lamp, the old name in the Finder |
 | 5 | Open it in Lightroom | the old name, again without a question mark |
 
+### The same for correcting
+
+| Step | What to do | What should be seen |
+| --- | --- | --- |
+| 1 | Close Lightroom. Choose the test library, page *Keywords in the library*. Select a keyword on many photographs, *Correct…*, type a new name | a green lamp |
+| 2 | Select another one, *Correct…*, type the name of a **third** that exists | the question says the photographs get it; a green lamp |
+| 3 | Open it in Lightroom | the new name; the merged keyword is gone, the third has its photographs; no message |
+| 4 | Close Lightroom, *History…*, tick both runs, take them back | a green lamp |
+| 5 | Open it in Lightroom | all keywords as before, with the right counts |
+
 ## Limits
 
 - Verified on libraries of version 1504001. A newer one is announced and not
@@ -296,7 +347,8 @@ Delete the folder afterwards.
   Lightroom, close it, check again.
 - The root folder can only be renamed in Lightroom. LR-MetaSearch's index knows new
   folder names only once it has been refreshed.
-- Keywords are never nested under a parent, and never renamed or merged.
+- New keywords are never nested under a parent. Deleting one altogether is left to
+  Lightroom.
 - A smart collection or a search over keywords sees the new ones only after
   Lightroom has opened the library again.
 - LR-MetaSearch's index knows them once the library has been refreshed there.

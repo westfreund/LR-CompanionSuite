@@ -34,7 +34,8 @@ from ..journal import Journal, build_journal_path, journal_header
 from ..logging_setup import get_logger
 from . import CheckFailed, KeywordCraftError
 from . import apply as writing
-from .apply import RENAME, TOOL, Progress
+from .apply import CORRECT, RENAME, TOOL, Progress, composed
+from .correct import take_back_corrections
 from .hints import SIMILAR, hints_for
 from .plan import Folder, blocking, check_library, libraries_in_the_index, read_folders, texts_in
 from .words import Options, key_of
@@ -89,10 +90,6 @@ def last_name(path: str) -> str:
 def _above(path: str) -> str:
     head = path.rstrip("/").rpartition("/")[0]
     return head + "/" if head else ""
-
-
-def composed(text: str) -> str:
-    return unicodedata.normalize("NFC", text)
 
 
 def _checked_name(name: str) -> str:
@@ -567,11 +564,13 @@ def take_back_renames(
 
 
 def take_back(journal_path: str | Path, reference: str = "", progress: Progress = None):
-    """Undo a run of either kind; the journal says which it was."""
+    """Undo a run of any kind; the journal says which it was."""
     path = Path(journal_path)
     start = writing.story(path)[0] if path.is_file() else None
     if start is not None and start["plan"].get("kind") == RENAME:
         return take_back_renames(path, reference, progress)
+    if start is not None and start["plan"].get("kind") == CORRECT:
+        return take_back_corrections(path, reference, progress)
     return writing.undo(path, reference, progress)
 
 

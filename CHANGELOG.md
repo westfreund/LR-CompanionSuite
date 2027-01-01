@@ -16,6 +16,32 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [55.0.0] — 2027-01-01
+
+"Rotstift": LR-KeywordCraft renames the keywords a library has and merges two that mean
+the same.
+
+### Added
+
+- **Correct…** on the page with the keywords, and `lrkey correct` (O-53, second step). The
+  name of a keyword that is there already merges the two; a comma makes several out of one.
+  Backup, journal, check and taking back as for every run.
+- Smart collections whose rules name an old word are pointed out before anything is written.
+- Where a folder name still says the old word, the correction is remembered, so that the
+  next run does not bring it back.
+
+### Changed
+
+- The traffic light, the log, *History…* and *Take back last run…* are below both pages.
+
+### Not yet confirmed
+
+- What a correction leaves behind has not been opened in Lightroom yet.
+
+### Tests
+
+1,215 in all.
+
 ## [54.0.0] — 2027-01-01
 
 "Sichtung": LR-KeywordCraft lists the keywords a library has and says which of them

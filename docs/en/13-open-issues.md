@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r54.0.0 · Build date 2027-01-01**
+**Revision r55.0.0 · Build date 2027-01-01**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -1179,7 +1179,12 @@ library and not reported again.
 **Step 1 done in r54.0.0:** the page that only reads, `lrkey keywords` and the list as a
 file; described in chapter 16.
 
-**Next, step 2:** renaming and merging. First read off Lightroom's backups what it writes.
+**Step 2 built in r55.0.0:** renaming, merging and splitting, `lrkey correct`. The backups
+held no example, so it was read off the test library, step by step.
+
+**Open:** the confirmation in Lightroom, together on the test library. The steps are in
+chapter 16. Until then, not on a real library. Left to Lightroom: people, and merging a
+keyword with synonyms or with keywords below it.
 
 ### O-20 · Localisation beyond EN/DE
 `rules.py` holds month and weekday names in a dictionary keyed by language, and

@@ -41,9 +41,9 @@ TEXT = {
     ),
     "keywordcraft_what": (
         "Turn what the folder names already say — text, date, year, month, library — "
-        "into keywords on the photographs. Only adds, and every run can be taken back.",
+        "into keywords on the photographs. Corrects them, too; every run can be taken back.",
         "Was die Ordnernamen schon sagen — Text, Datum, Jahr, Monat, Bibliothek — als "
-        "Stichwörter an die Fotos hängen. Ergänzt nur, und jeder Lauf ist zurücknehmbar.",
+        "Stichwörter an die Fotos hängen. Berichtigt sie auch; jeder Lauf ist zurücknehmbar.",
     ),
     "cannot_open": (
         "{n} could not be opened. The log says why.",

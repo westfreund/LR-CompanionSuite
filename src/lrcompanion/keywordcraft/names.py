@@ -15,10 +15,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Mapping, NamedTuple, Optional, Tuple
+from typing import Iterable, Mapping, NamedTuple, Optional, Tuple
 
 from ..config import config_dir
 from ..logging_setup import get_logger
+from .words import key_of
 
 log = get_logger("keywordcraft.names")
 
@@ -94,6 +95,34 @@ def load(catalog: str | Path) -> Names:
         if kept is not None:
             return _names(kept)
     return Names()
+
+
+def follow(
+    names: Names, catalog: str | Path, pairs: Iterable[Tuple[str, str]], texts: Iterable[str]
+) -> Names:
+    """*names*, after keywords of the library went from old to new.
+
+    The folders still say the old word, and the next run would bring it back.
+    So it is remembered like a correction somebody typed; what somebody did
+    decide about a text stays.
+    """
+    decided, library = dict(names.texts), names.library
+    known = {key_of(text) for text in decided}
+    for old, new in pairs:
+        for text in texts:
+            if key_of(text) == key_of(old) and key_of(text) not in known and text != new:
+                decided[text] = new
+        if key_of(library or Path(catalog).stem) == key_of(old) and "," not in new:
+            library = new
+    return names._replace(library=library, texts=decided)
+
+
+def unfollow(names: Names, pairs: Iterable[Tuple[str, str]]) -> Names:
+    """The same back again; *pairs* are new and old, as an undo reports them."""
+    undone = {(key_of(old), new) for new, old in pairs}
+    return names._replace(
+        texts={t: new for t, new in names.texts.items() if (key_of(t), new) not in undone}
+    )
 
 
 def save(catalog: str | Path, names: Names) -> Path:

@@ -15,8 +15,9 @@ from ..preferences import language as preferred_language
 from ..rules import MONTH_NAMES
 from . import KeywordCraftError, default_runs_dir
 from .apply import apply_plan, details, runs
+from .correct import CorrectionResult, apply_corrections, plan_corrections
 from .hints import LONG, PARTS, SIMILAR, hints_for
-from .names import Names, load
+from .names import Names, follow, load, save, unfollow
 from .plan import (
     KeywordPlan,
     blocking,
@@ -148,6 +149,20 @@ def add_subcommands(inner, add_global_flags) -> None:
     p_keywords.add_argument("--all", action="store_true", help="the inconspicuous ones too")
     p_keywords.add_argument("--csv", default="", metavar="FILE", help="write all of them to a file")
     add_global_flags(p_keywords)
+
+    p_correct = inner.add_parser(
+        "correct", help="rename keywords, or merge them into one that is there; asks first"
+    )
+    p_correct.add_argument("catalog", help="the library's .lrcat file")
+    p_correct.add_argument(
+        "--keyword", action="append", required=True, metavar="KEYWORD", help="the one to correct"
+    )
+    p_correct.add_argument(
+        "--to", action="append", required=True, metavar="NAME", help="what it becomes"
+    )
+    p_correct.add_argument("--yes", action="store_true", help="do not ask")
+    p_correct.add_argument("--runs-dir", default="", metavar="DIR", help="backup and journal")
+    add_global_flags(p_correct)
 
     p_rename = inner.add_parser(
         "rename", help="give folders a better name, on the disk and in the library together"
@@ -403,6 +418,76 @@ def _keywords(args, language: str) -> int:
     return OK
 
 
+def _correct(args, language: str) -> int:
+    if len(args.keyword) != len(args.to):
+        raise KeywordCraftError(
+            "every --keyword needs its --to", "zu jedem --keyword gehört ein --to"
+        )
+    reference = reference_from_index()
+    runs_dir = Path(args.runs_dir).expanduser() if args.runs_dir else default_runs_dir()
+    stopping = blocking(check_library(args.catalog, runs_dir, reference))
+    if stopping:
+        for check in stopping:
+            print("  x " + check.message(language))
+        return ERROR
+    there, wanted = read_keywords(args.catalog), {}
+    for text, new in zip(args.keyword, args.to):
+        # As written first: two that differ only in case can be told apart.
+        hits = [k for k in there if text in (k.name, k.path)]
+        hits = hits or [k for k in there if key_of(text) in (key_of(k.name), key_of(k.path))]
+        if len(hits) != 1:
+            raise KeywordCraftError(
+                "{n} keywords called {k}; `lrkey keywords --all` lists them".format(
+                    n=len(hits), k=text
+                ),
+                "{n} Stichwörter namens {k}; `lrkey keywords --all` zeigt sie".format(
+                    n=len(hits), k=text
+                ),
+            )
+        wanted[hits[0].id] = new
+    plan = plan_corrections(args.catalog, wanted)
+    for change in plan.changes:
+        how = (
+            _(language, "merged", "zusammengeführt")
+            if change.merge
+            else _(language, "renamed", "umbenannt")
+        )
+        print("  {o} -> {n}  ({p}, {h})".format(o=change.old, n=change.new, p=change.photos, h=how))
+    if plan.smart:
+        print(
+            _(
+                language,
+                "ATTENTION: smart collections that look for an old word: {l}",
+                "ACHTUNG: Smart-Sammlungen, die nach einem alten Wort suchen: {l}",
+            ).format(l=", ".join(plan.smart))
+        )
+    if not args.yes:
+        answer = input(_(language, "Go ahead? [y/N] ", "Fortfahren? [j/N] ")).strip().lower()
+        if answer not in ("y", "yes", "j", "ja"):
+            print(_(language, "Nothing was done.", "Es wurde nichts getan."))
+            return OK
+    result = apply_corrections(plan, runs_dir, reference)
+    kept = load(args.catalog)
+    after = follow(kept, args.catalog, result.pairs, texts_in(folders_of(args.catalog), Options()))
+    if after != kept:
+        save(args.catalog, after)
+        print(
+            _(
+                language,
+                "Remembered for the folder names of this library, too.",
+                "Für die Ordnernamen dieser Bibliothek ebenfalls gemerkt.",
+            )
+        )
+    print(
+        _(
+            language,
+            "Corrected and checked.\n  backup:  {b}\n  to undo: lrkey undo '{j}'",
+            "Berichtigt und geprüft.\n  Sicherung:     {b}\n  Zurücknehmen:  lrkey undo '{j}'",
+        ).format(b=result.backup, j=result.journal)
+    )
+    return OK
+
+
 def _rename(args, language: str) -> int:
     reference = reference_from_index()
     runs_dir = Path(args.runs_dir).expanduser() if args.runs_dir else default_runs_dir()
@@ -491,6 +576,10 @@ def _runs(args, language: str) -> int:
                 c=Path(run.catalog).stem,
                 a=_(language, "{n} folder(s) renamed", "{n} Ordner umbenannt").format(n=run.folders)
                 if run.folders
+                else _(language, "{n} keyword(s) corrected", "{n} Stichwörter berichtigt").format(
+                    n=run.corrected
+                )
+                if run.corrected
                 else run.assignments,
                 s=state,
                 j=run.journal,
@@ -524,6 +613,19 @@ def _undo(args, language: str) -> int:
 
 
 def _tell_undone(result, language: str) -> None:
+    if isinstance(result, CorrectionResult):
+        kept = load(result.catalog)
+        before = unfollow(kept, result.pairs)
+        if before != kept:
+            save(result.catalog, before)
+        print(
+            _(
+                language,
+                "{n} keyword(s) of {c} are as they were.",
+                "{n} Stichwörter in {c} sind wieder wie vorher.",
+            ).format(n=len(result.pairs), c=Path(result.catalog).name)
+        )
+        return
     if isinstance(result, RenameResult):
         print(
             _(
@@ -581,6 +683,7 @@ HANDLERS = {
     "names": _names,
     "apply": _apply,
     "keywords": _keywords,
+    "correct": _correct,
     "rename": _rename,
     "runs": _runs,
     "undo": _undo,
