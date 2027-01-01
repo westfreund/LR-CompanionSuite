@@ -260,7 +260,8 @@ done
 
 make_macos_app() {
     app_dir="$HOME/Applications/$APP_NAME.app"
-    rm -rf "$app_dir"
+    # Written over, not deleted and made again: the Dock holds on to the folder
+    # it was given, and its icon went missing after an update.
     mkdir -p "$app_dir/Contents/MacOS" "$app_dir/Contents/Resources"
 
     cat > "$app_dir/Contents/Info.plist" <<PLIST

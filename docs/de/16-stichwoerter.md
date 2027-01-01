@@ -1,6 +1,6 @@
 # LR-KeywordCraft — Stichwörter aus den Ordnernamen
 
-**Revision r48.0.0 · Build-Datum 2027-01-01**
+**Revision r49.0.0 · Build-Datum 2027-01-01**
 
 Wer Fotos nach Datum und Anlass ablegt, hat schon aufgeschrieben, was sie
 zeigen, nur nicht dort, wo Lightroom sucht. `2026-11/2026-11-20 Bilderschule`
@@ -51,6 +51,16 @@ Zu öffnen über den Startbildschirm (`lrcs`) oder mit `lrkey gui`.
    geschrieben und geprüft. Bis dahin ist nichts geschrieben.
 5. ***Letzten Lauf zurücknehmen…*** entfernt genau das, was dieser Lauf ergänzt
    hat.
+
+Der Balken darunter zeigt, wie weit ein Lauf ist; bei einer großen Bibliothek
+entfällt das meiste auf Kopieren und Vergleichen der Datei. Die Ampel sagt, wie
+er ausging:
+
+| Lampe | Bedeutung |
+| --- | --- |
+| grün, rechts | geschrieben, und die Prüfung danach ist bestanden |
+| gelb, Mitte | nicht ausgeführt, zum Beispiel weil Lightroom offen ist; die Bibliothek ist unverändert |
+| rot, links | die Prüfung schlug fehl und die Kopie wurde zurückgespielt, oder etwas Unerwartetes geschah; erst die Meldung lesen |
 
 ## Auf der Kommandozeile
 
@@ -143,9 +153,9 @@ python scripts/make_keyword_testbed.py ECHT.lrcat ~/Pictures/LR-KeywordCraft-Tes
 
 | Schritt | Was zu tun ist | Was zu sehen sein sollte |
 | --- | --- | --- |
-| 1 | `Fujifilm Test.lrcat` in Lightroom öffnen und wieder schließen | 20 Fotos in sechs Ordnern, keine Meldung |
+| 1 | `Fujifilm Test.lrcat` in Lightroom öffnen und wieder schließen | 20 Fotos in sechs Ordnern. Beim ersten Mal meldet Lightroom eventuell, dass `.lrcat-data` fehlt; es legt ihn neu an |
 | 2 | In LR-KeywordCraft wählen, alle Ordner ankreuzen | 61 Zuordnungen an 20 Fotos |
-| 3 | *Stichwörter ergänzen…* | „Fertig und geprüft“ |
+| 3 | *Stichwörter ergänzen…* | eine grüne Ampel und „Fertig und geprüft“ |
 | 4 | In Lightroom öffnen | die neuen Stichwörter in der Stichwortliste, mit richtigen Zahlen; ein Klick auf den Pfeil daneben zeigt die Fotos |
 | 5 | Einem Foto ein eigenes Stichwort geben, zum Beispiel `Von Hand`; Lightroom schließen | |
 | 6 | In LR-KeywordCraft *Letzten Lauf zurücknehmen…* | 61 Zuordnungen entfernt |

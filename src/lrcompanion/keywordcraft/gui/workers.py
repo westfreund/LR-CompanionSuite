@@ -12,7 +12,7 @@ from typing import NamedTuple
 from PySide6.QtCore import QObject, Signal
 
 from ...logging_setup import get_logger
-from .. import KeywordCraftError, default_runs_dir
+from .. import CheckFailed, KeywordCraftError, default_runs_dir
 from ..apply import apply_plan, runs, undo
 from ..plan import (
     blocking,
@@ -43,6 +43,9 @@ class _Worker(QObject):
 
     language = "en"  # the window says which, when it starts one
 
+    #: After a failure: whether it was a plain refusal, the library untouched.
+    refused = False
+
     finished = Signal(object)
     failed = Signal(str)
 
@@ -51,6 +54,7 @@ class _Worker(QObject):
             result = self.work()
         except KeywordCraftError as exc:
             log.error("%s: %s", type(self).__name__, exc)
+            self.refused = not isinstance(exc, CheckFailed)
             self.failed.emit(exc.message(self.language))
             return
         except Exception as exc:  # noqa: BLE001 - reported in the window
@@ -105,7 +109,7 @@ class PlanWorker(_Worker):
 
 
 class ApplyWorker(_Worker):
-    said = Signal(str)
+    said = Signal(str, float)
 
     def __init__(self, plan, reference: str):
         super().__init__()
@@ -116,7 +120,7 @@ class ApplyWorker(_Worker):
 
 
 class UndoWorker(_Worker):
-    said = Signal(str)
+    said = Signal(str, float)
 
     def __init__(self, journal: str, reference: str):
         super().__init__()

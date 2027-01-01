@@ -38,7 +38,7 @@ from ..catalog.db import CatalogConnection, has_pending_wal, is_locked, open_cat
 from ..executor import backup_catalog
 from ..journal import JOURNAL_SUFFIX, Journal, build_journal_path, journal_header, read_journal
 from ..logging_setup import get_logger
-from . import KeywordCraftError
+from . import CheckFailed, KeywordCraftError
 from .plan import KeywordPlan, blocking, check_library, plan_in, root_tag
 from .words import key_of
 
@@ -50,9 +50,14 @@ _EPOCH = datetime(2001, 1, 1, tzinfo=timezone.utc)
 #: The journal marks its runs, so that an undo never acts on another tool's.
 TOOL = "keywordcraft"
 
-#: Told which step begins: ``backup``, ``write`` or ``check``. A key rather than
-#: a sentence, so that each front end can say it in its own language.
-Progress = Optional[Callable[[str], None]]
+#: Told which step is under way -- ``backup``, ``write`` or ``check`` -- and how
+#: much of the whole run is done, from 0 to 1. A key rather than a sentence, so
+#: that each front end can say it in its own language.
+Progress = Optional[Callable[[str, float], None]]
+
+#: Where each step begins. The copy is written once and read twice, which on a
+#: large library is nearly all there is to wait for.
+_BEGINS = {"backup": 0.0, "write": 0.7, "check": 0.85}
 
 
 class KeywordResult(NamedTuple):
@@ -94,10 +99,21 @@ def genealogy_step(tag: int) -> str:
     return "/{n}{t}".format(n=len(str(tag)), t=tag)
 
 
-def _say(progress: Progress, step: str) -> None:
-    log.info("Step: %s", step)
-    if progress is not None:
-        progress(step)
+def _say(progress: Progress, step: str, share: float = 0.0) -> None:
+    """Report that *share* of *step* is done, as a share of the whole run."""
+    if not share:
+        log.info("Step: %s", step)
+    if progress is None:
+        return
+    begin = _BEGINS[step]
+    end = min((b for b in _BEGINS.values() if b > begin), default=1.0)
+    progress(step, begin + (end - begin) * min(share, 1.0))
+
+
+def _watch_copy(progress: Progress) -> Optional[Callable[[int, int], None]]:
+    if progress is None:
+        return None
+    return lambda done, total: _say(progress, "backup", done / total if total else 1.0)
 
 
 def _run_directory(runs_dir: Path, catalog: Path) -> Path:
@@ -256,7 +272,7 @@ def apply_plan(
 
     directory = _run_directory(runs_dir, catalog)
     _say(progress, "backup")
-    backup = backup_catalog(catalog, directory)
+    backup = backup_catalog(catalog, directory, _watch_copy(progress))
     journal_path = build_journal_path(directory, catalog)
     with Journal(journal_path) as journal:
         summary = {
@@ -270,7 +286,7 @@ def apply_plan(
         journal.write("backup", source=str(catalog), target=str(backup))
         try:
             _say(progress, "write")
-            expected = _write(plan, journal)
+            expected = _write(plan, journal, progress)
         except Exception as error:  # noqa: BLE001 - reraised after journalling
             # Nothing reached the catalog: it was one transaction.
             journal.write("run-end", status="failed", error=str(error))
@@ -280,7 +296,7 @@ def apply_plan(
         if problem:
             _restore(backup, catalog)
             journal.write("run-end", status="restored", error=problem)
-            raise KeywordCraftError(
+            raise CheckFailed(
                 "the check after writing failed ({p}); the catalog was put back from its "
                 "backup".format(p=problem),
                 "die Prüfung nach dem Schreiben schlug fehl ({p}); der Katalog wurde aus der "
@@ -310,7 +326,7 @@ def _counts(conn: CatalogConnection) -> Tuple[int, int, int]:
     )
 
 
-def _write(plan: KeywordPlan, journal: Journal) -> _Expected:
+def _write(plan: KeywordPlan, journal: Journal, progress: Progress = None) -> _Expected:
     with open_catalog(plan.catalog, writable=True) as conn:
         db = conn.connection
         try:
@@ -326,7 +342,8 @@ def _write(plan: KeywordPlan, journal: Journal) -> _Expected:
             now = lightroom_time()
             tags: Dict[str, int] = {}
             written: List[Tuple[int, int, int]] = []
-            for addition in plan.wanted:
+            for number, addition in enumerate(plan.wanted):
+                _say(progress, "write", number / len(plan.wanted))
                 name = key_of(addition.text)
                 tag = addition.tag if addition.tag is not None else tags.get(name)
                 if tag is None:
@@ -529,7 +546,8 @@ def undo(
     made = [(int(r["tag"]), str(r["name"])) for r in records if r.get("event") == "keyword-made"]
 
     _say(progress, "backup")
-    backup = backup_catalog(catalog, _run_directory(journal_path.parent, catalog))
+    directory = _run_directory(journal_path.parent, catalog)
+    backup = backup_catalog(catalog, directory, _watch_copy(progress))
     with Journal(journal_path) as journal:
         journal.write("undo-start", assignments=len(rows))
         journal.write("undo-backup", source=str(catalog), target=str(backup))
@@ -544,7 +562,7 @@ def undo(
         if problem:
             _restore(backup, catalog)
             journal.write("undo-end", status="restored", error=problem)
-            raise KeywordCraftError(
+            raise CheckFailed(
                 "the check after undoing failed ({p}); the catalog was put back as it was".format(
                     p=problem
                 ),

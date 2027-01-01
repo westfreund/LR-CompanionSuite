@@ -1,6 +1,6 @@
 # Development and continuation
 
-**Revision r48.0.0 · Build date 2027-01-01**
+**Revision r49.0.0 · Build date 2027-01-01**
 
 This document exists so that work can be picked up later — by you, by someone
 else, or by an AI assistant — without reconstructing context from the code.
@@ -30,7 +30,7 @@ against real libraries as it was built — see the verification table in
 | Keywords | complete: LR-KeywordCraft (`lrkey`), plan, apply (verified backup, journal), undo row by row, own window (O-50); not yet confirmed in Lightroom |
 | GUI | complete: Qt in five tabs, all settings, folder decisions, profiles, progress |
 | Appearance | complete: seven colour schemes, one choice for the whole suite, remembered beside the language; contrast checked by test |
-| Tests | 1,121 tests, 84 % coverage |
+| Tests | 1,124 tests, 84 % coverage |
 | CI | GitLab, Python 3.9–3.13 |
 | Docs | complete, EN and DE |
 | Installers | macOS, Linux, Windows |

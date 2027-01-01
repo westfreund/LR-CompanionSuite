@@ -655,6 +655,7 @@ def test_the_window_previews_writes_and_takes_back(application, library, window)
     assert "Ready" in window.state_label.text()
     assert not window.apply_button.isEnabled()
     before = keywords_by_photo(library)
+    assert window.lamp.lit == ""
 
     tick(window, "2026-11")  # the parent takes its two days along
     assert len(window.ticked_folders()) == 3
@@ -670,6 +671,12 @@ def test_the_window_previews_writes_and_takes_back(application, library, window)
     window.ask = lambda *words: asked.append(words) or True
     window.apply_button.click()
     until(application, lambda: not window.busy and window.opened.last_run is not None)
+    assert (window.lamp.lit, window.progress.value()) == ("ok", 100)
+    assert "Check passed" in window.verdict_label.text()
+    assert "Working…" not in window.summary_label.text()
+    window.toggle_language()
+    assert "Prüfung bestanden" in window.verdict_label.text()
+    window.toggle_language()
     there = set().union(*keywords_by_photo(library).values())
     assert "Kamera" in there and "Nacht" not in there
     assert "copy of the library file" in asked[0][1]
@@ -677,6 +684,62 @@ def test_the_window_previews_writes_and_takes_back(application, library, window)
     until(application, lambda: window.undo_button.isEnabled())
     window.undo_button.click()
     until(application, lambda: not window.busy and keywords_by_photo(library) == before)
+    assert window.lamp.lit == "ok" and "removed" in window.verdict_label.text()
+    window.choose_library("")  # the lamp was earned on the other library
+    assert (window.lamp.lit, window.progress.value()) == ("", 0)
+
+
+def test_a_refusal_is_yellow_and_a_failed_check_red(application, library, window, monkeypatch):
+    window.ask = lambda *_: True
+    tick(window, "Portfolio")
+    until(application, lambda: window.apply_button.isEnabled())
+    lock = Path(str(library.catalog_path) + ".lock")
+    lock.write_text("")  # Lightroom was opened after the preview
+    window.apply_button.click()
+    until(application, lambda: not window.busy and not window.threads)
+    assert window.lamp.lit == "warning" and "unchanged" in window.verdict_label.text()
+
+    lock.unlink()
+    window.recheck_button.click()
+    until(application, lambda: "Ready" in window.state_label.text())
+    tick(window, "Portfolio")  # a locked library is not read, so its folders were gone
+    until(application, lambda: window.apply_button.isEnabled())
+    monkeypatch.setattr(writing, "_problem_after", lambda *_: "row counts")
+    window.apply_button.click()
+    until(application, lambda: not window.busy and not window.threads)
+    assert window.lamp.lit == "error" and "went wrong" in window.verdict_label.text()
+
+
+def test_each_lamp_lights_in_its_own_place(application):
+    from lrcompanion.gui.theme import level_ink
+    from lrcompanion.keywordcraft.gui.lamp import LAMPS, TrafficLight
+
+    light = TrafficLight()
+    light.resize(light.sizeHint())
+    for position, lamp in enumerate(LAMPS):
+        light.show_lamp(lamp)
+        image = light.grab().toImage()
+        scale = image.width() / light.width()
+        at = [image.pixelColor(int((15 + 24 * n) * scale), int(15 * scale)) for n in range(3)]
+        lit = [n for n in range(3) if at[n].rgb() == level_ink(lamp, light).rgb()]
+        assert lit == [position]
+
+
+def test_the_bar_moves_with_the_copy_and_never_back(library, tmp_path, monkeypatch):
+    from lrcompanion import executor
+
+    monkeypatch.setattr(executor, "WORTH_WATCHING", 0)
+    monkeypatch.setattr(executor, "COPY_CHUNK", 16 * 1024)
+    said = []
+    plan = plan_for(library, "2026-11")
+    result = apply_plan(plan, tmp_path / "runs", progress=lambda *step: said.append(step))
+    shares = [share for _step, share in said]
+    assert shares == sorted(shares) and shares[0] == 0 and shares[-1] < 1
+    assert len({share for step, share in said if step == "backup"}) > 4
+    assert list(dict.fromkeys(step for step, _share in said)) == ["backup", "write", "check"]
+    said.clear()
+    undo(result.journal, progress=lambda *step: said.append(step))
+    assert [step for step, _ in said][-2:] == ["write", "check"]
 
 
 def test_saying_no_in_the_window_changes_nothing(application, library, window):

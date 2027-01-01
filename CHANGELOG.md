@@ -16,6 +16,27 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [49.0.0] — 2027-01-01
+
+"Ampel": LR-KeywordCraft shows how far a run is, and how it ended.
+
+### Added
+
+- **A progress bar** in the LR-KeywordCraft window, measured rather than
+  animated: bytes copied and compared, keywords written, the check.
+- **A traffic light** for the result, with the same thing in words. Green: the
+  check passed. Yellow: refused, the library is unchanged. Red: the check failed
+  or something unexpected happened.
+
+### Fixed
+
+- **The icon in the macOS Dock** was no longer shown after an update. The
+  installer deleted the application and made it again; it is written over now.
+
+### Tests
+
+Three, 1,124 in all.
+
 ## [48.0.0] — 2027-01-01
 
 "Stichwort": a fifth tool, LR-KeywordCraft, makes keywords out of folder names

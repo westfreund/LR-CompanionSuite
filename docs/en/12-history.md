@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r48.0.0 · Build date 2027-01-01**
+**Revision r49.0.0 · Build date 2027-01-01**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -148,6 +148,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r46.0.0** | 1 Jan 2027 | Ortswechsel | O-42: the place of the index can be changed from the window and with `lrms location`, for the whole suite at once. Every tool already asked one function where the index is, so the setting itself was one line; the work was in what it could destroy. Marks and groups exist only in the index, so it is copied and checked and the original stays; a place whose drive is missing is reported rather than filled with an empty index; and an open window keeps the index its hits came from. On the way it turned out that `lrms gui --index` had been documented and ignored. |
 | **r47.0.0** | 1 Jan 2027 | Aufgeräumt | O-44: replacing an export names the preview folders Lightroom has put beside the old one, with their size, and deletes them if asked. A look at the real drive showed a third kind the backlog had not mentioned, *Smart Previews*, and one export that already had such folders. It also raised the question nobody had asked: what if Lightroom has that catalog open right now? "Replace" would have deleted it all the same. It refuses now. |
 | **r48.0.0** | 1 Jan 2027 | Stichwort | O-50: a fifth tool, LR-KeywordCraft, turns what the folder names say into keywords. Andreas gave the rule, the example and two conditions: a library on Lightroom's current version, and a copy first. What Lightroom writes was not guessed but read off two of its own backups with 51,165 assignments between them: six tables, two of them derived, and no XMP. Its undo removes the rows of the run instead of restoring the copy, so that work done in Lightroom since survives. On exFAT the undo first refused its own result, because SQLite leaves a one-byte `-wal` there after a clean close; anything shorter than that log's header now counts as empty, in LR-CheckVersion too. The right click works in nine places in five windows. `move_mac.py` would have put the catalog copies of run folders into the small settings package; they travel with the backups now. |
+| **r49.0.0** | 1 Jan 2027 | Ampel | During the first joint test of LR-KeywordCraft Andreas asked for a progress bar and a traffic light on the check at the end. The bar is measured: copying and comparing the library file is most of the wait, so most of the bar is that. Yellow and red are kept apart on purpose, "refused, nothing touched" is not "the check failed". The same test cost the Dock its icon: the installer deleted the application bundle on every update, and writes over it now. |
 
 ---
 
@@ -579,12 +580,13 @@ noted otherwise.
 | 1 Jan 2027 | a copy of the real previews of the export `lila`, on an exFAT disk image | named and removed by r47.0.0 | 104 MB in 338 entries gone, the file beside them untouched; the originals on the drive only read |
 | 1 Jan 2027 | copies of two real libraries | LR-KeywordCraft on every folder, 20,128 and 34,180 assignments, then undone | under a second each; only the six expected tables changed, a second plan found nothing missing; after the undo only id counter, time stamps and row numbers differ |
 | 1 Jan 2027 | the same on an exFAT disk image | written and undone | the undo refused at first over a one-byte `-wal`; fixed, repeated, same result. **Not yet opened in Lightroom** |
+| 1 Jan 2027 | a test library with 20 copied photographs, by Andreas | opened in Lightroom, then LR-KeywordCraft r48.0.0 on all folders | 61 assignments and 13 new keywords, compared with the backup table by table: only the expected six tables changed. **Opening it in Lightroom afterwards is still to come** |
 
 Every cycle ended byte-identical to where it started: ten catalog tables, every
 path, and all 51,063 files on disk.
 
 **Most of the defects that mattered were found by real runs, not by the test
-suite.** Its job is to keep them fixed — 1,121 tests by now. The pattern held to
+suite.** Its job is to keep them fixed — 1,124 tests by now. The pattern held to
 the end: every entry from 17 September onward began with Andreas using the
 tool and reporting what he saw.
 

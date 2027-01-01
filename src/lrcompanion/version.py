@@ -11,9 +11,9 @@ every UI surface (TUI header, CLI banner, log header, reports).
 
 from __future__ import annotations
 
-__version__ = "48.0.0"
+__version__ = "49.0.0"
 __build_date__ = "2027-01-01"
-__codename__ = "Stichwort"
+__codename__ = "Ampel"
 
 #: Human readable revision tag, e.g. ``r1.0.0 (2026-08-22)``.
 REVISION = "r{v} ({d})".format(v=__version__, d=__build_date__)

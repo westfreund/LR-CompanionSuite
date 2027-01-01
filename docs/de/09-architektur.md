@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r48.0.0 · Build-Datum 2027-01-01**
+**Revision r49.0.0 · Build-Datum 2027-01-01**
 
 ## Leitregel
 
@@ -110,7 +110,7 @@ LR-FolderCraft/
 │   │   ├── apply.py                 Sicherung, Journal, Schreiben, Prüfen, Undo je Zeile
 │   │   ├── main.py                  der Befehl `lrkey`
 │   │   ├── cli.py                   seine Unterbefehle
-│   │   └── gui/                     das LR-KeywordCraft-Fenster
+│   │   └── gui/                     das LR-KeywordCraft-Fenster mit seiner Ampel
 │   ├── suite/                       der Startbildschirm über allen fünfen
 │   │   ├── __init__.py             die Liste der Werkzeuge
 │   │   ├── launcher.py             das Fenster mit den Kacheln
@@ -124,7 +124,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           1.121 Tests, synthetischer Katalog als Fixture
+├── tests/                           1.124 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```

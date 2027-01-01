@@ -90,15 +90,26 @@ class RunResult:
     tool_version: str = __version__
 
 
-def backup_catalog(catalog: Path, backup_dir: Path) -> Path:
-    """Copy *catalog* into *backup_dir* and verify the copy byte for byte."""
+def backup_catalog(catalog: Path, backup_dir: Path, watch: Optional[Callable] = None) -> Path:
+    """Copy *catalog* into *backup_dir* and verify the copy byte for byte.
+
+    *watch* is told ``(done, total)`` in bytes. The total is three times the
+    file: it is copied once and read twice more to compare the two.
+    """
     backup_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     target = backup_dir / "{n}-{s}.lrcat".format(n=catalog.stem, s=stamp)
     step("Backing up catalog to %s", target)
-    shutil.copy2(str(catalog), str(target))
-    source_digest = _digest(catalog)
-    target_digest = _digest(target)
+    size = catalog.stat().st_size
+
+    def after(passes: int) -> Optional[Callable]:
+        if watch is None:
+            return None
+        return lambda done, _size: watch(passes * size + done, 3 * size)
+
+    _copy_watched(catalog, target, after(0))
+    source_digest = _digest(catalog, watch=after(1))
+    target_digest = _digest(target, watch=after(2))
     if source_digest != target_digest:
         target.unlink(missing_ok=True)
         raise ExecutionError("catalog backup verification failed -- refusing to continue")
@@ -124,14 +135,18 @@ def _run_settings(settings: Settings) -> dict:
     return payload
 
 
-def _digest(path: Path, chunk: int = 4 * 1024 * 1024) -> str:
+def _digest(path: Path, chunk: int = 4 * 1024 * 1024, watch: Optional[Callable] = None) -> str:
     digest = hashlib.sha256()
+    size, done = path.stat().st_size, 0
     with path.open("rb") as handle:
         while True:
             block = handle.read(chunk)
             if not block:
                 break
             digest.update(block)
+            done += len(block)
+            if watch is not None:
+                watch(done, size)
     return digest.hexdigest()
 
 

@@ -80,6 +80,7 @@ TEXT = {
         "Tick at least one folder to see its keywords.",
         "Mindestens einen Ordner ankreuzen, dann erscheinen die Stichwörter.",
     ),
+    "summary_wait": ("Working out the preview…", "Die Vorschau wird berechnet…"),
     "summary_done": (
         "Nothing is missing: these photographs carry every ticked keyword already.",
         "Es fehlt nichts: Diese Fotos tragen schon jedes angekreuzte Stichwort.",
@@ -142,6 +143,29 @@ TEXT = {
     "undone_kept": (
         "Kept, because they are used elsewhere by now: {k}",
         "Behalten, weil inzwischen anderswo benutzt: {k}",
+    ),
+    "outcome_none": (
+        "Progress and the result of the check appear here.",
+        "Hier erscheinen Fortschritt und Prüfergebnis.",
+    ),
+    "outcome_running": ("Under way…", "Läuft…"),
+    "outcome_applied": (
+        "Check passed: the library is intact, all {a} assignments on {p} photographs are there.",
+        "Prüfung bestanden: Die Bibliothek ist in Ordnung, alle {a} Zuordnungen an {p} Fotos "
+        "sind da.",
+    ),
+    "outcome_undone": (
+        "Check passed: the library is intact, {n} assignments were removed.",
+        "Prüfung bestanden: Die Bibliothek ist in Ordnung, {n} Zuordnungen wurden entfernt.",
+    ),
+    "outcome_refused": (
+        "Not carried out; the library is unchanged. The reason is below.",
+        "Nicht ausgeführt, die Bibliothek ist unverändert. Der Grund steht unten.",
+    ),
+    "outcome_failed": (
+        "Something went wrong. Please read the message below before opening the library.",
+        "Etwas ist schiefgegangen. Bitte erst die Meldung unten lesen, bevor du die Bibliothek "
+        "öffnest.",
     ),
     "failed": ("Not done: {e}", "Nicht ausgeführt: {e}"),
     "menu_actions": ("Actions", "Aktionen"),

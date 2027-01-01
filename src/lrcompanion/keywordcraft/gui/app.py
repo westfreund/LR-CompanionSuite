@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
+    QProgressBar,
     QPushButton,
     QSplitter,
     QStyleFactory,
@@ -52,6 +53,7 @@ from ...version import KEYWORDCRAFT_NAME, REVISION, SUITE_NAME, __build_date__
 from ..plan import Folder, KeywordPlan, words_of
 from ..words import KINDS, Options, key_of, read_path
 from .i18n import tr
+from .lamp import TrafficLight
 from .workers import ApplyWorker, LibrariesWorker, OpenWorker, PlanWorker, UndoWorker
 
 log = get_logger("keywordcraft.gui")
@@ -78,6 +80,10 @@ class KeywordCraftWindow(QMainWindow):
         #: unticked while folders and options are being tried out.
         self.refused: Dict[str, str] = {}
         self.busy = False
+        #: The run under way, and how the last one ended: lamp, text, figures.
+        self.runner = None
+        self.verdict = ("", "outcome_none", {})
+        self._said = ""
         self._number = 0
         self._build()
         self._retranslate()
@@ -273,6 +279,19 @@ class KeywordCraftWindow(QMainWindow):
         row.addWidget(self.apply_button)
         outer.addLayout(row)
 
+        row = QHBoxLayout()
+        self.lamp = TrafficLight()
+        row.addWidget(self.lamp)
+        self.verdict_label = QLabel()
+        self.verdict_label.setWordWrap(True)
+        row.addWidget(self.verdict_label, 1)
+        self.progress = QProgressBar()
+        self.progress.setRange(0, 100)
+        self.progress.setValue(0)
+        self.progress.setFixedWidth(280)
+        row.addWidget(self.progress)
+        outer.addLayout(row)
+
         self.log_view = QPlainTextEdit()
         self.log_view.setReadOnly(True)
         self.log_view.setMaximumHeight(96)
@@ -330,6 +349,7 @@ class KeywordCraftWindow(QMainWindow):
             self.library_combo.setItemText(0, tr("choose_library", language))
         self.actions_menu.setTitle(tr("menu_actions", language))
         self.colour_menu.retranslate(language)
+        self._show_verdict()
         self._show_state()
         self._show_dates()
         self._show_words()
@@ -438,6 +458,9 @@ class KeywordCraftWindow(QMainWindow):
 
     def _library_chosen(self, _index: int) -> None:
         self.refused.clear()
+        # A green lamp belongs to the library it was earned on.
+        self.progress.setValue(0)
+        self._judge("", "outcome_none")
         self.library_edit.blockSignals(True)
         self.library_edit.setText(Path(self.catalog).stem if self.catalog else "")
         self.library_edit.blockSignals(False)
@@ -681,7 +704,8 @@ class KeywordCraftWindow(QMainWindow):
         if self.busy:
             text = tr("working", language)
         elif self.plan is None:
-            text = "" if self.opened is None else tr("summary_none", language)
+            waiting = "summary_wait" if self.ticked_folders() else "summary_none"
+            text = "" if self.opened is None else tr(waiting, language)
         else:
             plan = self.plan.without(self.refused.values())
             text = tr("summary" if plan.wanted else "summary_done", language).format(
@@ -713,17 +737,42 @@ class KeywordCraftWindow(QMainWindow):
 
     def _begin(self, worker, finished) -> None:
         self.busy = True
+        self.runner, self._said = worker, ""
+        self.progress.setValue(0)
+        self._judge("", "outcome_running")
         worker.said.connect(self._step)
         worker.finished.connect(finished)
         worker.failed.connect(self._run_failed)
         self._show_summary()
         self._start(worker)
 
-    def _step(self, step: str) -> None:
-        self._log(tr("step_" + step, self.language))
+    def _step(self, step: str, share: float) -> None:
+        self.progress.setValue(int(share * 100))
+        if step != self._said:
+            self._said = step
+            self._log(tr("step_" + step, self.language))
+
+    def _judge(self, lamp: str, text: str, **figures) -> None:
+        """Say how the run stands: a lamp, and the same thing in words."""
+        self.verdict = (lamp, text, figures)
+        self._show_verdict()
+
+    def _show_verdict(self) -> None:
+        lamp, text, figures = self.verdict
+        said = tr(text, self.language).format(
+            **{key: self._number_text(value) for key, value in figures.items()}
+        )
+        self.lamp.show_lamp(lamp)
+        self.lamp.setToolTip(said)
+        self.lamp.setAccessibleName(said)
+        self.verdict_label.setText(said)
 
     def _run_failed(self, message: str) -> None:
         self._failed(message)
+        if self.runner.refused:
+            self._judge("warning", "outcome_refused")
+        else:
+            self._judge("error", "outcome_failed")
         # Lightroom may have been opened in between: look again.
         self._open_library()
 
@@ -741,6 +790,8 @@ class KeywordCraftWindow(QMainWindow):
 
     def _applied(self, result) -> None:
         self.busy = False
+        self.plan = None  # it described the library as it was
+        self._show_summary()
         self._log(
             tr("applied", self.language).format(
                 a=self._number_text(result.assignments),
@@ -749,6 +800,8 @@ class KeywordCraftWindow(QMainWindow):
             )
         )
         self._log(tr("applied_next", self.language))
+        self.progress.setValue(100)
+        self._judge("ok", "outcome_applied", a=result.assignments, p=result.photographs)
         self._open_library()
 
     def do_undo(self) -> None:
@@ -765,6 +818,8 @@ class KeywordCraftWindow(QMainWindow):
 
     def _undone(self, result) -> None:
         self.busy = False
+        self.plan = None  # it described the library as it was
+        self._show_summary()
         self._log(
             tr("undone", self.language).format(
                 n=self._number_text(result.removed), k=len(result.keywords_removed)
@@ -776,6 +831,8 @@ class KeywordCraftWindow(QMainWindow):
             )
         if result.keywords_kept:
             self._log(tr("undone_kept", self.language).format(k=", ".join(result.keywords_kept)))
+        self.progress.setValue(100)
+        self._judge("ok", "outcome_undone", n=result.removed)
         self._open_library()
 
 

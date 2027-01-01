@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r48.0.0 · Build date 2027-01-01**
+**Revision r49.0.0 · Build date 2027-01-01**
 
 ## Guiding rule
 
@@ -108,7 +108,7 @@ LR-FolderCraft/
 │   │   ├── apply.py                 backup, journal, write, check, undo row by row
 │   │   ├── main.py                  the `lrkey` command
 │   │   ├── cli.py                   its subcommands
-│   │   └── gui/                     the LR-KeywordCraft window
+│   │   └── gui/                     the LR-KeywordCraft window, with its traffic light
 │   ├── suite/                       the launcher over all five
 │   │   ├── __init__.py             the list of tools
 │   │   ├── launcher.py             the window of tiles
@@ -122,7 +122,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           1,121 tests, synthetic catalog fixture
+├── tests/                           1,124 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```

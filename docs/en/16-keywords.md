@@ -1,6 +1,6 @@
 # LR-KeywordCraft — keywords out of the folder names
 
-**Revision r48.0.0 · Build date 2027-01-01**
+**Revision r49.0.0 · Build date 2027-01-01**
 
 Whoever files photographs by date and occasion has written down what they show
 already, only not where Lightroom searches. `2026-11/2026-11-20 Bilderschule`
@@ -49,6 +49,15 @@ Start it from the launcher (`lrcs`) or with `lrkey gui`.
 4. ***Add keywords…*** asks once more, then copies, writes and checks. Until
    then nothing has been written.
 5. ***Take back last run…*** removes exactly what that run added.
+
+The bar below shows how far a run is; on a large library most of it is copying
+and comparing the file. The traffic light says how it ended:
+
+| Lamp | Meaning |
+| --- | --- |
+| green, right | written, and the check afterwards passed |
+| yellow, middle | not carried out, for instance because Lightroom is open; the library is unchanged |
+| red, left | the check failed and the copy was put back, or something unexpected happened; read the message first |
 
 ## On the command line
 
@@ -138,9 +147,9 @@ python scripts/make_keyword_testbed.py REAL.lrcat ~/Pictures/LR-KeywordCraft-Tes
 
 | Step | What to do | What should be seen |
 | --- | --- | --- |
-| 1 | Open `Fujifilm Test.lrcat` in Lightroom, close it again | 20 photographs in six folders, no message |
+| 1 | Open `Fujifilm Test.lrcat` in Lightroom, close it again | 20 photographs in six folders. The first time Lightroom may report that `.lrcat-data` is missing; it makes a new one |
 | 2 | Choose it in LR-KeywordCraft, tick all folders | 61 assignments on 20 photographs |
-| 3 | *Add keywords…* | "Done and checked" |
+| 3 | *Add keywords…* | a green lamp, and "Done and checked" |
 | 4 | Open it in Lightroom | the new keywords in the keyword list, with the right counts; a click on the arrow beside one shows its photographs |
 | 5 | Give one photograph a keyword of your own, for instance `By hand`; close Lightroom | |
 | 6 | *Take back last run…* in LR-KeywordCraft | 61 assignments removed |

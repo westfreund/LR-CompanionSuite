@@ -55,4 +55,13 @@ class KeywordCraftError(RuntimeError):
         return self.german if language == "de" else str(self)
 
 
-__all__ = ["KeywordCraftError", "default_runs_dir"]
+class CheckFailed(KeywordCraftError):
+    """The library did not pass the check after writing, and was put back.
+
+    A class of its own, because every other :class:`KeywordCraftError` is a
+    refusal with the library untouched -- and a window should not show the two
+    alike.
+    """
+
+
+__all__ = ["CheckFailed", "KeywordCraftError", "default_runs_dir"]
