@@ -1,8 +1,12 @@
 """The corrections somebody made, kept for the next run.
 
 Without this, the same folder name would have to be put right every time --
-and would go in wrong the one time nobody looked. Kept per library by the name
-of its file, so that it survives the library moving to another drive.
+and would go in wrong the one time nobody looked.
+
+They lie **beside the library**, as ``<library>.lrkey.json``: whoever attaches
+the drive to another computer has them there too, and can read and edit them.
+Where that folder cannot be written to, they go into the suite's own
+configuration instead, which is also where r51.0.0 kept them.
 
 SPDX-License-Identifier: MIT OR GPL-3.0-or-later
 """
@@ -11,13 +15,14 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Dict, Mapping, NamedTuple, Tuple
+from typing import Mapping, NamedTuple, Optional, Tuple
 
 from ..config import config_dir
 from ..logging_setup import get_logger
 
 log = get_logger("keywordcraft.names")
 
+SUFFIX = ".lrkey.json"
 FILE_NAME = "keywordcraft-names.json"
 
 
@@ -34,23 +39,38 @@ class Names(NamedTuple):
         return tuple(sorted(self.texts.items()))
 
 
-def _file() -> Path:
+def beside(catalog: str | Path) -> Path:
+    """Where a library's corrections lie."""
+    catalog = Path(catalog)
+    return catalog.with_name(catalog.stem + SUFFIX)
+
+
+def _fallback() -> Path:
     return config_dir() / FILE_NAME
 
 
-def _everything() -> Dict[str, dict]:
+def _read(path: Path) -> Optional[dict]:
+    """The file's contents; nothing where there is no file, or no sense in it."""
     try:
-        found = json.loads(_file().read_text(encoding="utf-8"))
+        found = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return {}
+        return None
     except (OSError, ValueError) as error:
-        log.warning("Could not read %s: %s", _file(), error)
-        return {}
-    return found if isinstance(found, dict) else {}
+        log.warning("Could not read %s: %s", path, error)
+        return None
+    return found if isinstance(found, dict) else None
 
 
-def load(catalog: str | Path) -> Names:
-    kept = _everything().get(Path(catalog).stem)
+def _write(path: Path, content: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(path.name + ".partial")
+    partial.write_text(
+        json.dumps(content, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    partial.replace(path)
+
+
+def _names(kept: object) -> Names:
     if not isinstance(kept, dict):
         return Names()
     texts = kept.get("texts")
@@ -58,15 +78,35 @@ def load(catalog: str | Path) -> Names:
     return Names(str(kept.get("library") or ""), {str(k): str(v) for k, v in texts.items()})
 
 
-def save(catalog: str | Path, names: Names) -> None:
-    everything = _everything()
-    everything[Path(catalog).stem] = {"library": names.library, "texts": dict(names.texts)}
-    _file().parent.mkdir(parents=True, exist_ok=True)
-    partial = _file().with_suffix(".partial")
-    partial.write_text(
-        json.dumps(everything, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8"
-    )
-    partial.replace(_file())
+def load(catalog: str | Path) -> Names:
+    catalog = Path(catalog)
+    elsewhere = _read(_fallback()) or {}
+    # Under its full path only while the library's own folder was closed to us,
+    # so it is the newer one; under the bare name it is what r51.0.0 left.
+    for kept in (elsewhere.get(str(catalog)), _read(beside(catalog)), elsewhere.get(catalog.stem)):
+        if kept is not None:
+            return _names(kept)
+    return Names()
 
 
-__all__ = ["Names", "load", "save"]
+def save(catalog: str | Path, names: Names) -> Path:
+    """Keep *names*, and say where they went."""
+    catalog, target = Path(catalog), beside(catalog)
+    content = {"library": names.library, "texts": dict(names.texts)}
+    elsewhere = _read(_fallback()) or {}
+    try:
+        if target.exists() and _read(target) is None:
+            # Edited by hand and a comma short: not ours to throw away.
+            target.replace(target.with_name(target.name + ".unreadable"))
+        _write(target, content)
+    except OSError as error:
+        log.warning("Could not write %s: %s", target, error)
+        target, elsewhere[str(catalog)] = _fallback(), content
+        _write(target, elsewhere)
+        return target
+    if elsewhere.pop(str(catalog), None) is not None:
+        _write(_fallback(), elsewhere)
+    return target
+
+
+__all__ = ["Names", "beside", "load", "save"]

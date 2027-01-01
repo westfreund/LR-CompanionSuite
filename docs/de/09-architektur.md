@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r51.0.0 · Build-Datum 2027-01-01**
+**Revision r52.0.0 · Build-Datum 2027-01-01**
 
 ## Leitregel
 
@@ -110,6 +110,7 @@ LR-FolderCraft/
 │   │   ├── names.py                 die gemerkten Berichtigungen je Bibliothek
 │   │   ├── plan.py                  welchem Foto welches Stichwort fehlt
 │   │   ├── apply.py                 Sicherung, Journal, Schreiben, Prüfen, Undo je Zeile
+│   │   ├── rename.py                Ordner umbenennen, Platte und Katalog zugleich
 │   │   ├── main.py                  der Befehl `lrkey`
 │   │   ├── cli.py                   seine Unterbefehle
 │   │   └── gui/                     das LR-KeywordCraft-Fenster, seine Ampel, die Namensliste
@@ -126,7 +127,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           1.143 Tests, synthetischer Katalog als Fixture
+├── tests/                           1.171 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```
@@ -352,6 +353,12 @@ Rücknahme kann ein Abend Arbeit in Lightroom liegen.
 übrigen Ordnernamen, nicht mit einem Wörterbuch, und schlägt nur vor. Was jemand
 entscheidet, steht in `names.py` und erreicht `words.py` als `Options.renames`;
 Vorschau und Schreiben gehen also denselben Weg.
+
+`rename.py` ist der einzige Teil, der Platte und Katalog zusammen ändert (O-52). Die
+Verzeichnisse werden innerhalb der offenen Katalogtransaktion umbenannt, und die wird
+zuletzt abgeschlossen. Weil der Katalog sich ganz oder gar nicht ändert, genügt nach
+einem Abbruch ein Blick hinein, um zu wissen, in welche Richtung die Verzeichnisse
+gehören. In den Katalog kommt die Schreibweise, die die Platte zurückgibt.
 
 ### `suite/`
 

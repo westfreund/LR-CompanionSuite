@@ -206,7 +206,7 @@ def shoot_keywordcraft(directory: Path) -> None:
 
 
 def _shoot_names(window, language: str) -> None:
-    """The list of names to work through, over every folder of the library."""
+    """Both lists to work through, over every folder of the library."""
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication
 
@@ -216,21 +216,25 @@ def _shoot_names(window, language: str) -> None:
         if window.plan is not None:
             break
         time.sleep(0.005)
-    target = IMAGES / "keywordcraft-names-{lang}.png".format(lang=language)
+    for name, height, action in (
+        ("names", 330, window.do_names),
+        ("folders", 290, window.do_rename),
+    ):
+        target = IMAGES / "keywordcraft-{n}-{lang}.png".format(n=name, lang=language)
 
-    def photograph(dialog) -> bool:
-        dialog.resize(900, 330)
-        dialog.show()
-        dialog._tick_proposals()  # noqa: SLF001
-        for _ in range(20):
-            QApplication.processEvents()
-        dialog.grab().save(str(target))
-        dialog.close()
-        return False
+        def photograph(dialog, target=target, height=height) -> bool:
+            dialog.resize(900, height)
+            dialog.show()
+            dialog._tick_proposals()  # noqa: SLF001
+            for _ in range(20):
+                QApplication.processEvents()
+            dialog.grab().save(str(target))
+            dialog.close()
+            return False
 
-    window.show_names = photograph
-    window.do_names()
-    print("  wrote {p}".format(p=target.relative_to(ROOT)))
+        window.show_names = photograph
+        action()
+        print("  wrote {p}".format(p=target.relative_to(ROOT)))
 
 
 def shoot_metasearch(catalog: Path) -> None:

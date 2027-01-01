@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import sqlite3
+import sys
 import time
 import unicodedata
 from dataclasses import replace
@@ -13,8 +15,9 @@ from pathlib import Path
 
 import pytest
 
-from lrcompanion.keywordcraft import KeywordCraftError, default_runs_dir
+from lrcompanion.keywordcraft import CheckFailed, KeywordCraftError, default_runs_dir
 from lrcompanion.keywordcraft import apply as writing
+from lrcompanion.keywordcraft import rename as renaming
 from lrcompanion.keywordcraft.apply import apply_plan, genealogy_step, runs, undo
 from lrcompanion.keywordcraft.hints import hints_for, library_names
 from lrcompanion.keywordcraft.main import main
@@ -28,6 +31,7 @@ from lrcompanion.keywordcraft.plan import (
     texts_in,
     words_of,
 )
+from lrcompanion.keywordcraft.rename import apply_renames, plan_renames, take_back
 from lrcompanion.keywordcraft.words import KINDS, Options, read_path
 
 ROOT = "/Volumes/Bilder/Fujifilm/"
@@ -658,14 +662,48 @@ def test_a_correction_finds_the_keyword_that_is_there(library):
     assert "Bilderschule" in texts_in(plan.folders, options)
 
 
-def test_a_broken_memory_is_an_empty_one(tmp_path):
+def test_corrections_lie_beside_the_library_and_travel_with_it(tmp_path):
     from lrcompanion.keywordcraft import names
 
-    names.save("/a/One.lrcat", names.Names("Eins", {"Alt": "Neu"}))
-    names.save("/b/Two.lrcat", names.Names("Zwei"))
-    assert names.load("/elsewhere/One.lrcat") == names.Names("Eins", {"Alt": "Neu"})
-    names._file().write_text("{", encoding="utf-8")
-    assert names.load("/a/One.lrcat") == names.Names()
+    wanted = names.Names("Eins", {"Alt": "Neu"})
+    here, there = tmp_path / "here", tmp_path / "there"
+    here.mkdir()
+    assert names.save(here / "One.lrcat", wanted) == here / "One.lrkey.json"
+    assert json.loads((here / "One.lrkey.json").read_text("utf-8"))["texts"] == {"Alt": "Neu"}
+    here.rename(there)
+    assert names.load(there / "One.lrcat") == wanted
+    # Broken by hand: no use, and not thrown away either.
+    (there / "One.lrkey.json").write_text("{", encoding="utf-8")
+    assert names.load(there / "One.lrcat") == names.Names()
+    names.save(there / "One.lrcat", wanted)
+    assert (there / "One.lrkey.json.unreadable").read_text("utf-8") == "{"
+
+
+def test_corrections_go_elsewhere_where_the_library_cannot_be_written_to(tmp_path, monkeypatch):
+    from lrcompanion.keywordcraft import names
+
+    catalog = tmp_path / "One.lrcat"
+    names.save(catalog, names.Names("Alt"))
+    original = names._write
+
+    def closed(path, content):
+        if path == names.beside(catalog):
+            raise PermissionError("read-only")
+        original(path, content)
+
+    monkeypatch.setattr(names, "_write", closed)
+    names.save(catalog, names.Names("Neu"))
+    assert names.load(catalog).library == "Neu"
+    monkeypatch.undo()
+    names.save(catalog, names.Names("Neuer"))
+    assert names.load(catalog).library == "Neuer"
+
+
+def test_what_r51_remembered_is_still_known(tmp_path):
+    from lrcompanion.keywordcraft import names
+
+    names._write(names._fallback(), {"One": {"library": "Eins", "texts": {"Alt": "Neu"}}})
+    assert names.load(tmp_path / "One.lrcat") == names.Names("Eins", {"Alt": "Neu"})
 
 
 def test_names_on_the_command_line(library, capsys):
@@ -681,6 +719,246 @@ def test_names_on_the_command_line(library, capsys):
     assert main(["names", catalog, "--all", "--lang", "en"]) == 0
     assert "texts to look at" in capsys.readouterr().out
     assert main(["plan", catalog, "--all", "--rename", "nonsense", "--lang", "en"]) == 1
+
+
+# -- renaming folders (O-52) --------------------------------------------------
+
+
+def folder_id(builder, path: str) -> int:
+    return next(f.id for f in folders_of(builder.catalog_path) if f.path == path)
+
+
+def paths(builder) -> list:
+    return sorted(f.path for f in folders_of(builder.catalog_path) if f.path)
+
+
+def on_disk(builder) -> list:
+    root = builder.images_dir
+    return sorted(str(p.relative_to(root)) + "/" for p in root.rglob("*") if p.is_dir())
+
+
+def rename(builder, tmp_path, **wanted_by_path):
+    wanted = {folder_id(builder, p): n for p, n in wanted_by_path["wanted"].items()}
+    plan = plan_renames(builder.catalog_path, wanted)
+    return apply_renames(plan, tmp_path / "runs")
+
+
+def test_disk_and_catalog_get_the_new_name_and_nothing_else_changes(library, tmp_path):
+    """What Lightroom itself does: one column, on the folder and those below."""
+    before = everything(library.catalog_path)
+    number = folder_id(library, "2026-11/")
+    result = rename(library, tmp_path, wanted={"2026-11/": "2026 November"})
+    after = everything(library.catalog_path)
+    assert {name for name in before if before[name] != after[name]} == {"AgLibraryFolder"}
+    assert folder_id(library, "2026 November/") == number
+    assert paths(library) == on_disk(library)
+    assert "2026 November/2026-11-20 Bilderschule/" in paths(library)
+    assert (library.images_dir / "2026 November/2026-11-20 Bilderschule/A1.CR2").is_file()
+    assert result.photographs == 4  # three files, one of them with a virtual copy
+
+
+def test_a_folder_and_the_one_it_lies_in_at_once_and_back(library, tmp_path):
+    before = everything(library.catalog_path), on_disk(library)
+    wanted = {"2026-11/": "Herbst", "2026-11/2026-11-20 Bilderschule/": "2026-11-20 Schule"}
+    result = rename(library, tmp_path, wanted=wanted)
+    assert "Herbst/2026-11-20 Schule/" in paths(library) == on_disk(library)
+    (run,) = runs(tmp_path / "runs", library.catalog_path)
+    assert (run.folders, run.finished, run.undone, run.interrupted) == (2, True, False, False)
+    take_back(result.journal)
+    assert (everything(library.catalog_path), on_disk(library)) == before
+    assert runs(tmp_path / "runs")[0].undone
+    with pytest.raises(KeywordCraftError, match="already"):
+        take_back(result.journal)
+
+
+def test_only_capitals_can_be_changed(library, tmp_path):
+    rename(library, tmp_path, wanted={"Portfolio/": "PORTFOLIO"})
+    assert "PORTFOLIO/" in paths(library) == on_disk(library)
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="needs a disk that takes both spellings")
+def test_the_catalog_gets_the_spelling_the_disk_gives_back(library, tmp_path, monkeypatch):
+    """An exFAT drive on a Mac hands back an umlaut as two characters."""
+    original = renaming._name_on_disk
+
+    def exfat(parent, name):
+        found = original(parent, name)
+        return unicodedata.normalize("NFD", found) if found else found
+
+    monkeypatch.setattr(renaming, "_name_on_disk", exfat)
+    rename(library, tmp_path, wanted={"Portfolio/": "München"})
+    assert unicodedata.normalize("NFD", "München") + "/" in paths(library)
+
+
+@pytest.mark.parametrize(
+    "folder, name, said",
+    [
+        ("Portfolio/", "", "cannot be"),
+        ("Portfolio/", "a/b", "cannot be"),
+        ("Portfolio/", "a:b", "cannot be"),
+        ("Portfolio/", ".versteckt", "cannot be"),
+        ("Portfolio/", "ü" * 200, "cannot be"),
+        ("Portfolio/", "Portfolio", "already"),
+        ("Portfolio/", "2026-11", "not merged"),
+        ("Portfolio/", "Nur auf der Platte", "not merged"),
+        ("", "Anders", "begins"),
+    ],
+)
+def test_what_is_refused_before_anything_happens(library, folder, name, said):
+    (library.images_dir / "Nur auf der Platte").mkdir()
+    before = everything(library.catalog_path), on_disk(library)
+    with pytest.raises(KeywordCraftError, match=said):
+        plan_renames(library.catalog_path, {folder_id(library, folder): name})
+    assert (everything(library.catalog_path), on_disk(library)) == before
+
+
+def test_a_drive_that_is_not_there_is_refused(library):
+    (library.images_dir / "Portfolio").rename(library.root / "elsewhere")
+    with pytest.raises(KeywordCraftError, match="drive"):
+        plan_renames(library.catalog_path, {folder_id(library, "Portfolio/"): "Neu"})
+
+
+def test_a_folder_holding_the_library_or_another_root_is_refused(library):
+    library._conn.execute(
+        "insert into AgLibraryRootFolder (id_local, id_global, absolutePath, name)"
+        " values (999999, 'x', ?, 'Hafen')",
+        (str(library.images_dir) + "/2026-11/2026-11-21 Hafen - Nacht/",),
+    )
+    library._conn.commit()
+    with pytest.raises(KeywordCraftError, match="another root"):
+        plan_renames(library.catalog_path, {folder_id(library, "2026-11/"): "Neu"})
+    library._conn.execute(
+        "update AgLibraryRootFolder set absolutePath = ? where id_local <> 999999",
+        (str(library.root.parent) + "/",),
+    )
+    library._conn.execute(
+        "update AgLibraryFolder set pathFromRoot = ? where pathFromRoot = 'Portfolio/'",
+        (library.root.name + "/",),
+    )
+    library._conn.commit()
+    with pytest.raises(KeywordCraftError, match="library file itself"):
+        number = folder_id(library, library.root.name + "/")
+        plan_renames(library.catalog_path, {number: "Neu"})
+
+
+def test_an_open_library_is_refused_for_renaming_too(library, tmp_path):
+    plan = plan_renames(library.catalog_path, {folder_id(library, "Portfolio/"): "Neu"})
+    library.catalog_path.with_name(library.catalog_path.name + ".lock").write_text("")
+    with pytest.raises(KeywordCraftError):
+        apply_renames(plan, tmp_path / "runs")
+    assert "Portfolio/" in on_disk(library)
+
+
+@pytest.mark.parametrize("fails", ["between", "afterwards"])
+def test_an_error_puts_disk_and_catalog_back(library, tmp_path, monkeypatch, fails):
+    before = everything(library.catalog_path), on_disk(library)
+    if fails == "afterwards":
+        monkeypatch.setattr(renaming, "_problem_after", lambda *_: "folder paths")
+    else:
+        # The second directory of two does not want to.
+        original = os.rename
+
+        def rename_or_not(old, new):
+            if str(new).rstrip("/").endswith("Herbst"):
+                raise PermissionError("in use")
+            original(old, new)
+
+        monkeypatch.setattr(renaming.os, "rename", rename_or_not)
+    wanted = {"2026-11/": "Herbst", "2026-11/2026-11-20 Bilderschule/": "2026-11-20 Schule"}
+    with pytest.raises((CheckFailed, PermissionError)):
+        rename(library, tmp_path, wanted=wanted)
+    assert (everything(library.catalog_path), on_disk(library)) == before
+    assert not runs(tmp_path / "runs")[0].finished
+
+
+def cut_after(journal, event: str) -> None:
+    """Leave the journal as a power failure right after *event* would."""
+    lines = Path(journal).read_text("utf-8").splitlines(keepends=True)
+    last = max(n for n, line in enumerate(lines) if json.loads(line)["event"] == event)
+    Path(journal).write_text("".join(lines[: last + 1]), encoding="utf-8")
+
+
+def test_a_run_cut_short_is_recognised_and_put_right(library, tmp_path):
+    """Directories renamed, catalog not: the one state nobody may be left in."""
+    before = everything(library.catalog_path), on_disk(library)
+    wanted = {"2026-11/": "Herbst", "2026-11/2026-11-20 Bilderschule/": "2026-11-20 Schule"}
+    result = rename(library, tmp_path, wanted=wanted)
+    shutil.copy2(result.backup, library.catalog_path)
+    cut_after(result.journal, "folder-done")
+    (run,) = runs(tmp_path / "runs")
+    assert run.interrupted and run.finished
+    take_back(result.journal)
+    assert (everything(library.catalog_path), on_disk(library)) == before
+
+
+def test_an_undo_cut_short_can_be_repeated(library, tmp_path):
+    before = everything(library.catalog_path), on_disk(library)
+    result = rename(library, tmp_path, wanted={"2026-11/": "Herbst"})
+    again = take_back(result.journal)
+    shutil.copy2(again.backup, library.catalog_path)
+    cut_after(result.journal, "undo-folder-done")
+    take_back(result.journal)
+    assert (everything(library.catalog_path), on_disk(library)) == before
+
+
+def test_undo_takes_later_folders_along_and_respects_a_later_name(library, tmp_path):
+    result = rename(library, tmp_path, wanted={"2026-11/": "Herbst", "Portfolio/": "Mappe"})
+    (library.images_dir / "Herbst/Später").mkdir()
+    library._conn.execute(
+        "insert into AgLibraryFolder (id_local, id_global, pathFromRoot, rootFolder)"
+        " select 888888, 'later', 'Herbst/Später/', rootFolder from AgLibraryFolder limit 1"
+    )
+    library._conn.commit()
+    other = plan_renames(library.catalog_path, {folder_id(library, "Mappe/"): "Auswahl"})
+    second = apply_renames(other, tmp_path / "more")
+    with pytest.raises(KeywordCraftError, match="renamed again"):
+        take_back(result.journal)
+    assert "Herbst/" in on_disk(library)
+    take_back(second.journal)
+    take_back(result.journal)
+    assert "2026-11/Später/" in paths(library) == on_disk(library)
+
+
+def test_libraries_looking_into_the_same_folder_are_named(library, tmp_path):
+    shutil.copy2(library.catalog_path, tmp_path / "Other.lrcat")
+    plan = plan_renames(library.catalog_path, {folder_id(library, "Portfolio/"): "Neu"})
+    known = [("Self", str(library.catalog_path)), ("Other", str(tmp_path / "Other.lrcat"))]
+    known.append(("Gone", str(tmp_path / "Gone.lrcat")))
+    assert renaming.used_elsewhere(plan, known) == (("Other",), ("Gone",))
+
+
+def test_folder_names_proposed_are_spelling_only(builder):
+    builder.add_photo("A.CR2", folder="2026-11-20 Weihnachtsmarkt/")
+    builder.add_photo("B.CR2", folder="2026-11-21 Weihnachtsmarkt/")
+    builder.add_photo("C.CR2", folder="2026-12-05 Weinachtsmarkt/")
+    builder.add_photo("D.CR2", folder="2026-12-06 Hafn/")
+    builder.add_photo("E.CR2", folder="2026-12-07 Hafn mit Weihnachtsmarkt/")
+    found = renaming.proposals(
+        folders_of(builder.catalog_path), OPTIONS, {}, {"Hafn": "Hafen", "Weihnachtsmarkt": "A, B"}
+    )
+    assert sorted(found.values()) == [
+        "2026-12-05 Weihnachtsmarkt",
+        "2026-12-06 Hafen",
+        "2026-12-07 Hafen mit Weihnachtsmarkt",
+    ]
+
+
+def test_renaming_on_the_command_line(library, capsys, monkeypatch):
+    catalog = str(library.catalog_path)
+    ask = ["rename", catalog, "--folder", "Portfolio", "--to", "Mappe", "--lang", "en"]
+    monkeypatch.setattr("builtins.input", lambda _question: "n")
+    assert main(ask) == 0
+    assert "Nothing was done" in capsys.readouterr().out
+    assert main([*ask, "--yes"]) == 0
+    assert "Mappe/" in on_disk(library)
+    capsys.readouterr()
+    assert main(["runs", "--lang", "en"]) == 0
+    assert "1 folder(s) renamed" in capsys.readouterr().out
+    assert main(["undo", runs(default_runs_dir())[0].journal, "--lang", "en"]) == 0
+    assert "Portfolio/" in on_disk(library)
+    # What only leads to a folder is not one to be renamed.
+    assert main(["rename", catalog, "--folder", "2026", "--to", "X", "--yes"]) == 1
+    assert main([*ask, "--folder", "2026-11", "--yes"]) == 1
 
 
 # -- the window ---------------------------------------------------------------
@@ -928,6 +1206,41 @@ def test_the_list_of_names_is_worked_through_and_remembered(application, library
     assert dict(again.names.texts) == {"Bilderschule": "Schule, Bilder", "Hafen": ""}
     assert again.library_edit.text() == "Kamera"
     again.close()
+
+
+def test_a_folder_is_renamed_from_the_window_and_gets_its_name_back(application, library, window):
+    from lrcompanion.keywordcraft.gui.names import BECOMES, TEXT
+
+    asked = []
+    window.ask = lambda *words: asked.append(words) or True
+    item = next(i for i in window._items() if i.text(0) == "Portfolio")
+    window.tree.setCurrentItem(item)
+
+    def choose_a_name(dialog):
+        assert dialog.table.item(0, TEXT).text() == "Portfolio/"  # the selected one first
+        assert not dialog.answers()
+        dialog.table.item(0, BECOMES).setText("Mappe")
+        return True
+
+    window.show_names = choose_a_name
+    window.rename_button.click()
+    until(application, lambda: window.verdict[1] == "outcome_renamed" and not window.threads)
+    assert "Mappe/" in on_disk(library) == paths(library)
+    assert "Portfolio → Mappe" in asked[0][1]
+    assert window.verdict[0] == "ok"
+    window.undo_button.click()
+    until(application, lambda: window.verdict[1] == "outcome_renamed_back" and not window.threads)
+    assert "Portfolio/" in on_disk(library) == paths(library)
+
+
+def test_a_name_that_cannot_be_is_a_yellow_lamp(application, library, window):
+    from lrcompanion.keywordcraft.gui.names import BECOMES
+
+    window.ask = lambda *_: pytest.fail("asked although it cannot be done")
+    window.show_names = lambda d: d.table.item(0, BECOMES).setText("a/b") or True
+    window.rename_button.click()
+    until(application, lambda: window.verdict[0] == "warning" and not window.threads)
+    assert "cannot be a folder name" in window.log_view.toPlainText()
 
 
 def test_cancelling_the_list_changes_nothing(application, library, window):

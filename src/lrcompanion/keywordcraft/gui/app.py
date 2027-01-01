@@ -53,11 +53,20 @@ from ...version import KEYWORDCRAFT_NAME, REVISION, SUITE_NAME, __build_date__
 from .. import names
 from ..hints import hints_for, library_names
 from ..plan import Folder, KeywordPlan, texts_in, words_of
+from ..rename import ONLY_FOR_KEYWORDS, last_name, proposals
 from ..words import KINDS, Options, key_of, read_path
 from .i18n import tr
 from .lamp import TrafficLight
-from .names import NamesDialog
-from .workers import ApplyWorker, LibrariesWorker, OpenWorker, PlanWorker, UndoWorker
+from .names import FoldersDialog, NamesDialog
+from .workers import (
+    ApplyWorker,
+    LibrariesWorker,
+    OpenWorker,
+    PlanWorker,
+    RenameCheckWorker,
+    RenameWorker,
+    UndoWorker,
+)
 
 log = get_logger("keywordcraft.gui")
 
@@ -250,6 +259,9 @@ class KeywordCraftWindow(QMainWindow):
         self.none_button.clicked.connect(lambda: self._tick_all(Qt.Unchecked))
         row.addWidget(self.all_button)
         row.addWidget(self.none_button)
+        self.rename_button = QPushButton()
+        self.rename_button.clicked.connect(self.do_rename)
+        row.addWidget(self.rename_button)
         row.addStretch(1)
         column.addLayout(row)
         return holder
@@ -367,6 +379,7 @@ class KeywordCraftWindow(QMainWindow):
             (self.parents_check, "opt_parents"),
             (self.apply_button, "apply"),
             (self.undo_button, "undo"),
+            (self.rename_button, "rename"),
             (self.language_action, "language"),
             (self.about_action, "about"),
         ):
@@ -375,6 +388,7 @@ class KeywordCraftWindow(QMainWindow):
         self.lightroom_button.setToolTip(tr("lightroom_tip", language))
         self.split_check.setToolTip(tr("opt_split_tip", language))
         self.parents_check.setToolTip(tr("opt_parents_tip", language))
+        self.rename_button.setToolTip(tr("rename_tip", language))
         self.names_button.setToolTip(tr("names_tip", language))
         self.library_box.setToolTip(tr("opt_library_tip", language))
         self.what_box.setTitle(tr("what", language))
@@ -534,6 +548,8 @@ class KeywordCraftWindow(QMainWindow):
         self.opened = opened
         self._offer_library_names(opened.words, self.library_edit.text())
         self._fill_tree(opened.folders, ticked)
+        if opened.last_run is not None and opened.last_run.interrupted:
+            self._log(tr("interrupted", self.language))
         self._show_state()
         self._ask_for_preview()
 
@@ -558,7 +574,10 @@ class KeywordCraftWindow(QMainWindow):
     def _enable(self) -> None:
         free = self.opened is not None and not self.opened.stopping and not self.busy
         self.apply_button.setEnabled(bool(free and self.plan is not None and self._wanted()))
-        self.undo_button.setEnabled(bool(free and self.opened.last_run is not None))
+        movable = self._may_rename()
+        last = self.opened.last_run if self.opened is not None else None
+        self.undo_button.setEnabled(bool(last and (movable if last.folders else free)))
+        self.rename_button.setEnabled(movable)
         self.lightroom_button.setEnabled(bool(self.catalog) and not self.busy)
         for widget in (
             self.library_combo,
@@ -572,6 +591,12 @@ class KeywordCraftWindow(QMainWindow):
         ):
             widget.setEnabled(not self.busy)
         self._show_names_count()
+
+    def _may_rename(self) -> bool:
+        """A library without a keyword list can still have its folders renamed."""
+        if self.opened is None or self.busy or not self.opened.folders:
+            return False
+        return all(check.name in ONLY_FOR_KEYWORDS for check in self.opened.stopping)
 
     def _offer_library_names(self, existing: Dict[str, int], text: Optional[str] = None) -> None:
         """What could stand for the library, without touching what stands there."""
@@ -916,13 +941,76 @@ class KeywordCraftWindow(QMainWindow):
         run = self.opened.last_run if self.opened is not None else None
         if run is None:
             return
-        text = tr("undo_confirm", self.language).format(
+        text = tr("undo_rename_confirm" if run.folders else "undo_confirm", self.language).format(
             w=run.when[:16].replace("T", " "),
             a=self._number_text(run.assignments),
+            n=self._number_text(run.folders),
             l=Path(run.catalog).stem,
         )
         if self.ask(tr("undo_title", self.language), text, tr("undo_yes", self.language)):
-            self._begin(UndoWorker(run.journal, self.reference), self._undone)
+            finished = self._renamed_back if run.folders else self._undone
+            self._begin(UndoWorker(run.journal, self.reference), finished)
+
+    # -- the folders' own names ----------------------------------------------
+
+    def do_rename(self) -> None:
+        """Choose folders and names, have them checked, and ask."""
+        if not self._may_rename():
+            return
+        item = self.tree.currentItem()
+        folders = self.opened.folders
+        dialog = FoldersDialog(
+            folders,
+            proposals(folders, self.options(), self.opened.words, self.names.texts),
+            item.data(0, Qt.UserRole).id if item is not None and item.isSelected() else None,
+            self.language,
+            self,
+        )
+        wanted = dialog.answers() if self.show_names(dialog) else {}
+        if not wanted:
+            return
+        self.busy = True
+        self._show_summary()
+        worker = RenameCheckWorker(self.catalog, wanted, self.index_path)
+        self.runner = worker
+        worker.finished.connect(self._rename_checked)
+        worker.failed.connect(self._run_failed)
+        self._start(worker)
+
+    def _rename_checked(self, result) -> None:
+        self.busy = False
+        self._show_summary()
+        language, (plan, shared) = self.language, result
+        lines = [
+            "{o} → {n}".format(o=last_name(step.old), n=last_name(step.new)) for step in plan.steps
+        ]
+        if len(lines) > 12:
+            lines[12:] = [tr("rename_more", language).format(n=len(lines) - 12)]
+        for key, libraries in (("rename_shared", shared.using), ("rename_unread", shared.unread)):
+            if libraries:
+                lines += ["", tr(key, language).format(l=", ".join(libraries))]
+        text = tr("rename_confirm", language).format(
+            s="\n".join(lines),
+            p=self._number_text(plan.photographs),
+            l=Path(self.catalog).stem,
+        )
+        if self.ask(tr("rename_confirm_title", language), text, tr("rename_yes", language)):
+            self._begin(RenameWorker(plan, self.reference), self._renamed)
+
+    def _renamed(self, result) -> None:
+        self._log(tr("renamed", self.language).format(n=result.folders, b=result.backup))
+        self._rename_over("outcome_renamed", result)
+
+    def _renamed_back(self, result) -> None:
+        self._rename_over("outcome_renamed_back", result)
+
+    def _rename_over(self, outcome: str, result) -> None:
+        self.busy = False
+        self.plan = None  # it read the old names
+        self._show_summary()
+        self.progress.setValue(100)
+        self._judge("ok", outcome, n=result.folders)
+        self._open_library()
 
     def _undone(self, result) -> None:
         self.busy = False

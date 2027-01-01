@@ -16,6 +16,27 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [52.0.0] — 2027-01-01
+
+"Türschild": LR-KeywordCraft renames folders, on the disk and in the library
+together.
+
+### Added
+
+- **Rename folders…** and `lrkey rename` (O-52): with a proposal where a name looks
+  misspelled, a verified backup, a journal and a way back. Names other libraries that
+  use the same folders. Puts itself right after an interruption. Tried on exFAT; **still
+  to be confirmed in Lightroom**.
+
+### Changed
+
+- **Remembered corrections lie beside the library**, as `<library>.lrkey.json`, and
+  travel with the drive. What r51.0.0 remembered is taken over.
+
+### Tests
+
+1,171 in all.
+
 ## [51.0.0] — 2027-01-01
 
 "Lektorat": LR-KeywordCraft points out names that deserve a second look before

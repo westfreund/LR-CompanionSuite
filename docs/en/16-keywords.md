@@ -1,6 +1,6 @@
 # LR-KeywordCraft — keywords out of the folder names
 
-**Revision r51.0.0 · Build date 2027-01-01**
+**Revision r52.0.0 · Build date 2027-01-01**
 
 Whoever files photographs by date and occasion has written down what they show
 already, only not where Lightroom searches. `2026-11/2026-11-20 Bilderschule`
@@ -17,8 +17,9 @@ in the library `Fujifilm` states five things:
 LR-KeywordCraft gives them to every photograph in the folders you choose,
 wherever they are missing.
 
-> **It only adds.** No keyword that is there is changed or removed, no image
-> file is touched. The library file is copied and the copy checked first, and
+> **Of keywords, it only adds.** No keyword that is there is changed or removed, no image
+> file is touched. Only *Rename folders…* changes what exists, and only when you
+> ask for it. The library file is copied and the copy checked first, and
 > every run can be taken back.
 
 ![The LR-KeywordCraft window](../images/keywordcraft-en.png)
@@ -80,6 +81,11 @@ comma makes several keywords, an empty field makes none. The preview shows at on
 what you chose, and it is remembered for this library. **The folders keep their
 names**; only the keywords made from them change.
 
+**Where it is remembered.** In a small text file beside the library, for instance
+`Fujifilm.lrkey.json`. It travels with the drive to another computer and can be read
+and edited; deleting it means starting afresh. Lightroom takes no notice of it. Where
+that folder may not be written to, the choice goes into the suite's settings instead.
+
 **Another word for the library.** The field beside *Library as* holds its file
 name. Type over it, or pick one of the library's own keywords that share a word
 with it. This choice is remembered too; the library file itself is never renamed.
@@ -90,6 +96,35 @@ compare it with. Nor does it know which of two spellings is right; it proposes t
 one that is a keyword already, or else the more frequent one. If that one is wrong,
 rename the keyword in Lightroom first.
 
+## Renaming folders
+
+Where the folder name itself is wrong, it can be put right here, **on the disk and in
+the library together**. Best done before adding keywords: those given already stay as
+they are.
+
+![The list of folders](../images/keywordcraft-folders-en.png)
+
+1. Select a folder on the left and click ***Rename folders…***. With nothing selected
+   the list shows only folders there is a proposal for; *Show the inconspicuous ones
+   too* brings all of them.
+2. Type the new name or tick the proposal, then *Next…*.
+3. The question names every old and new name, the number of photographs and **other
+   libraries that use the same folders**. Those will not find their photographs there
+   afterwards, until they are shown the new place in Lightroom.
+
+The way back is *Take back last run…*, as always. Refused is what cannot go well: a
+name that exists there already (folders are never merged), characters another system
+does not allow, the root folder, a folder the library itself lies in, and a drive that
+is not attached.
+
+After an error the folders get their old names back. If the power fails half way, the
+window says so the next time the library is opened; *Take back last run…* puts disk and
+library in line again.
+
+**What Lightroom changes** was read off two of its own backups, between which six
+folders with 766 photographs had been renamed: the folder's path only,
+`AgLibraryFolder.pathFromRoot`. That is exactly what this tool writes.
+
 ## On the command line
 
 ```bash
@@ -98,6 +133,7 @@ lrkey folders CATALOG                       # its folders, as --folder wants the
 lrkey names   CATALOG --folder 2026-11      # which texts deserve a second look
 lrkey plan    CATALOG --folder 2026-11      # which keywords are missing where
 lrkey apply   CATALOG --folder 2026-11      # add them, after asking
+lrkey rename  CATALOG --folder 2026-11/Hafn --to Hafen    # rename a folder, after asking
 lrkey runs                                  # every earlier run
 lrkey undo    JOURNAL                       # take one back
 ```
@@ -117,7 +153,8 @@ lrkey undo    JOURNAL                       # take one back
 | `--date-format FORM` | `iso` (2026-11-20, the default), `dots` (2026.11.20), `german` (20.11.2026) |
 | `--month-language LANG` | `de` or `en`; the output language otherwise |
 
-`apply` also takes `--yes` (do not ask) and `--runs-dir` (where backup and
+`rename` takes `--folder` and `--to` more than once, always in pairs. `apply` and
+`rename` also take `--yes` (do not ask) and `--runs-dir` (where backup and
 journal go).
 
 ## How a name is read
@@ -193,13 +230,24 @@ The figures are those of the library this was written with; the number of
 assignments depends on the keywords the copied photographs carry already.
 Delete the folder afterwards.
 
+### The same for renaming
+
+| Step | What to do | What should be seen |
+| --- | --- | --- |
+| 1 | Choose the test library in LR-KeywordCraft, click `2026-11-21 Weihnachtsmarkt`, then *Rename folders…* | the folder is at the top of the list |
+| 2 | Type `2026-11-21 Märchenmarkt`, *Next…*, *Rename* | a green lamp; the folder has that name in the Finder too |
+| 3 | Open it in Lightroom | the new name in the folder panel, no question mark, and the photographs open in *Develop* |
+| 4 | Close Lightroom, *Take back last run…* | a green lamp, the old name in the Finder |
+| 5 | Open it in Lightroom | the old name, again without a question mark |
+
 ## Limits
 
 - Verified on libraries of version 1504001. A newer one is announced and not
   refused.
 - A library without a single keyword is refused: give any photograph one in
   Lightroom, close it, check again.
-- Folders are not renamed; that is noted as O-52.
+- The root folder can only be renamed in Lightroom. LR-MetaSearch's index knows new
+  folder names only once it has been refreshed.
 - Keywords are never nested under a parent, and never renamed or merged.
 - A smart collection or a search over keywords sees the new ones only after
   Lightroom has opened the library again.

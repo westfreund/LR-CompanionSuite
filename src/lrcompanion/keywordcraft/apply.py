@@ -50,6 +50,9 @@ _EPOCH = datetime(2001, 1, 1, tzinfo=timezone.utc)
 #: The journal marks its runs, so that an undo never acts on another tool's.
 TOOL = "keywordcraft"
 
+#: And those that renamed folders instead of adding keywords, see rename.py.
+RENAME = "rename"
+
 #: Told which step is under way -- ``backup``, ``write`` or ``check`` -- and how
 #: much of the whole run is done, from 0 to 1. A key rather than a sentence, so
 #: that each front end can say it in its own language.
@@ -89,6 +92,8 @@ class Run(NamedTuple):
     photographs: int
     finished: bool
     undone: bool
+    folders: int = 0  # renamed by it, where that is what the run did
+    interrupted: bool = False  # cut short between disk and catalog
 
 
 def lightroom_time(moment: Optional[datetime] = None) -> float:
@@ -99,7 +104,7 @@ def genealogy_step(tag: int) -> str:
     return "/{n}{t}".format(n=len(str(tag)), t=tag)
 
 
-def _say(progress: Progress, step: str, share: float = 0.0) -> None:
+def say(progress: Progress, step: str, share: float = 0.0) -> None:
     """Report that *share* of *step* is done, as a share of the whole run."""
     if not share:
         log.info("Step: %s", step)
@@ -110,13 +115,13 @@ def _say(progress: Progress, step: str, share: float = 0.0) -> None:
     progress(step, begin + (end - begin) * min(share, 1.0))
 
 
-def _watch_copy(progress: Progress) -> Optional[Callable[[int, int], None]]:
+def watch_copy(progress: Progress) -> Optional[Callable[[int, int], None]]:
     if progress is None:
         return None
-    return lambda done, total: _say(progress, "backup", done / total if total else 1.0)
+    return lambda done, total: say(progress, "backup", done / total if total else 1.0)
 
 
-def _run_directory(runs_dir: Path, catalog: Path) -> Path:
+def run_directory(runs_dir: Path, catalog: Path) -> Path:
     """A folder of its own for this run.
 
     Names carry the time to the second, and two runs in one second would share
@@ -270,9 +275,9 @@ def apply_plan(
     catalog, runs_dir = Path(plan.catalog), Path(runs_dir)
     _refuse_if_blocked(catalog, runs_dir, reference)
 
-    directory = _run_directory(runs_dir, catalog)
-    _say(progress, "backup")
-    backup = backup_catalog(catalog, directory, _watch_copy(progress))
+    directory = run_directory(runs_dir, catalog)
+    say(progress, "backup")
+    backup = backup_catalog(catalog, directory, watch_copy(progress))
     journal_path = build_journal_path(directory, catalog)
     with Journal(journal_path) as journal:
         summary = {
@@ -285,16 +290,16 @@ def apply_plan(
         journal.write("run-start", **journal_header(catalog, summary))
         journal.write("backup", source=str(catalog), target=str(backup))
         try:
-            _say(progress, "write")
+            say(progress, "write")
             expected = _write(plan, journal, progress)
         except Exception as error:  # noqa: BLE001 - reraised after journalling
             # Nothing reached the catalog: it was one transaction.
             journal.write("run-end", status="failed", error=str(error))
             raise
-        _say(progress, "check")
+        say(progress, "check")
         problem = _problem_after(catalog, expected)
         if problem:
-            _restore(backup, catalog)
+            restore(backup, catalog)
             journal.write("run-end", status="restored", error=problem)
             raise CheckFailed(
                 "the check after writing failed ({p}); the catalog was put back from its "
@@ -302,7 +307,7 @@ def apply_plan(
                 "die Prüfung nach dem Schreiben schlug fehl ({p}); der Katalog wurde aus der "
                 "Sicherung wiederhergestellt".format(p=problem),
             )
-        _tidy(catalog)
+        tidy(catalog)
         journal.write("run-end", status="success")
     log.info("Wrote %d assignment(s) to %s", plan.assignments, catalog)
     return KeywordResult(
@@ -343,7 +348,7 @@ def _write(plan: KeywordPlan, journal: Journal, progress: Progress = None) -> _E
             tags: Dict[str, int] = {}
             written: List[Tuple[int, int, int]] = []
             for number, addition in enumerate(plan.wanted):
-                _say(progress, "write", number / len(plan.wanted))
+                say(progress, "write", number / len(plan.wanted))
                 name = key_of(addition.text)
                 tag = addition.tag if addition.tag is not None else tags.get(name)
                 if tag is None:
@@ -374,13 +379,13 @@ def _write(plan: KeywordPlan, journal: Journal, progress: Progress = None) -> _E
             db.rollback()
             raise
         journal.write("catalog-commit")
-        _checkpoint(conn)
+        checkpoint(conn)
     return _Expected(
         before[0] + len(written), before[1] + len(plan.new_keywords), before[2], tuple(written)
     )
 
 
-def _checkpoint(conn: CatalogConnection) -> None:
+def checkpoint(conn: CatalogConnection) -> None:
     """Fold the write-ahead log into the catalog, so that the file is whole."""
     try:
         conn.connection.execute("pragma wal_checkpoint(truncate)").fetchall()
@@ -421,7 +426,7 @@ def _problem_after(catalog: Path, expected: _Expected) -> str:
     return ""
 
 
-def _tidy(catalog: Path) -> None:
+def tidy(catalog: Path) -> None:
     """Take away the empty log this run leaves beside the catalog.
 
     On exFAT, SQLite does not remove it when it closes. It holds nothing, and
@@ -437,7 +442,7 @@ def _tidy(catalog: Path) -> None:
             log.info("Could not remove an empty log: %s", error)
 
 
-def _restore(backup: str | Path, catalog: Path) -> None:
+def restore(backup: str | Path, catalog: Path) -> None:
     """Put the backup back, without a log of the failed run beside it."""
     for suffix in ("-wal", "-shm"):
         # Ours, not Lightroom's: a run does not begin while one of its own is
@@ -452,7 +457,7 @@ def _restore(backup: str | Path, catalog: Path) -> None:
 # -- earlier runs, and taking one back ----------------------------------------
 
 
-def _story(journal: Path) -> Tuple[Optional[dict], List[dict]]:
+def story(journal: Path) -> Tuple[Optional[dict], List[dict]]:
     records = read_journal(journal)
     start = next((r for r in records if r.get("event") == "run-start"), None)
     if start is None or (start.get("plan") or {}).get("tool") != TOOL:
@@ -460,14 +465,14 @@ def _story(journal: Path) -> Tuple[Optional[dict], List[dict]]:
     return start, records
 
 
-def _happened(records: Sequence[dict], event: str, status: str = "") -> bool:
+def happened(records: Sequence[dict], event: str, status: str = "") -> bool:
     return any(
         r.get("event") == event and (not status or r.get("status") == status) for r in records
     )
 
 
 def _reached_the_catalog(records: Sequence[dict]) -> bool:
-    return _happened(records, "catalog-commit") and not _happened(records, "run-end", "restored")
+    return happened(records, "catalog-commit") and not happened(records, "run-end", "restored")
 
 
 def runs(runs_dir: str | Path, catalog: str | Path = "") -> List[Run]:
@@ -477,7 +482,7 @@ def runs(runs_dir: str | Path, catalog: str | Path = "") -> List[Run]:
         if journal.name.startswith("._"):
             continue
         try:
-            start, records = _story(journal)
+            start, records = story(journal)
         except (OSError, UnicodeDecodeError) as error:
             log.warning("Could not read %s: %s", journal, error)
             continue
@@ -486,6 +491,10 @@ def runs(runs_dir: str | Path, catalog: str | Path = "") -> List[Run]:
         if catalog and Path(start["catalog"]) != Path(catalog):
             continue
         summary = start["plan"]
+        renaming = summary.get("kind") == RENAME
+        # No end at all means the power went, or the program did.
+        cut = renaming and happened(records, "folder-begin") and not happened(records, "run-end")
+        cut = cut or happened(records, "run-end", "stuck")
         found.append(
             Run(
                 str(journal),
@@ -493,8 +502,10 @@ def runs(runs_dir: str | Path, catalog: str | Path = "") -> List[Run]:
                 str(start["catalog"]),
                 int(summary.get("assignments") or 0),
                 int(summary.get("photographs") or 0),
-                _reached_the_catalog(records),
-                _happened(records, "undo-commit"),
+                _reached_the_catalog(records) or cut,
+                happened(records, "undo-commit"),
+                int(summary.get("folders") or 0) if renaming else 0,
+                cut,
             )
         )
     return sorted(found, key=lambda run: (run.when, run.journal), reverse=True)
@@ -518,18 +529,23 @@ def undo(
             "no journal at {p}".format(p=journal_path),
             "kein Protokoll unter {p}".format(p=journal_path),
         )
-    start, records = _story(journal_path)
+    start, records = story(journal_path)
     if start is None:
         raise KeywordCraftError(
             "this is not the journal of an LR-KeywordCraft run",
             "das ist nicht das Protokoll eines Laufs von LR-KeywordCraft",
+        )
+    if start["plan"].get("kind") == RENAME:
+        raise KeywordCraftError(
+            "this run renamed folders; it added no keywords",
+            "dieser Lauf hat Ordner umbenannt und keine Stichwörter ergänzt",
         )
     if not _reached_the_catalog(records):
         raise KeywordCraftError(
             "this run never changed the catalog -- nothing to undo",
             "dieser Lauf hat den Katalog nie geändert -- es gibt nichts zurückzunehmen",
         )
-    if _happened(records, "undo-commit"):
+    if happened(records, "undo-commit"):
         raise KeywordCraftError(
             "this run has been taken back already",
             "dieser Lauf wurde schon zurückgenommen",
@@ -545,22 +561,22 @@ def undo(
     ]
     made = [(int(r["tag"]), str(r["name"])) for r in records if r.get("event") == "keyword-made"]
 
-    _say(progress, "backup")
-    directory = _run_directory(journal_path.parent, catalog)
-    backup = backup_catalog(catalog, directory, _watch_copy(progress))
+    say(progress, "backup")
+    directory = run_directory(journal_path.parent, catalog)
+    backup = backup_catalog(catalog, directory, watch_copy(progress))
     with Journal(journal_path) as journal:
         journal.write("undo-start", assignments=len(rows))
         journal.write("undo-backup", source=str(catalog), target=str(backup))
         try:
-            _say(progress, "write")
+            say(progress, "write")
             removed, dropped, kept, expected = _take_back(catalog, rows, made, journal)
         except Exception as error:  # noqa: BLE001 - reraised after journalling
             journal.write("undo-end", status="failed", error=str(error))
             raise
-        _say(progress, "check")
+        say(progress, "check")
         problem = _problem_after(catalog, expected)
         if problem:
-            _restore(backup, catalog)
+            restore(backup, catalog)
             journal.write("undo-end", status="restored", error=problem)
             raise CheckFailed(
                 "the check after undoing failed ({p}); the catalog was put back as it was".format(
@@ -569,7 +585,7 @@ def undo(
                 "die Prüfung nach dem Zurücknehmen schlug fehl ({p}); der Katalog ist wieder "
                 "wie zuvor".format(p=problem),
             )
-        _tidy(catalog)
+        tidy(catalog)
         journal.write("undo-commit", removed=removed)
         journal.write("undo-end", status="success")
     return UndoResult(
@@ -624,7 +640,7 @@ def _take_back(
         except BaseException:
             db.rollback()
             raise
-        _checkpoint(conn)
+        checkpoint(conn)
     expected = _Expected(before[0] - len(there), before[1] - len(dropped), before[2], ())
     return len(there), [name for _tag, name in dropped], kept, expected
 

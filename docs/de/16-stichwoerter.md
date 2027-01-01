@@ -1,6 +1,6 @@
 # LR-KeywordCraft — Stichwörter aus den Ordnernamen
 
-**Revision r51.0.0 · Build-Datum 2027-01-01**
+**Revision r52.0.0 · Build-Datum 2027-01-01**
 
 Wer Fotos nach Datum und Anlass ablegt, hat schon aufgeschrieben, was sie
 zeigen, nur nicht dort, wo Lightroom sucht. `2026-11/2026-11-20 Bilderschule`
@@ -17,8 +17,9 @@ in der Bibliothek `Fujifilm` sagt fünf Dinge:
 LR-KeywordCraft gibt sie jedem Foto in den gewählten Ordnern, soweit sie
 fehlen.
 
-> **Es ergänzt nur.** Kein vorhandenes Stichwort wird geändert oder entfernt,
-> keine Bilddatei angefasst. Vorher wird die Bibliotheksdatei kopiert und die
+> **An Stichwörtern ergänzt es nur.** Kein vorhandenes Stichwort wird geändert oder entfernt,
+> keine Bilddatei angefasst. Nur *Ordner umbenennen…* ändert Vorhandenes, und das
+> nur auf ausdrücklichen Wunsch. Vorher wird die Bibliotheksdatei kopiert und die
 > Kopie geprüft, und jeder Lauf lässt sich zurücknehmen.
 
 ![Das LR-KeywordCraft-Fenster](../images/keywordcraft-de.png)
@@ -86,6 +87,12 @@ Was du übernimmst, zeigt die Vorschau sofort, und es wird für diese Bibliothek
 gemerkt. **Die Ordner behalten ihre Namen**; geändert wird nur, was daraus als
 Stichwort entsteht.
 
+**Wo das gemerkt wird.** In einer kleinen Textdatei neben der Bibliothek, zum
+Beispiel `Fujifilm.lrkey.json`. Sie wandert mit dem Laufwerk auf einen anderen
+Rechner und lässt sich lesen und bearbeiten; löschen heißt: alles auf Anfang.
+Lightroom beachtet sie nicht. Darf in den Ordner nicht geschrieben werden, liegt
+die Auswahl stattdessen in den Einstellungen der Suite.
+
 **Ein anderes Wort für die Bibliothek.** Neben *Bibliothek als* steht ihr
 Dateiname. Das Feld lässt sich überschreiben, und die Liste darin bietet
 vorhandene Stichwörter an, die ein Wort mit ihm teilen. Auch diese Wahl wird
@@ -97,6 +104,36 @@ ein Tippfehler, zu dem es kein Gegenstück gibt. Welche von zwei Schreibweisen
 stimmt, weiß sie auch nicht; sie schlägt die vor, die schon Stichwort ist, sonst
 die häufigere. Ist die falsch, zuerst das Stichwort in Lightroom umbenennen.
 
+## Ordner umbenennen
+
+Ist der Ordnername selbst falsch, lässt er sich hier berichtigen, **auf der
+Platte und in der Bibliothek zugleich**. Am besten, bevor Stichwörter ergänzt
+werden: Schon vergebene bleiben, wie sie sind.
+
+![Die Liste der Ordner](../images/keywordcraft-folders-de.png)
+
+1. Links einen Ordner auswählen und ***Ordner umbenennen…*** klicken. Ohne Auswahl
+   zeigt die Liste nur Ordner, zu denen es einen Vorschlag gibt; *Auch die
+   unauffälligen zeigen* bringt alle.
+2. Neuen Namen eintippen oder Vorschlag ankreuzen, dann *Weiter…*.
+3. Die Rückfrage nennt jeden alten und neuen Namen, die Zahl der Fotos und
+   **andere Bibliotheken, die dieselben Ordner benutzen**. Diese finden ihre Fotos
+   dort danach nicht mehr, bis ihnen in Lightroom der neue Ort gezeigt wird.
+
+Zurück geht es wie immer mit *Letzten Lauf zurücknehmen…*. Abgelehnt wird, was
+nicht gut gehen kann: ein Name, den es dort schon gibt (zusammengelegt wird nie),
+Zeichen, die auf einem anderen System nicht erlaubt sind, der Stammordner, ein
+Ordner, in dem die Bibliothek selbst liegt, und ein Laufwerk, das nicht
+angeschlossen ist.
+
+Bei einem Fehler bekommen die Ordner ihren alten Namen zurück. Fällt mittendrin
+der Strom aus, meldet sich das Fenster beim nächsten Öffnen der Bibliothek;
+*Letzten Lauf zurücknehmen…* bringt Platte und Bibliothek wieder in Einklang.
+
+**Was Lightroom dabei ändert**, ist an zwei seiner eigenen Sicherungen abgelesen,
+zwischen denen sechs Ordner mit 766 Fotos umbenannt worden waren: nur der Pfad des
+Ordners, `AgLibraryFolder.pathFromRoot`. Genau das schreibt auch dieses Werkzeug.
+
 ## Auf der Kommandozeile
 
 ```bash
@@ -105,6 +142,7 @@ lrkey folders KATALOG                       # seine Ordner, so wie --folder sie 
 lrkey names   KATALOG --folder 2026-11      # welche Texte einen zweiten Blick verdienen
 lrkey plan    KATALOG --folder 2026-11      # welche Stichwörter wo fehlen
 lrkey apply   KATALOG --folder 2026-11      # ergänzen, nach Rückfrage
+lrkey rename  KATALOG --folder 2026-11/Hafn --to Hafen    # Ordner umbenennen, nach Rückfrage
 lrkey runs                                  # alle früheren Läufe
 lrkey undo    JOURNAL                       # einen davon zurücknehmen
 ```
@@ -124,7 +162,8 @@ lrkey undo    JOURNAL                       # einen davon zurücknehmen
 | `--date-format FORM` | `iso` (2026-11-20, der Standard), `dots` (2026.11.20), `german` (20.11.2026) |
 | `--month-language SPRACHE` | `de` oder `en`; sonst die Sprache der Ausgabe |
 
-`apply` kennt außerdem `--yes` (nicht nachfragen) und `--runs-dir` (wohin
+`rename` nimmt `--folder` und `--to` auch mehrfach, immer paarweise. `apply` und
+`rename` kennen außerdem `--yes` (nicht nachfragen) und `--runs-dir` (wohin
 Sicherung und Journal kommen).
 
 ## Wie ein Name gelesen wird
@@ -203,13 +242,24 @@ Die Zahlen gehören zu der Bibliothek, mit der dies geschrieben wurde; wie viele
 Zuordnungen es werden, hängt davon ab, welche Stichwörter die kopierten Fotos
 schon tragen. Den Ordner danach löschen.
 
+### Dasselbe für das Umbenennen
+
+| Schritt | Was zu tun ist | Was zu sehen sein sollte |
+| --- | --- | --- |
+| 1 | In LR-KeywordCraft die Testbibliothek wählen und `2026-11-21 Weihnachtsmarkt` anklicken, dann *Ordner umbenennen…* | der Ordner steht oben in der Liste |
+| 2 | `2026-11-21 Märchenmarkt` eintippen, *Weiter…*, *Umbenennen* | grüne Ampel; der Ordner heißt auch im Finder so |
+| 3 | In Lightroom öffnen | der neue Name im Ordnerbereich, kein Fragezeichen, und die Fotos lassen sich in *Entwickeln* öffnen |
+| 4 | Lightroom schließen, *Letzten Lauf zurücknehmen…* | grüne Ampel, der alte Name im Finder |
+| 5 | In Lightroom öffnen | der alte Name, wieder ohne Fragezeichen |
+
 ## Grenzen
 
 - Nachgewiesen an Bibliotheken mit Stand 1504001. Ein neuerer wird gemeldet,
   nicht abgelehnt.
 - Eine Bibliothek ganz ohne Stichwörter wird abgelehnt: In Lightroom einem Foto
   irgendeines geben, schließen, erneut prüfen.
-- Ordner werden nicht umbenannt; das ist als O-52 vorgemerkt.
+- Der Stammordner lässt sich nur in Lightroom umbenennen. Der Index von
+  LR-MetaSearch kennt neue Ordnernamen erst nach dem Auffrischen.
 - Stichwörter werden nie unter ein Oberstichwort gehängt, nie umbenannt und nie
   zusammengelegt.
 - Eine Smart-Sammlung oder Suche nach Stichwörtern sieht die neuen erst, wenn

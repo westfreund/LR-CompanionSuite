@@ -13,7 +13,7 @@ from PySide6.QtCore import QObject, Signal
 
 from ...logging_setup import get_logger
 from .. import CheckFailed, KeywordCraftError, default_runs_dir
-from ..apply import apply_plan, runs, undo
+from ..apply import apply_plan, runs
 from ..plan import (
     blocking,
     build_plan,
@@ -24,6 +24,7 @@ from ..plan import (
     newest_version,
     reference_from_index,
 )
+from ..rename import apply_renames, plan_renames, take_back, used_elsewhere
 
 log = get_logger("keywordcraft.gui.workers")
 
@@ -127,6 +128,29 @@ class ApplyWorker(_Worker):
         return apply_plan(self.plan, default_runs_dir(), self.reference, self.said.emit)
 
 
+class RenameCheckWorker(_Worker):
+    """Whether these folders can be renamed, and who else looks into them."""
+
+    def __init__(self, catalog: str, wanted, index_path: str = ""):
+        super().__init__()
+        self.catalog, self.wanted, self.index_path = catalog, dict(wanted), index_path
+
+    def work(self):
+        plan = plan_renames(self.catalog, self.wanted)
+        return plan, used_elsewhere(plan, libraries_in_the_index(self.index_path))
+
+
+class RenameWorker(_Worker):
+    said = Signal(str, float)
+
+    def __init__(self, plan, reference: str):
+        super().__init__()
+        self.plan, self.reference = plan, reference
+
+    def work(self):
+        return apply_renames(self.plan, default_runs_dir(), self.reference, self.said.emit)
+
+
 class UndoWorker(_Worker):
     said = Signal(str, float)
 
@@ -135,4 +159,4 @@ class UndoWorker(_Worker):
         self.journal, self.reference = journal, reference
 
     def work(self):
-        return undo(self.journal, self.reference, self.said.emit)
+        return take_back(self.journal, self.reference, self.said.emit)

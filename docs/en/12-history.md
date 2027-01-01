@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r51.0.0 · Build date 2027-01-01**
+**Revision r52.0.0 · Build date 2027-01-01**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -151,6 +151,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r49.0.0** | 1 Jan 2027 | Ampel | During the first joint test of LR-KeywordCraft Andreas asked for a progress bar and a traffic light on the check at the end. The bar is measured: copying and comparing the library file is most of the wait, so most of the bar is that. Yellow and red are kept apart on purpose, "refused, nothing touched" is not "the check failed". The same test cost the Dock its icon: the installer deleted the application bundle on every update, and writes over it now. |
 | **r50.0.0** | 1 Jan 2027 | Brücke | The joint test passed: Lightroom opens what LR-KeywordCraft wrote without a word. Andreas's next wish was a button to get there. It brought a second thing with it: as soon as Lightroom has the library, "Ready" is no longer true, so the window looks again whenever somebody comes back to it, and keeps the ticked folders. |
 | **r51.0.0** | 1 Jan 2027 | Lektorat | After the first run on a library in real use Andreas asked for proposals for better names before they become keywords: slips, long names, and another word for the library. The obvious means was the dictionary macOS brings. On the folder names of nine real libraries it found two or three slips and wanted to turn about twenty towns and people into other words. The comparison is now with what the library itself says: its keywords and the other folder names. Nothing is ticked beforehand. |
+| **r52.0.0** | 1 Jan 2027 | Türschild | O-52: renaming folders on the disk and in the library together, proposed by Andreas. What Lightroom changes was in its own backups already: six renamed folders, and only their path was different. The same catalogs showed a trap: on an exFAT drive `ü` is two characters, on the internal disk one, and the catalog always follows its disk; so the new name is read back from there. Also proposed by Andreas, the remembered corrections now lie beside the library instead of in the computer's settings. |
 
 ---
 
@@ -586,12 +587,14 @@ noted otherwise.
 | 1 Jan 2027 | the same library, by Andreas in Lightroom | opened after the run, one keyword added by hand, closed, run taken back with r49.0.0, opened again | **confirmed**: no message, new keywords there; afterwards all 61 assignments and 13 keywords gone, the one added by hand kept |
 | 1 Jan 2027 | **the first library in real use**, by Andreas | LR-KeywordCraft r50.0.0 on one folder of 44 photographs; opened and closed in Lightroom afterwards; then compared with the backup, reading only | exactly 220 new assignments and 5 new keywords, no earlier assignment changed or lost, catalog undamaged |
 | 1 Jan 2027 | nine real libraries, only read | the check of names of r51.0.0 on every folder | 35 hints on 113 texts in the largest collection, several real slips among them; at most one in each of the others. At least once the keyword already there was the wrong spelling. **Not yet used by Andreas** |
+| 1 Jan 2027 | two backups of a real library, made by Lightroom itself, only read | six folders with 766 photographs renamed in Lightroom in between | only `pathFromRoot` changed, row and ids the same; no change to any photograph that came from the renaming |
+| 1 Jan 2027 | a copy of the test library with its photographs, on an exFAT disk image | four folders renamed in one run, one inside another, with umlauts, and one in its capitals only; then taken back | only `AgLibraryFolder` changed, same spelling in catalog and on disk, companion files moved along; afterwards every table and every path as before. **Not yet opened in Lightroom** |
 
 Every cycle ended byte-identical to where it started: ten catalog tables, every
 path, and all 51,063 files on disk.
 
 **Most of the defects that mattered were found by real runs, not by the test
-suite.** Its job is to keep them fixed — 1,143 tests by now. The pattern held to
+suite.** Its job is to keep them fixed — 1,171 tests by now. The pattern held to
 the end: every entry from 17 September onward began with Andreas using the
 tool and reporting what he saw.
 

@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r51.0.0 · Build date 2027-01-01**
+**Revision r52.0.0 · Build date 2027-01-01**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -1126,26 +1126,42 @@ Nothing is deleted, and importing happens in Lightroom only.
 
 **Next:** settle the five questions, then start with the check per file.
 
-### O-52 · Renaming subfolders, on the disk and in the catalog
-Proposed by Andreas on 1 January 2027: where a folder name is wrong, the folder
-itself should be put right, together with its entry in the library. The library file
-keeps its name; for that there is the substitute word since r51.0.0.
+### O-52 · Renaming subfolders, on the disk and in the catalog ✔ r52.0.0
+Proposed by Andreas on 1 January 2027 and built: *Rename folders…* in LR-KeywordCraft,
+`lrkey rename`, see [16-keywords.md](16-keywords.md). The library file keeps its name;
+for that there is the substitute word.
 
-**Why this is a step of its own:** so far LR-KeywordCraft only adds rows. Here disk
-and catalog change together, and if one of them stays behind, Lightroom no longer
-finds the photographs.
+**Decided:** a name that exists already is refused rather than merged. Other libraries
+that use the same folder are named and not changed along. Keywords given already stay,
+so rename first and add afterwards. The root folder is left to Lightroom.
 
-- The folder on the disk and `AgLibraryFolder.pathFromRoot` for it and everything
-  below, in one run with backup, journal and an undo for both sides.
-- Only with Lightroom closed and the drive attached. Where the new name exists
-  already, refuse rather than merge.
-- To be settled: changing nothing but capitals, and umlauts in their two
-  spellings, on a drive that tells neither apart; and other libraries that use the
-  same folder.
-- Order for the user: rename first, then add keywords.
+**Open:** the confirmation in Lightroom, together on the test library. The steps are in
+chapter 16. Until then, not on a real library.
 
-**Next:** build it on the test library and check it together in Lightroom there,
-and only then on a real one.
+### O-53 · Listing, checking and correcting the keywords that are there
+Asked for by Andreas on 1 January 2027: a page of its own in LR-KeywordCraft with every
+keyword of the library and how often it is used, and the check for those too. His
+workflow, which becomes the structure of the window:
+
+1. Choose a library.
+2. Check folder names and library name, rename folders where needed (r51, r52).
+3. **Read the keywords that are there, group and check them, offer corrections.**
+4. Add missing keywords out of library and folder names (r48).
+
+**Proposal, in two steps.** First the page that only reads: keyword, parent, number of
+photographs, sortable, searchable, with a list to a file. With it, groups that stand
+out: nearly the same spelling, twice under different parents, unused, used only once,
+very long, several names in one.
+
+Then correcting: rename and merge, with backup, journal and undo. Unlike anything so
+far this changes assignments that exist. What Lightroom writes for it has to be read
+off its backups first, as for O-50 and O-52; above all what happens to synonyms,
+keywords of people and smart collections.
+
+**Limit:** whether a word that is spelled correctly fits the picture is not told by
+comparing letters. The page can only group things so that a person notices.
+
+**Next:** the page that only reads.
 
 ### O-20 · Localisation beyond EN/DE
 `rules.py` holds month and weekday names in a dictionary keyed by language, and

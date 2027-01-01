@@ -196,7 +196,8 @@ window already keeps.
 `2026-11/2026-11-20 Bilderschule` in the library `Fujifilm` becomes the keywords
 `Bilderschule`, `2026-11-20`, `2026`, `November` and `Fujifilm`, on every
 photograph of the folder that lacks them. Names that deserve a second look first, slips and
-long ones, are pointed out with a proposal.
+long ones, are pointed out with a proposal. A folder can be renamed here as well, on the
+disk and in the library together.
 
 ```bash
 lrkey folders CATALOG                    # the library's folders
@@ -205,7 +206,7 @@ lrkey apply   CATALOG --folder 2026-11   # add them, backed up first
 lrkey undo    JOURNAL                    # take exactly those off again
 ```
 
-- **Only adds.** No keyword that is there is changed or removed, and no image
+- **Of keywords, only adds.** No keyword that is there is changed or removed, and no image
   file is touched.
 - **A preview first**, in the window with a tick beside every keyword.
 - **Refuses** a library that Lightroom has open, that was not closed cleanly,
@@ -419,7 +420,8 @@ jenes Fenster ohnehin führt.
 Aus `2026-11/2026-11-20 Bilderschule` in der Bibliothek `Fujifilm` werden die
 Stichwörter `Bilderschule`, `2026-11-20`, `2026`, `November` und `Fujifilm`, an
 jedem Foto des Ordners, dem sie fehlen. Namen, die vorher einen zweiten Blick
-verdienen, etwa Tippfehler und überlange, zeigt es mit einem Vorschlag an.
+verdienen, etwa Tippfehler und überlange, zeigt es mit einem Vorschlag an. Auch
+den Ordner selbst kann es umbenennen, auf der Platte und in der Bibliothek zugleich.
 
 ```bash
 lrkey folders KATALOG                    # die Ordner der Bibliothek
@@ -428,7 +430,7 @@ lrkey apply   KATALOG --folder 2026-11   # ergänzen, zuvor gesichert
 lrkey undo    JOURNAL                    # genau diese wieder entfernen
 ```
 
-- **Ergänzt nur.** Kein vorhandenes Stichwort wird geändert oder entfernt, keine
+- **An Stichwörtern ergänzt es nur.** Kein vorhandenes Stichwort wird geändert oder entfernt, keine
   Bilddatei angefasst.
 - **Erst die Vorschau**, im Fenster mit einem Haken neben jedem Stichwort.
 - **Lehnt** eine Bibliothek ab, die in Lightroom geöffnet ist, nicht sauber

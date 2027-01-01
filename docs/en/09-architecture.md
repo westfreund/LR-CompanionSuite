@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r51.0.0 · Build date 2027-01-01**
+**Revision r52.0.0 · Build date 2027-01-01**
 
 ## Guiding rule
 
@@ -108,6 +108,7 @@ LR-FolderCraft/
 │   │   ├── names.py                 the corrections remembered per library
 │   │   ├── plan.py                  which photographs lack which keyword
 │   │   ├── apply.py                 backup, journal, write, check, undo row by row
+│   │   ├── rename.py                renaming folders, disk and catalog together
 │   │   ├── main.py                  the `lrkey` command
 │   │   ├── cli.py                   its subcommands
 │   │   └── gui/                     the LR-KeywordCraft window, its traffic light, the list of names
@@ -124,7 +125,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           1,143 tests, synthetic catalog fixture
+├── tests/                           1,171 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```
@@ -340,6 +341,12 @@ evening of work in Lightroom between the run and the undo.
 names, not with a dictionary, and only proposes. What somebody decides is kept by
 `names.py` and reaches `words.py` as `Options.renames`, so preview and writer go
 the same way.
+
+`rename.py` is the only part that changes disk and catalog together (O-52). The
+directories are renamed inside the catalog's open transaction, which is committed
+last. Since the catalog changes all at once or not at all, one look at it after an
+interruption says which way the directories have to go. The catalog gets the spelling
+the disk hands back.
 
 ### `suite/`
 

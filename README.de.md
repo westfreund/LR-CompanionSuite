@@ -9,7 +9,7 @@
 
 **Fünf Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r51.0.0-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r52.0.0-blue)](CHANGELOG.md)
 [![Build-Datum](https://img.shields.io/badge/build-2027--01--01-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
@@ -343,7 +343,8 @@ In LR-MetaSearch gibt es einen gleichnamigen Reiter.
 Aus `2026-11/2026-11-20 Bilderschule` in der Bibliothek `Fujifilm` werden die
 Stichwörter `Bilderschule`, `2026-11-20`, `2026`, `November` und `Fujifilm`, an
 jedem Foto des Ordners, dem sie fehlen. Namen, die vorher einen zweiten Blick
-verdienen, etwa Tippfehler und überlange, zeigt es mit einem Vorschlag an.
+verdienen, etwa Tippfehler und überlange, zeigt es mit einem Vorschlag an. Auch
+den Ordner selbst kann es umbenennen, auf der Platte und in der Bibliothek zugleich.
 
 ```bash
 lrkey folders KATALOG                    # die Ordner der Bibliothek
@@ -352,7 +353,7 @@ lrkey apply   KATALOG --folder 2026-11   # ergänzen, zuvor gesichert
 lrkey undo    JOURNAL                    # genau diese wieder entfernen
 ```
 
-- **Ergänzt nur.** Kein vorhandenes Stichwort wird geändert oder entfernt, keine
+- **An Stichwörtern ergänzt es nur.** Kein vorhandenes Stichwort wird geändert oder entfernt, keine
   Bilddatei angefasst.
 - **Erst die Vorschau**, im Fenster mit einem Haken neben jedem Stichwort.
 - **Lehnt** eine Bibliothek ab, die in Lightroom geöffnet ist, nicht sauber

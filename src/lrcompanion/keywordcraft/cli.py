@@ -14,7 +14,7 @@ from ..executor import ExecutionError
 from ..preferences import language as preferred_language
 from ..rules import MONTH_NAMES
 from . import KeywordCraftError, default_runs_dir
-from .apply import apply_plan, runs, undo
+from .apply import apply_plan, runs
 from .hints import LONG, PARTS, SIMILAR, hints_for
 from .names import Names, load
 from .plan import (
@@ -28,6 +28,14 @@ from .plan import (
     reference_from_index,
     texts_in,
     words_of,
+)
+from .rename import (
+    ONLY_FOR_KEYWORDS,
+    RenameResult,
+    apply_renames,
+    plan_renames,
+    take_back,
+    used_elsewhere,
 )
 from .words import DATE_STYLES, KINDS, Options, key_of
 
@@ -122,11 +130,29 @@ def add_subcommands(inner, add_global_flags) -> None:
     p_apply.add_argument("-y", "--yes", action="store_true", help="do not ask")
     add_global_flags(p_apply)
 
+    p_rename = inner.add_parser(
+        "rename", help="give folders a better name, on the disk and in the library together"
+    )
+    p_rename.add_argument("catalog", help="the library's .lrcat file")
+    p_rename.add_argument(
+        "--folder",
+        action="append",
+        required=True,
+        metavar="FOLDER",
+        help="a folder as `folders` prints it; may be repeated, each with its --to",
+    )
+    p_rename.add_argument(
+        "--to", action="append", required=True, metavar="NAME", help="its new name, without a path"
+    )
+    p_rename.add_argument("--runs-dir", default="", help="where backups and journals go")
+    p_rename.add_argument("-y", "--yes", action="store_true", help="do not ask")
+    add_global_flags(p_rename)
+
     p_runs = inner.add_parser("runs", help="every earlier run, the newest first")
     p_runs.add_argument("--runs-dir", default="")
     add_global_flags(p_runs)
 
-    p_undo = inner.add_parser("undo", help="take off exactly what one run added")
+    p_undo = inner.add_parser("undo", help="take back exactly what one run did")
     p_undo.add_argument("journal", help="the journal the run wrote, as `runs` prints it")
     add_global_flags(p_undo)
 
@@ -321,6 +347,76 @@ def _apply(args, language: str) -> int:
     return OK
 
 
+def _rename(args, language: str) -> int:
+    reference = reference_from_index()
+    runs_dir = Path(args.runs_dir).expanduser() if args.runs_dir else default_runs_dir()
+    stopping = [
+        check
+        for check in blocking(check_library(args.catalog, runs_dir, reference))
+        if check.name not in ONLY_FOR_KEYWORDS
+    ]
+    if stopping:
+        for check in stopping:
+            print("  x " + check.message(language))
+        return ERROR
+    if len(args.folder) != len(args.to):
+        raise KeywordCraftError(
+            "every --folder needs its --to", "zu jedem --folder gehört ein --to"
+        )
+    folders, wanted = folders_of(args.catalog), {}
+    for text, name in zip(args.folder, args.to):
+        asked = key_of(text.replace("\\", "/")).strip("/")
+        # The folder itself: `choose` would also take what lies below it.
+        hits = [
+            folder
+            for folder in folders
+            if asked in (key_of(folder.path).strip("/"), key_of(folder.full_path).strip("/"))
+        ]
+        if len(hits) != 1:
+            raise KeywordCraftError(
+                "{n} folders called {f}; `lrkey folders` lists them".format(n=len(hits), f=text),
+                "{n} Ordner namens {f}; `lrkey folders` zeigt sie".format(n=len(hits), f=text),
+            )
+        wanted[hits[0].id] = name
+    plan = plan_renames(args.catalog, wanted)
+    for step in plan.steps:
+        print("  {o}\n    -> {n}".format(o=step.root + step.old, n=step.root + step.new))
+    print(
+        _(language, "{n} photograph(s) concerned.", "{n} Foto(s) betroffen.").format(
+            n=plan.photographs
+        )
+    )
+    shared = used_elsewhere(plan)
+    if shared.using:
+        print(
+            _(
+                language,
+                "ATTENTION: also used by, and missing there afterwards: {l}",
+                "ACHTUNG: auch benutzt von, und dort danach nicht mehr auffindbar: {l}",
+            ).format(l=", ".join(shared.using))
+        )
+    if shared.unread:
+        print(
+            _(language, "Could not be asked: {l}", "Nicht geprüft werden konnte: {l}").format(
+                l=", ".join(shared.unread)
+            )
+        )
+    if not args.yes:
+        answer = input(_(language, "Go ahead? [y/N] ", "Fortfahren? [j/N] ")).strip().lower()
+        if answer not in ("y", "yes", "j", "ja"):
+            print(_(language, "Nothing was done.", "Es wurde nichts getan."))
+            return OK
+    result = apply_renames(plan, runs_dir, reference)
+    print(
+        _(
+            language,
+            "Renamed and checked.\n  backup:  {b}\n  to undo: lrkey undo '{j}'",
+            "Umbenannt und geprüft.\n  Sicherung:     {b}\n  Zurücknehmen:  lrkey undo '{j}'",
+        ).format(b=result.backup, j=result.journal)
+    )
+    return OK
+
+
 def _runs(args, language: str) -> int:
     found = runs(Path(args.runs_dir).expanduser() if args.runs_dir else default_runs_dir())
     if not found:
@@ -329,13 +425,17 @@ def _runs(args, language: str) -> int:
         state = ""
         if run.undone:
             state = _(language, "taken back", "zurückgenommen")
+        elif run.interrupted:
+            state = _(language, "cut short: please undo", "unterbrochen: bitte zurücknehmen")
         elif not run.finished:
             state = _(language, "changed nothing", "nichts geändert")
         print(
             "  {w}  {c}  {a}  {s}\n      {j}".format(
                 w=run.when[:16].replace("T", " "),
                 c=Path(run.catalog).stem,
-                a=run.assignments,
+                a=_(language, "{n} folder(s) renamed", "{n} Ordner umbenannt").format(n=run.folders)
+                if run.folders
+                else run.assignments,
                 s=state,
                 j=run.journal,
             )
@@ -344,7 +444,16 @@ def _runs(args, language: str) -> int:
 
 
 def _undo(args, language: str) -> int:
-    result = undo(Path(args.journal).expanduser(), reference_from_index())
+    result = take_back(Path(args.journal).expanduser(), reference_from_index())
+    if isinstance(result, RenameResult):
+        print(
+            _(
+                language,
+                "{n} folder(s) of {c} have their old names back.",
+                "{n} Ordner in {c} heißen wieder wie vorher.",
+            ).format(n=result.folders, c=Path(result.catalog).name)
+        )
+        return OK
     print(
         _(
             language,
@@ -393,6 +502,7 @@ HANDLERS = {
     "plan": _plan,
     "names": _names,
     "apply": _apply,
+    "rename": _rename,
     "runs": _runs,
     "undo": _undo,
     "gui": _gui,

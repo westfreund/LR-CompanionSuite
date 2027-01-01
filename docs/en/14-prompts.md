@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r51.0.0 · Build date 2027-01-01**
+**Revision r52.0.0 · Build date 2027-01-01**
 
 This document preserves the request that created LR-FolderCraft, a generic
 prompt for regenerating a comparable tool from scratch, and the context needed
@@ -904,6 +904,13 @@ pre-flight checks, execute with a progress callback. Then:
   words ten times for every slip it finds. The words the collection already uses
   are the better reference. Measure it on real names before choosing, and leave
   the decision to a person: the spelling in use may itself be the wrong one.
+* **Read a file name back from the disk before storing it.** exFAT on a Mac
+  returns an umlaut decomposed whatever was asked for, the internal disk returns
+  it as given, and Lightroom's catalog follows its disk. Compare names composed,
+  store what the directory listing says.
+* **Where disk and database change together, commit the database last** and
+  journal each rename before it happens. The database is then all or nothing,
+  and after a power failure one look at it says which way the disk has to go.
 
 ## Functional requirements
 
@@ -998,7 +1005,7 @@ one Lightroom catalog schema version has been verified against a real library
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
 python -m pip install --upgrade pip && python -m pip install -e '.[dev,gui]'
-pytest                                            # expect 1,143 passing
+pytest                                            # expect 1,171 passing
 ```
 
 The suite is *used* from a separate, non-editable install, not from this

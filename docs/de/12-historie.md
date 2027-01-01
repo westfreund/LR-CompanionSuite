@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r51.0.0 · Build-Datum 2027-01-01**
+**Revision r52.0.0 · Build-Datum 2027-01-01**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -155,6 +155,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r49.0.0** | 01.01.2027 | Ampel | Beim ersten gemeinsamen Test von LR-KeywordCraft wünschte sich Andreas einen Fortschrittsbalken und eine Ampel für die Prüfung am Ende. Der Balken ist gemessen: Kopieren und Vergleichen der Bibliotheksdatei ist der größte Teil des Wartens, also auch des Balkens. Gelb und Rot sind bewusst getrennt, „abgelehnt, nichts angefasst“ ist nicht „Prüfung fehlgeschlagen“. Derselbe Test kostete das Dock sein Symbol: Das Installationsskript löschte die App bei jedem Update und überschreibt sie jetzt. |
 | **r50.0.0** | 01.01.2027 | Brücke | Der gemeinsame Test ist bestanden: Lightroom öffnet ohne jede Meldung, was LR-KeywordCraft geschrieben hat. Andreas' nächster Wunsch war ein Knopf dorthin. Er zog etwas Zweites nach sich: Sobald Lightroom die Bibliothek hat, stimmt „Bereit“ nicht mehr, also schaut das Fenster beim Zurückkehren selbst nach und behält die angekreuzten Ordner. |
 | **r51.0.0** | 01.01.2027 | Lektorat | Nach dem ersten Lauf auf einer wirklich benutzten Bibliothek fragte Andreas nach Vorschlägen für bessere Namen, bevor sie Stichwörter werden: Tippfehler, lange Namen, und ein Ersatzbegriff für die Bibliothek. Naheliegend war das Wörterbuch von macOS. An den Ordnernamen von neun echten Bibliotheken fand es zwei, drei Fehler und wollte rund zwanzig Orte und Personen in andere Wörter verwandeln. Verglichen wird jetzt mit dem, was die Bibliothek selbst sagt: ihren Stichwörtern und den übrigen Ordnernamen. Nichts ist vorab angekreuzt. |
+| **r52.0.0** | 01.01.2027 | Türschild | O-52: Ordner umbenennen, auf der Platte und in der Bibliothek zugleich, von Andreas vorgeschlagen. Was Lightroom dabei ändert, stand schon in seinen eigenen Sicherungen: sechs umbenannte Ordner, und nur ihr Pfad war anders. Dieselben Kataloge zeigten eine Falle: Auf einem exFAT-Laufwerk besteht `ü` aus zwei Zeichen, auf der internen Platte aus einem, und der Katalog folgt immer der Platte; der neue Name wird deshalb von dort zurückgelesen. Ebenfalls auf Andreas' Vorschlag liegen die gemerkten Berichtigungen jetzt neben der Bibliothek statt in den Einstellungen des Rechners. |
 
 ---
 
@@ -620,12 +621,14 @@ anders vermerkt.
 | 01.01.2027 | dieselbe Bibliothek, durch Andreas in Lightroom | nach dem Lauf geöffnet, ein Stichwort von Hand ergänzt, geschlossen, Lauf mit r49.0.0 zurückgenommen, wieder geöffnet | **bestätigt**: keine Meldung, neue Stichwörter da; danach alle 61 Zuordnungen und 13 Stichwörter weg, das von Hand ergänzte geblieben |
 | 01.01.2027 | **die erste wirklich benutzte Bibliothek**, durch Andreas | LR-KeywordCraft r50.0.0 auf einen Ordner mit 44 Fotos; danach in Lightroom geöffnet und geschlossen; anschließend nur lesend mit der Sicherung verglichen | genau 220 neue Zuordnungen und 5 neue Stichwörter, keine frühere Zuordnung verändert oder verloren, Katalog unbeschädigt |
 | 01.01.2027 | neun echte Bibliotheken, nur gelesen | die Namensprüfung aus r51.0.0 auf alle Ordner | 35 Hinweise bei 113 Texten in der größten Sammlung, darunter mehrere echte Tippfehler; in den übrigen je höchstens einer. Mindestens einmal war das vorhandene Stichwort die falsche Schreibweise. **Von Andreas noch nicht benutzt** |
+| 01.01.2027 | zwei Sicherungen einer echten Bibliothek, von Lightroom selbst angelegt, nur gelesen | dazwischen sechs Ordner mit 766 Fotos in Lightroom umbenannt | nur `pathFromRoot` geändert, Zeile und Ids dieselben; an keinem Foto eine Änderung, die vom Umbenennen käme |
+| 01.01.2027 | eine Kopie der Testbibliothek samt Fotos auf einem exFAT-Abbild | vier Ordner in einem Lauf umbenannt, ineinander liegende, mit Umlauten und nur in der Großschreibung geändert; danach zurückgenommen | nur `AgLibraryFolder` geändert, Schreibweise in Katalog und Platte gleich, Begleitdateien mitgewandert; danach jede Tabelle und jeder Pfad wie vorher. **Noch nicht in Lightroom geöffnet** |
 
 Jeder Zyklus endete bitidentisch am Ausgangszustand: zehn Katalogtabellen, alle
 Pfade und alle 51.063 Dateien auf der Platte.
 
 **Die meisten Fehler, die zählten, fanden echte Läufe, nicht die Testsuite.**
-Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.143 Tests. Das
+Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.171 Tests. Das
 Muster hielt bis zum Schluss: Jeder Eintrag ab dem 17. September begann damit,
 dass Andreas das Werkzeug benutzte und berichtete, was er sah.
 

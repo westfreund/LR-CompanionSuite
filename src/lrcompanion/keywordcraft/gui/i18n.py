@@ -86,6 +86,71 @@ TEXT = {
         "Das Stichwort für die Bibliothek. Ein anderes Wort eintippen oder eines wählen, das "
         "es dort schon gibt; es wird gemerkt. Die Bibliothek selbst behält ihren Namen.",
     ),
+    "rename": ("Rename folders…", "Ordner umbenennen…"),
+    "rename_tip": (
+        "Gives folders a better name, on the disk and in the library together. Best done "
+        "before adding keywords.",
+        "Gibt Ordnern einen besseren Namen, auf der Platte und in der Bibliothek zugleich. Am "
+        "besten, bevor Stichwörter ergänzt werden.",
+    ),
+    "rename_title": ("Rename folders", "Ordner umbenennen"),
+    "rename_explain": (
+        "Tick the folders to rename; double-click “Becomes” to change a name. The folder is "
+        "renamed on the disk and in the library together. Nothing happens before you have "
+        "confirmed once more. Keywords given already stay as they are.",
+        "Ankreuzen, was umbenannt werden soll; ein Doppelklick auf „Wird zu“ ändert den Namen. "
+        "Der Ordner wird auf der Platte und in der Bibliothek zugleich umbenannt. Vorher wird "
+        "noch einmal gefragt. Schon vergebene Stichwörter bleiben, wie sie sind.",
+    ),
+    "rename_col": ("Folder", "Ordner"),
+    "rename_use": ("Next…", "Weiter…"),
+    "why_folder": ("Spelling", "Schreibweise"),
+    "why_selected": ("Selected", "Ausgewählt"),
+    "rename_confirm_title": ("Rename these folders?", "Diese Ordner umbenennen?"),
+    "rename_confirm": (
+        "{s}\n\n{p} photographs in the library “{l}” are concerned.\n\nFirst a copy of the "
+        "library file is made and checked. This run can be taken back later. Please leave "
+        "Lightroom closed until it is done.",
+        "{s}\n\nBetroffen sind {p} Fotos in der Bibliothek „{l}“.\n\nZuerst wird eine Kopie "
+        "der Bibliotheksdatei angelegt und geprüft. Der Lauf lässt sich später zurücknehmen. "
+        "Bitte Lightroom geschlossen lassen, bis es fertig ist.",
+    ),
+    "rename_more": ("and {n} more", "und {n} weitere"),
+    "rename_shared": (
+        "ATTENTION: these libraries use the folders as well and will not find their photographs "
+        "there afterwards: {l}",
+        "ACHTUNG: Auch diese Bibliotheken benutzen die Ordner und finden ihre Fotos dort "
+        "danach nicht mehr: {l}",
+    ),
+    "rename_unread": (
+        "Could not be asked whether they use the folders as well: {l}",
+        "Nicht geprüft werden konnte, ob auch diese die Ordner benutzen: {l}",
+    ),
+    "rename_yes": ("Rename", "Umbenennen"),
+    "renamed": (
+        "Done and checked: {n} folders renamed. Backup: {b}",
+        "Fertig und geprüft: {n} Ordner umbenannt. Sicherung: {b}",
+    ),
+    "interrupted": (
+        "An earlier renaming was cut short. “Take back last run…” puts disk and library in "
+        "line again.",
+        "Ein früheres Umbenennen wurde unterbrochen. „Letzten Lauf zurücknehmen…“ bringt Platte "
+        "und Bibliothek wieder in Einklang.",
+    ),
+    "undo_rename_confirm": (
+        "The run of {w} renamed {n} folders in “{l}”. They get their old names back, on the "
+        "disk and in the library.",
+        "Der Lauf vom {w} hat in „{l}“ {n} Ordner umbenannt. Sie bekommen ihre alten Namen "
+        "zurück, auf der Platte und in der Bibliothek.",
+    ),
+    "outcome_renamed": (
+        "Check passed: {n} folders renamed, disk and library agree.",
+        "Prüfung bestanden: {n} Ordner umbenannt, Platte und Bibliothek stimmen überein.",
+    ),
+    "outcome_renamed_back": (
+        "Check passed: {n} folders have their old names back.",
+        "Prüfung bestanden: {n} Ordner heißen wieder wie vorher.",
+    ),
     "names": ("Check names…", "Namen prüfen…"),
     "names_count": ("Check names… ({n})", "Namen prüfen… ({n})"),
     "names_tip": (

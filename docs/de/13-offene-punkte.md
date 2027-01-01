@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r51.0.0 · Build-Datum 2027-01-01**
+**Revision r52.0.0 · Build-Datum 2027-01-01**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -1198,27 +1198,43 @@ Gelöscht wird nichts, und importiert wird nur in Lightroom.
 
 **Als Nächstes:** die fünf Fragen klären, dann mit der Prüfung je Datei beginnen.
 
-### O-52 · Unterordner umbenennen, auf der Platte und im Katalog
-Von Andreas am 1. Januar 2027 vorgeschlagen: Wenn ein Ordnername falsch ist,
-sollte sich der Ordner selbst berichtigen lassen, mitsamt seinem Eintrag in der
-Bibliothek. Die Bibliotheksdatei bleibt, wie sie heißt; für sie gibt es seit
-r51.0.0 den Ersatzbegriff.
+### O-52 · Unterordner umbenennen, auf der Platte und im Katalog ✔ r52.0.0
+Von Andreas am 1. Januar 2027 vorgeschlagen und gebaut: *Ordner umbenennen…* in
+LR-KeywordCraft, `lrkey rename`, siehe [16-stichwoerter.md](16-stichwoerter.md). Die
+Bibliotheksdatei behält ihren Namen; für sie gibt es den Ersatzbegriff.
 
-**Warum das ein eigener Schritt ist:** LR-KeywordCraft ergänzt bisher nur Zeilen.
-Hier ändern sich Platte und Katalog zusammen, und bleibt eines von beiden stehen,
-findet Lightroom die Fotos nicht mehr.
+**Entschieden:** Einen Namen, den es schon gibt, lehnt es ab, statt zusammenzulegen.
+Andere Bibliotheken, die denselben Ordner benutzen, werden genannt und nicht
+mitgeändert. Schon vergebene Stichwörter bleiben; deshalb zuerst umbenennen, dann
+ergänzen. Der Stammordner bleibt Lightroom überlassen.
 
-- Der Ordner auf der Platte und `AgLibraryFolder.pathFromRoot` für ihn und alles
-  darunter, in einem Lauf mit Sicherung, Journal und Undo für beide Seiten.
-- Nur bei geschlossenem Lightroom und angeschlossenem Laufwerk. Gibt es den
-  neuen Namen schon, wird abgelehnt statt zusammengelegt.
-- Zu klären: nur die Groß- und Kleinschreibung zu ändern, und Umlaute in zwei
-  Schreibweisen, auf einem Laufwerk, das beides nicht unterscheidet; außerdem
-  andere Bibliotheken, die denselben Ordner benutzen.
-- Reihenfolge für den Anwender: zuerst umbenennen, dann Stichwörter ergänzen.
+**Offen:** die Bestätigung in Lightroom, gemeinsam an der Testbibliothek. Die Schritte
+stehen in Kapitel 16. Bis dahin nicht an einer echten Bibliothek.
 
-**Nächster Schritt:** an der Testbibliothek bauen und dort gemeinsam in Lightroom
-prüfen, erst danach an einer echten.
+### O-53 · Vorhandene Stichwörter auflisten, prüfen und berichtigen
+Von Andreas am 1. Januar 2027 gewünscht: eine eigene Seite in LR-KeywordCraft mit
+allen Stichwörtern der Bibliothek und der Zahl ihrer Verwendungen, und die Prüfung
+auch dafür. Sein Ablauf, der zur Gliederung des Fensters wird:
+
+1. Bibliothek auswählen.
+2. Ordner- und Bibliotheksnamen prüfen, Ordner gegebenenfalls umbenennen (r51, r52).
+3. **Vorhandene Stichwörter auslesen, gruppieren, prüfen, Korrekturen anbieten.**
+4. Fehlende Stichwörter aus Bibliotheks- und Ordnernamen ergänzen (r48).
+
+**Vorschlag, in zwei Schritten.** Zuerst die Seite, die nur liest: Stichwort,
+Oberstichwort, Zahl der Fotos, sortier- und durchsuchbar, als Datei ausgebbar. Dazu
+Gruppen, die auffallen: fast gleich geschrieben, doppelt unter verschiedenen
+Oberstichwörtern, unbenutzt, nur einmal benutzt, sehr lang, mehrere Namen in einem.
+
+Danach das Berichtigen: umbenennen und zusammenführen, mit Sicherung, Journal und
+Undo. Anders als bisher ändert das vorhandene Zuordnungen. Was Lightroom dabei
+schreibt, ist vorher an seinen Sicherungen abzulesen, wie bei O-50 und O-52;
+besonders, was mit Synonymen, Personen-Stichwörtern und Smart-Sammlungen geschieht.
+
+**Grenze:** Ob ein richtig geschriebenes Wort zum Bild passt, sagt kein Vergleich von
+Buchstaben. Die Seite kann nur so gruppieren, dass es einem Menschen auffällt.
+
+**Nächster Schritt:** die Seite, die nur liest.
 
 ### O-20 · Weitere Sprachen über EN/DE hinaus
 `rules.py` hält Monats- und Wochentagsnamen in einem nach Sprache
