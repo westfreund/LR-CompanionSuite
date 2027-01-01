@@ -110,6 +110,7 @@ from ..safety import preconditions
 from ..version import APP_NAME, APP_URL, REVISION, SUITE_NAME, __build_date__
 from . import theme
 from .i18n import tr
+from .menus import Reveal
 from .state import load_state, save_state
 from .theme import ColourMenu, mark_ink
 from .theme import level_ink as mark_level_ink
@@ -349,6 +350,8 @@ class MainWindow(QMainWindow):
         self._acknowledged: str = ""
         #: Set once the window has been laid out, so geometry is worth saving.
         self._was_shown = False
+        #: A worker is running. Lightroom must not be offered the catalog then.
+        self._working = False
         self.cases: List[FolderCase] = []
         self.roots: List[RootFolder] = []
         self._threads: list = []
@@ -820,6 +823,7 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(box)
         row = QHBoxLayout()
         self.catalog_edit = QLineEdit()
+        Reveal(self.catalog_edit, self._catalog_named, self.language, self)
         self.catalog_browse = QPushButton()
         self.catalog_browse.clicked.connect(self.pick_catalog)
         self.catalog_load = QPushButton()
@@ -833,6 +837,22 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.catalog_info)
         self.catalog_group = box
         return box
+
+    def _catalog_named(self, _position) -> dict:
+        """The catalog in the field -- or a folder, if that is what it names."""
+        named = self.catalog_edit.text().strip()
+        if not named.lower().endswith(".lrcat"):
+            return {"folder": named}
+        return {"library": named, "busy": self._working}
+
+    def _folder_at(self, position) -> dict:
+        """The folder under the pointer, by its path on disk.
+
+        Asked by row rather than by item: the last column holds a dropdown,
+        which is a widget in the cell and not an item at all.
+        """
+        row = self.folder_table.rowAt(position.y())
+        return {"folder": self.cases[row].disk_path} if 0 <= row < len(self.cases) else {}
 
     def _source_box(self) -> QGroupBox:
         box = QGroupBox()
@@ -1051,6 +1071,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.summary_label)
         layout.addWidget(self._rules_widget())
         self.folder_table = QTableWidget(0, 5)
+        Reveal(self.folder_table, self._folder_at, self.language, self)
         self.folder_table.verticalHeader().setVisible(False)
         self.folder_table.setSelectionBehavior(QTableWidget.SelectRows)
         header = self.folder_table.horizontalHeader()
@@ -1380,6 +1401,7 @@ class MainWindow(QMainWindow):
             self.target_new_tree.setChecked(True)
 
     def _busy(self, busy: bool, message: str = "") -> None:
+        self._working = busy
         self.plan_button.setEnabled(not busy)
         self.undo_button.setEnabled(not busy)
         self.undo_action.setEnabled(not busy)

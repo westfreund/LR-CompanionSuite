@@ -1,6 +1,6 @@
 # Entwicklung und Fortsetzung
 
-**Revision r44.2.1 · Build-Datum 2027-01-01**
+**Revision r45.0.0 · Build-Datum 2027-01-01**
 
 Dieses Dokument existiert, damit die Arbeit später fortgesetzt werden kann —
 von Ihnen, von jemand anderem oder von einem KI-Assistenten — ohne den Kontext
@@ -28,7 +28,7 @@ siehe die Verifikationstabelle in [12-historie.md](12-historie.md).
 | Verknüpfungsreparatur | vollständig: Plan, Anwenden (geprüfte Sicherung, Journal, Undo), eigenes Fenster, eigener Befehl `lrlink` (O-34) |
 | GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
 | Aussehen | fertig: sieben Farbschemata, eine Wahl für die ganze Suite, neben der Sprache gemerkt; Kontrast per Test geprüft |
-| Tests | 1.032 Tests, 84 % Abdeckung |
+| Tests | 1.036 Tests, 84 % Abdeckung |
 | CI | GitLab, Python 3.9–3.13 |
 | Dokumentation | vollständig, EN und DE |
 | Installationsskripte | macOS, Linux, Windows |

@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r44.2.1 · Build date 2027-01-01**
+**Revision r45.0.0 · Build date 2027-01-01**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -1001,18 +1001,23 @@ wanted, an optional `colours` field on a search profile, empty meaning *leave
 the window as it is* — never a required one, or every old profile would drag
 the suite back to whatever was default when it was saved.
 
-### O-47 · LR-FolderCraft's window has no right click
+### O-47 · LR-FolderCraft's window has a right click ✔ r45.0.0
 Andreas asked for a right click "everywhere libraries are shown". r43.0.0 gave
-it to six lists in three windows — LR-MetaSearch's libraries, its search hits
-and its scan roots, the LR-CheckVersion table and the LR-LinkRepair
-candidates — and left out the one window that was there first. LR-FolderCraft
-shows a catalog path on its Library tab and a folder tree on Folders & rules,
-and neither offers to open or reveal anything. The menu is one shared module
-(`gui/menus.py`), so this is an install and two lookups, not a design.
-**Next:** `Reveal` on the catalog field and on the folder table, with the
-folder row answering with its real path on disk rather than its display name.
-Found by the r44.1.0 documentation audit, which is also how the wrong count
-("seven lists in four windows") came to light.
+it to three windows and left out the one that was there first; the r44.1.0
+documentation audit found the gap.
+
+**Delivered** on the catalog field (open in Lightroom, show, copy the path) and
+on the folder table, whose rows answer with the folder's real path on disk.
+
+**What the plain install would have broken:** a text field has a menu of its
+own, and replacing it takes paste away from the very field a path is pasted
+into. The entries follow that menu instead. *Open in Lightroom* is greyed out
+while a worker runs, because a run may be writing to that catalog. And the
+menu now asks its window for the language each time; it used to keep the one
+the window was opened in.
+
+**Left as it is:** the field's own entries (Undo, Cut, Paste …) come from Qt
+and stay English in the German interface, as they always were.
 
 ### O-20 · Localisation beyond EN/DE
 `rules.py` holds month and weekday names in a dictionary keyed by language, and

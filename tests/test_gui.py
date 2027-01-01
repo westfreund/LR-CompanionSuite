@@ -1358,3 +1358,129 @@ def test_the_buttons_run_from_looking_to_acting_to_taking_back(qt_app):
     drawn = [x for x in range(start + 4, end - 4) if image.pixelColor(x, middle).lightness() < 200]
     assert drawn, "no rule is drawn between the two groups of buttons"
     window.close()
+
+
+# -- the right click (O-47) --------------------------------------------------
+
+
+@pytest.fixture
+def menus_shown(monkeypatch):
+    """Every menu a right click builds, caught just short of the modal step."""
+    from lrcompanion.gui import menus
+
+    shown = []
+    monkeypatch.setattr(menus.Reveal, "show_menu", lambda self, menu, where: shown.append(menu))
+    return shown
+
+
+def _entry(menu, key, language):
+    from lrcompanion.gui.menus import tr as menu_text
+    from lrcompanion.reveal import file_manager
+
+    wanted = menu_text(key, language).format(f=file_manager(language))
+    return next((a for a in menu.actions() if a.text() == wanted), None)
+
+
+def test_a_right_click_on_the_catalog_field_offers_lightroom_and_keeps_paste(
+    qt_app, mixed_gui_catalog, menus_shown
+):
+    import gc
+
+    window = MainWindow()
+    gc.collect()
+    field = window.catalog_edit
+    middle = field.rect().center()
+
+    field.clear()
+    field.customContextMenuRequested.emit(middle)
+    own = [a.text() for a in menus_shown[-1].actions() if a.text()]
+    assert own, "an empty field lost the menu it came with"
+    assert _entry(menus_shown[-1], "open_library", window.language) is None
+
+    field.setText(str(mixed_gui_catalog.catalog_path))
+    field.customContextMenuRequested.emit(middle)
+    texts = [a.text() for a in menus_shown[-1].actions() if a.text()]
+    assert texts[: len(own)] == own
+    assert _entry(menus_shown[-1], "open_library", window.language).isEnabled()
+    assert _entry(menus_shown[-1], "show_library", window.language) is not None
+
+    # A folder in the field is shown, never handed to Lightroom.
+    field.setText(str(mixed_gui_catalog.images_dir))
+    field.customContextMenuRequested.emit(middle)
+    assert _entry(menus_shown[-1], "open_library", window.language) is None
+    assert _entry(menus_shown[-1], "show_folder", window.language) is not None
+    window.close()
+
+
+def test_lightroom_is_not_offered_the_catalog_while_it_is_being_written(
+    qt_app, mixed_gui_catalog, menus_shown
+):
+    window = MainWindow()
+    window.catalog_edit.setText(str(mixed_gui_catalog.catalog_path))
+    for busy in (True, False):
+        window._busy(busy)
+        window.catalog_edit.customContextMenuRequested.emit(window.catalog_edit.rect().center())
+        assert _entry(menus_shown[-1], "open_library", window.language).isEnabled() is not busy
+        assert _entry(menus_shown[-1], "show_library", window.language).isEnabled()
+    window.close()
+
+
+def test_the_menu_follows_the_window_into_the_other_language(
+    qt_app, mixed_gui_catalog, menus_shown
+):
+    window = MainWindow(language="en")
+    window.catalog_edit.setText(str(mixed_gui_catalog.catalog_path))
+    window.toggle_language()
+    window.catalog_edit.customContextMenuRequested.emit(window.catalog_edit.rect().center())
+    assert _entry(menus_shown[-1], "open_library", "de") is not None
+    assert _entry(menus_shown[-1], "open_library", "en") is None
+    window.close()
+
+
+def test_a_right_click_on_a_folder_shows_the_one_on_disk(
+    qt_app, builder, tmp_path, menus_shown, monkeypatch
+):
+    """Two root folders can both hold a ``2019/``; each row knows its own.
+
+    Clicked on the dropdown's column as well, which has no table item.
+    """
+    from lrcompanion import reveal
+    from lrcompanion.gui import menus
+
+    asked = []
+    monkeypatch.setattr(reveal.subprocess, "run", lambda command, **k: asked.append(command[-1]))
+    # A wrong path ends in a modal "not there any more", which would hang here.
+    gone = []
+    monkeypatch.setattr(
+        menus.QMessageBox, "information", staticmethod(lambda *a, **k: gone.append(a[-1]))
+    )
+    second = builder.add_root_folder(tmp_path / "second", "second")
+    for name in ("A", "B"):
+        builder.add_photo(name + ".CR2", "2019-01-03T10:00:00", folder="2019/Urlaub/")
+        builder.add_photo_to_root(
+            second, name + "2.CR2", "2019-01-03T10:00:00", folder="2019/Urlaub/"
+        )
+    # A second folder in each, or the only one is the anchor and has no dropdown.
+    builder.add_photo("C.CR2", "2019-04-21T10:00:00", folder="Ostern/")
+    builder.add_photo_to_root(second, "C2.CR2", "2019-04-21T10:00:00", folder="Ostern/")
+    window = MainWindow(catalog=str(builder.catalog_path))
+    assert pump(lambda: "files" in window.catalog_info.text())
+    window.do_plan()
+    assert pump(lambda: window.plan is not None)
+
+    table = window.folder_table
+    rows = [r for r, c in enumerate(window.cases) if c.path_from_root == "2019/Urlaub/"]
+    assert len(rows) == 2
+    for column in (0, 4):
+        asked.clear()
+        for row in rows:
+            where = table.visualRect(table.model().index(row, column)).center()
+            assert (table.cellWidget(row, column) is not None) is (column == 4)
+            table.customContextMenuRequested.emit(where)
+            _entry(menus_shown.pop(), "show_folder", window.language).trigger()
+        assert not gone
+        assert set(asked) == {
+            str(builder.images_dir / "2019" / "Urlaub"),
+            str(tmp_path / "second" / "2019" / "Urlaub"),
+        }
+    window.close()

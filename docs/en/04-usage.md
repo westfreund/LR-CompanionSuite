@@ -1,6 +1,6 @@
 # Usage
 
-**Revision r44.2.1 · Build date 2027-01-01**
+**Revision r45.0.0 · Build date 2027-01-01**
 
 > **Close Lightroom Classic before running `apply`.** The tool refuses to start
 > if it finds Lightroom's lock file, but a catalog that Lightroom opens *while*
@@ -339,6 +339,11 @@ lrfc gui --lang de /Volumes/Photos/2019/2019.lrcat  # German, catalog chosen
 The language can also be switched inside the window without restarting, from
 the **Actions** menu. The entry always names the **other** language, so in the
 English interface it reads "Deutsch".
+
+A right click on the catalog field opens the library in Lightroom, shows it in
+the Finder (Explorer on Windows) or copies its path, below the usual cut, copy
+and paste. On a row under **Folders & rules** it shows that folder on disk.
+While a run is under way, *Open in Lightroom* is greyed out.
 
 ### The colours
 

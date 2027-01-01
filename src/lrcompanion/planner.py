@@ -625,6 +625,7 @@ def build_folder_cases(
             # not one of the subfolders whose fate is in question, so it is
             # never offered as a decision and always behaves as consolidate.
             case.is_anchor = case.segments == (anchors or {}).get(photo.root_folder_id, ())
+            case.disk_path = str(Path(photo.absolute_path).parent)
             cases[photo.folder_id] = case
         case.photo_count += 1
         if case.folder_date is not None:

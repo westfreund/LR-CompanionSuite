@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r44.2.1 · Build-Datum 2027-01-01**
+**Revision r45.0.0 · Build-Datum 2027-01-01**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -724,6 +724,14 @@ pre-flight checks, execute with a progress callback. Then:
   fail. Where the real path ends in something modal, give that step a small
   method of its own so a headless run can stop just short of it -- a
   toolkit's `exec` usually cannot be replaced from the test.
+* **Before giving a widget a context menu, ask what it loses.** A text field
+  has one already, and replacing it takes paste away from the field a path is
+  pasted into; add to that menu instead. Look up the language when the menu
+  opens, not when it is installed, if the window can switch. And do not offer
+  to open a file in another program while a worker is writing to it.
+* **A window test closes its window, on every path.** One left open with a
+  worker running passes, and the process aborts afterwards -- unseen for as
+  long as another test follows it. Run each window test on its own once.
 * **Stamping a revision on every document is a job for an anchored regex, not
   for `sed`.** Some documents keep old revision numbers on purpose — a history
   table, a backlog, an FAQ that says "since rN" — and a blind replace across
@@ -953,11 +961,10 @@ ist, Teststrategie und wo welche Änderung hingehört.
 [13-offene-punkte.md](13-offene-punkte.md) enthält den priorisierten Rückstand,
 die bereits getroffenen Entscheidungen und die noch offenen Fragen.
 
-Drei Dinge sind nachweislich nicht erledigt, und sie sind die ehrliche Antwort
+Zwei Dinge sind nachweislich nicht erledigt, und sie sind die ehrliche Antwort
 auf „was fehlt noch": Das Windows-Installationsskript lief noch nie unter
-Windows (O-3), nur ein Lightroom-Katalogschema ist gegen eine echte Bibliothek
-verifiziert (O-4), und LR-FolderCrafts Fenster ist das einzige ohne
-Rechtsklick-Menü (O-47).
+Windows (O-3), und nur ein Lightroom-Katalogschema ist gegen eine echte
+Bibliothek verifiziert (O-4).
 
 ### Die Kurzfassung
 
@@ -965,7 +972,7 @@ Rechtsklick-Menü (O-47).
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
 python -m pip install --upgrade pip && python -m pip install -e '.[dev,gui]'
-pytest                                            # 1.032 Tests sollten grün sein
+pytest                                            # 1.036 Tests sollten grün sein
 ```
 
 *Benutzt* wird die Suite aus einer eigenen, nicht-editierbaren Installation,

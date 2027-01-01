@@ -1,6 +1,6 @@
 # Bedienung
 
-**Revision r44.2.1 · Build-Datum 2027-01-01**
+**Revision r45.0.0 · Build-Datum 2027-01-01**
 
 > **Lightroom Classic vor `apply` schließen.** Das Werkzeug verweigert den
 > Start, wenn es Lightrooms Sperrdatei findet — ein Katalog, den Lightroom
@@ -339,6 +339,12 @@ lrfc gui --lang de /Volumes/Fotos/2019/2019.lrcat   # deutsch, Katalog gleich mi
 Ohne Neustart lässt sich die Sprache auch im Fenster umschalten, im Menü
 **Aktionen**. Der Eintrag zeigt immer die **andere** Sprache an, in der
 deutschen Oberfläche also „English".
+
+Ein Rechtsklick auf das Katalogfeld öffnet die Bibliothek in Lightroom, zeigt
+sie im Finder (unter Windows im Explorer) oder kopiert ihren Pfad, unterhalb
+des üblichen Ausschneidens, Kopierens und Einfügens. In einer Zeile unter
+**Ordner & Regeln** zeigt er diesen Ordner auf der Platte. Während eines Laufs
+ist *In Lightroom öffnen* grau.
 
 ### Die Farben
 

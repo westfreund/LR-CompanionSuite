@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r44.2.1 · Build date 2027-01-01**
+**Revision r45.0.0 · Build date 2027-01-01**
 
 This document preserves the request that created LR-FolderCraft, a generic
 prompt for regenerating a comparable tool from scratch, and the context needed
@@ -719,6 +719,14 @@ pre-flight checks, execute with a progress callback. Then:
   fail. Where the real path ends in something modal, give that step a small
   method of its own so a headless run can stop just short of it -- a
   toolkit's `exec` usually cannot be replaced from the test.
+* **Before giving a widget a context menu, ask what it loses.** A text field
+  has one already, and replacing it takes paste away from the field a path is
+  pasted into; add to that menu instead. Look up the language when the menu
+  opens, not when it is installed, if the window can switch. And do not offer
+  to open a file in another program while a worker is writing to it.
+* **A window test closes its window, on every path.** One left open with a
+  worker running passes, and the process aborts afterwards -- unseen for as
+  long as another test follows it. Run each window test on its own once.
 * **Stamping a revision on every document is a job for an anchored regex, not
   for `sed`.** Some documents keep old revision numbers on purpose — a history
   table, a backlog, an FAQ that says "since rN" — and a blind replace across
@@ -948,11 +956,10 @@ test strategy and where to make which change.
 [13-open-issues.md](13-open-issues.md) holds the prioritised backlog, the decisions
 already taken and the questions still open.
 
-Three things are known not to be done, and they are the honest answer to "what
-is left": the Windows installer has never been run on Windows (O-3), only one
-Lightroom catalog schema version has been verified against a real library
-(O-4), and LR-FolderCraft's window is the one window without a right-click
-menu (O-47).
+Two things are known not to be done, and they are the honest answer to "what
+is left": the Windows installer has never been run on Windows (O-3), and only
+one Lightroom catalog schema version has been verified against a real library
+(O-4).
 
 ### The short version
 
@@ -960,7 +967,7 @@ menu (O-47).
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
 python -m pip install --upgrade pip && python -m pip install -e '.[dev,gui]'
-pytest                                            # expect 1,032 passing
+pytest                                            # expect 1,036 passing
 ```
 
 The suite is *used* from a separate, non-editable install, not from this

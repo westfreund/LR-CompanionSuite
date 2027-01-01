@@ -1,6 +1,6 @@
 # FAQ
 
-**Revision r44.2.1 · Build-Datum 2027-01-01**
+**Revision r45.0.0 · Build-Datum 2027-01-01**
 
 ## Sicherheit und Daten
 

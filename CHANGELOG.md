@@ -16,6 +16,32 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [45.0.0] — 2027-01-01
+
+"Griffbereit": the right click reaches LR-FolderCraft too, the one window that
+had none (O-47).
+
+### Added
+
+- **A right click on the catalog field** opens the library in Lightroom, shows
+  it in the Finder or Explorer, or copies its path. Cut, copy and paste stay
+  where they were, above the new entries.
+- **A right click on a row under Folders & rules** shows that folder on disk.
+  The row answers with its real path, so two root folders that both hold a
+  `2019/` are told apart.
+- While a run is writing to the catalog, *Open in Lightroom* is greyed out.
+
+### Fixed
+
+- The right-click menu kept the language its window was opened in. After a
+  switch under *Actions* it answered in the other one, in every window that
+  had the menu.
+
+### Tests
+
+Four, 1,036 in all. Each was proven by taking its safeguard out and watching
+it fail.
+
 ## [44.2.1] — 2027-01-01
 
 Found while checking that the move to another Mac had worked.

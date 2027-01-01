@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r44.2.1 · Build-Datum 2027-01-01**
+**Revision r45.0.0 · Build-Datum 2027-01-01**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -1070,20 +1070,23 @@ Feld `colours` an der Suchvorlage, leer bedeutet *Fenster lassen, wie es ist* �
 nie ein verpflichtendes, sonst zöge jede alte Vorlage die Suite auf das
 zurück, was beim Speichern gerade voreingestellt war.
 
-### O-47 · LR-FolderCrafts Fenster hat keinen Rechtsklick
+### O-47 · LR-FolderCrafts Fenster hat einen Rechtsklick ✔ r45.0.0
 Andreas bat um einen Rechtsklick „an allen Stellen, an denen Bibliotheken
-angezeigt werden“. r43.0.0 gab ihn sechs Listen in drei Fenstern — den
-Bibliotheken von LR-MetaSearch, seinen Suchtreffern und seinen Suchordnern,
-der Tabelle von LR-CheckVersion und den Kandidaten von LR-LinkRepair — und
-ließ ausgerechnet das Fenster aus, das zuerst da war. LR-FolderCraft zeigt
-einen Katalogpfad im Reiter Bibliothek und einen Ordnerbaum unter Ordner &
-Regeln, und keines von beidem bietet an, etwas zu öffnen oder zu zeigen. Das
-Menü liegt in einem gemeinsamen Modul (`gui/menus.py`), das ist also ein
-Einhängen und zwei Nachschlagefunktionen, kein Entwurf. **Als Nächstes:**
-`Reveal` am Katalogfeld und an der Ordnertabelle, wobei die Ordnerzeile mit
-ihrem echten Pfad auf der Platte antwortet, nicht mit ihrem Anzeigenamen.
-Gefunden bei der Dokumentationsprüfung in r44.1.0 — auf demselben Weg kam auch
-die falsche Zahl („sieben Listen in vier Fenstern“) ans Licht.
+angezeigt werden“. r43.0.0 gab ihn drei Fenstern und ließ ausgerechnet das aus,
+das zuerst da war; die Dokumentationsprüfung in r44.1.0 fand die Lücke.
+
+**Geliefert** am Katalogfeld (in Lightroom öffnen, zeigen, Pfad kopieren) und
+an der Ordnertabelle, deren Zeilen mit dem echten Pfad auf der Platte antworten.
+
+**Was das bloße Einhängen zerstört hätte:** Ein Textfeld hat ein eigenes Menü,
+und es zu ersetzen nimmt genau dem Feld das Einfügen, in das man einen Pfad
+einfügt. Die Einträge folgen deshalb auf dieses Menü. *In Lightroom öffnen* ist
+grau, solange ein Hintergrund-Thread arbeitet, denn ein Lauf schreibt womöglich
+gerade in diesen Katalog. Und das Menü fragt sein Fenster jetzt jedes Mal nach
+der Sprache; vorher behielt es die, in der das Fenster geöffnet wurde.
+
+**Bleibt, wie es ist:** Die eigenen Einträge des Feldes (Undo, Cut, Paste …)
+stammen von Qt und sind in der deutschen Oberfläche weiterhin englisch.
 
 ### O-20 · Weitere Sprachen über EN/DE hinaus
 `rules.py` hält Monats- und Wochentagsnamen in einem nach Sprache

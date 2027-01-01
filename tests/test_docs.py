@@ -421,7 +421,7 @@ def test_the_prose_counts_the_tools_the_suite_actually_has():
 def test_the_right_click_menu_is_counted_correctly():
     """ "Seven lists in four windows" was written three times and was wrong.
 
-    There are six, in three windows: LR-FolderCraft's window has none. A
+    Eight places in four windows since LR-FolderCraft's got its own. A
     figure in prose is derived or tested; this one is now tested.
     """
     source = Path(__file__).resolve().parent.parent / "src" / "lrcompanion"
@@ -431,8 +431,8 @@ def test_the_right_click_menu_is_counted_correctly():
         if found:
             windows[path] = found
     lists = sum(windows.values())
-    assert (lists, len(windows)) == (6, 3), (lists, sorted(p.name for p in windows))
-    said = (("en", "six lists in three windows"), ("de", "sechs Listen in drei Fenstern"))
+    assert (lists, len(windows)) == (8, 4), (lists, sorted(p.name for p in windows))
+    said = (("en", "eight places in four windows"), ("de", "acht Stellen in vier Fenstern"))
     for language, phrase in said:
         name = "12-history.md" if language == "en" else "12-historie.md"
         assert phrase in (DOCS / language / name).read_text(encoding="utf-8")

@@ -1,6 +1,6 @@
 # LR-MetaSearch — the index across every library
 
-**Revision r44.2.1 · Build date 2027-01-01**
+**Revision r45.0.0 · Build date 2027-01-01**
 
 Anyone who has worked with several Lightroom catalogs over the years ends up
 with a question none of them can answer: *which library is this photograph
@@ -745,7 +745,8 @@ are read in.
 
 Wherever one is shown — the library list, the CheckVersion tab, the search
 results, the library folders on the Settings tab, and the same tables in the
-LR-CheckVersion and LR-LinkRepair windows — a right click offers:
+LR-CheckVersion and LR-LinkRepair windows, and since r45.0.0 the catalog and
+the folders in LR-FolderCraft — a right click offers:
 
 - **Open in Lightroom** for a library. The system opens it; Lightroom asks
   whatever it asks, and you answer it.

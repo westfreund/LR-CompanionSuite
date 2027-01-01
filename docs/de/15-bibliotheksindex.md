@@ -1,6 +1,6 @@
 # LR-MetaSearch — der Index über alle Bibliotheken
 
-**Revision r44.2.1 · Build-Datum 2027-01-01**
+**Revision r45.0.0 · Build-Datum 2027-01-01**
 
 Wer über die Jahre mit mehreren Lightroom-Katalogen arbeitet, hat irgendwann
 eine Frage, die keiner davon beantworten kann: *In welcher Bibliothek liegt
@@ -779,7 +779,8 @@ während 47 Bibliotheken eingelesen werden.
 
 Überall, wo eines davon angezeigt wird — die Bibliotheksliste, der Reiter
 CheckVersion, die Suchtreffer, die Bibliotheksordner im Reiter „Einstellungen“
-sowie dieselben Tabellen in den Fenstern LR-CheckVersion und LR-LinkRepair —,
+sowie dieselben Tabellen in den Fenstern LR-CheckVersion und LR-LinkRepair, seit
+r45.0.0 auch Katalog und Ordner in LR-FolderCraft —,
 bietet ein Rechtsklick an:
 
 - **In Lightroom öffnen** für eine Bibliothek. Das System öffnet sie; Lightroom

@@ -9,7 +9,7 @@
 
 **Vier Werkzeuge, die neben Adobe Lightroom Classic stehen, statt es zu ersetzen.**
 
-[![Revision](https://img.shields.io/badge/revision-r44.2.1-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r45.0.0-blue)](CHANGELOG.md)
 [![Build-Datum](https://img.shields.io/badge/build-2027--01--01-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT%20ODER%20GPL--3.0--or--later-green)](LICENSE)
@@ -255,8 +255,8 @@ Stichwörter, eingelesen in 26 Sekunden** — ohne eine einzige Bilddatei zu
   Einstellungen zu behalten, die ihn erzeugt haben: in diese Vorlage oder als
   neue.
 - **Ein Rechtsklick erreicht die Sache selbst.** Überall, wo eine Bibliothek,
-  ein Ordner oder ein Foto aufgelistet ist — hier, in LR-CheckVersion und in
-  LR-LinkRepair —, öffnet das Menü die Bibliothek in Lightroom, zeigt sie im
+  ein Ordner oder ein Foto gezeigt wird — hier und in den drei anderen
+  Werkzeugen —, öffnet das Menü die Bibliothek in Lightroom, zeigt sie im
   Finder oder Explorer oder kopiert ihren Pfad. Eine Bibliothek, deren
   Laufwerk im Schrank liegt, sagt das, statt zu scheitern.
 

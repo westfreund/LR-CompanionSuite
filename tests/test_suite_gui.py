@@ -1567,9 +1567,8 @@ def test_a_right_click_really_reaches_the_menu(qt_app, index_with_a_library, mon
 
 
 def test_every_list_keeps_its_menu_alive(qt_app, index_with_a_library, tmp_path):
-    """Each list that offers a right click still owns a live menu after a
-    collection -- in all three windows that have one, not only the one that
-    was looked at. LR-FolderCraft's window has none yet (O-47).
+    """Each place that offers a right click still owns a live menu after a
+    collection -- in all four windows, not only the one that was looked at.
 
     Counted as Qt children of the table, which is what "owned by its table"
     means: a menu that is not a child of something is a menu waiting to be
@@ -1578,9 +1577,11 @@ def test_every_list_keeps_its_menu_alive(qt_app, index_with_a_library, tmp_path)
     import gc
 
     from lrcompanion.checkversion.gui.app import CheckVersionWindow
+    from lrcompanion.gui.app import MainWindow
     from lrcompanion.gui.menus import Reveal
     from lrcompanion.linkrepair.gui.app import LinkRepairWindow
 
+    folders = MainWindow()
     search = MetaSearchWindow(index_path=index_with_a_library)
     check = CheckVersionWindow(index_path=index_with_a_library)
     link = LinkRepairWindow(index_path=index_with_a_library)
@@ -1593,11 +1594,13 @@ def test_every_list_keeps_its_menu_alive(qt_app, index_with_a_library, tmp_path)
         search.roots_list,
         check.table,
         link.table,
+        folders.catalog_edit,
+        folders.folder_table,
     ]
     for widget in lists:
         assert widget.contextMenuPolicy() == Qt.CustomContextMenu
         assert widget.findChildren(Reveal), widget.objectName() or type(widget).__name__
-    for window in (search, check, link):
+    for window in (search, check, link, folders):
         window.close()
 
 

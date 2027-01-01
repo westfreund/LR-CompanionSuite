@@ -227,6 +227,9 @@ class FolderCase:
     matched_rule: str = ""
     #: Set when the folder is the run's anchor and therefore not a case at all.
     is_anchor: bool = False
+    #: Where the folder is on disk. ``path_from_root`` alone does not say: two
+    #: root folders can both hold a ``2019/``.
+    disk_path: str = ""
 
     @property
     def is_dated(self) -> bool:

@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r44.2.1 · Build date 2027-01-01**
+**Revision r45.0.0 · Build date 2027-01-01**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -144,6 +144,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r44.1.0** | 20 Sep | — | Andreas asked for the documentation to be gone through on its own. Four audits ran in parallel over the two trees, the generic prompt, the history and the backlog, and what they found was mostly arithmetic that had quietly stopped being true: the English README said three tools and the German one said two, both preset counts said twelve where there are fourteen, the status tables said eight pre-flight checks where there are nine and a tenth, the build-date badges had sat on 17 September since r38, and the versioning chapter quoted r43.0.0 to explain where the single source of truth lives. Six `lrms find` options were documented nowhere at all. Three claims were wrong in the other direction -- this project's own words about its right-click menu said "seven lists in four windows" when there are six in three, because LR-FolderCraft's window has none (now O-47). Every one of these had a test that was supposed to catch it and could not: the flag check descended exactly one level of subcommand, and the versioning check was satisfied by the revision header at the top of the very file whose example had drifted. Those two are fixed, and three more were added -- the revision rows must be in order, the tool count in prose must match `TOOLS`, and the number of right-click lists must match the code. |
 | **r44.2.0** | 1 Jan 2027 | — | Andreas asked for the project to be moved to another MacBook, to be used and maintained there from now on. `CLAUDE.md` had claimed that nothing beyond the repository was needed, which was true of the work and not of the workshop: settings, profiles, the index, the assistant's memory and the chats of two days in Copilot existed on one machine only, and the repository is public. `scripts/move_mac.py` packs them privately, restores them without overwriting, installs both environments and checks the result. Rehearsed in a fresh clone with an empty home. |
 | **r44.2.1** | 1 Jan 2027 | — | The first session on the new Mac checked the move and found it complete, and three older faults beside it. `lrms status` warned that the libraries came from different Lightroom versions while listing nine on the same one: it counted the file Lightroom leaves behind after an upgrade, which the index already knew to be a copy. Four window tests passed and then aborted the process, because they left a window open with a worker still running; it only showed once the suite was split into parts. And the development chapter still listed as not done two things Andreas had done in August. |
+| **r45.0.0** | 1 Jan 2027 | Griffbereit | O-47: the right click reaches LR-FolderCraft, so it now works in eight places in four windows. It had been filed as "an install and two lookups, not a design", and that was nearly true. Three things would have gone wrong with the plain install: the catalog field would have lost cut, copy and paste; Lightroom could have been offered a catalog in the middle of a run that was writing to it; and the menu kept the language of the moment the window opened, a fault the other three windows had carried since r43.0.0. |
 
 ---
 
@@ -570,12 +571,13 @@ noted otherwise.
 | 20 Sep | every list that offers one, Andreas's Mac | the right-click menu shipped in r43.0.0 | **nothing happened, anywhere** — the object carrying it had been collected, and the connection with it |
 | 20 Sep | the same, after r44.0.1 | the right click, by Andreas | opens the library, shows it in the Finder — confirmed in use |
 | 20 Sep | the whole suite, by Andreas | the colour schemes of r44.0.0 in daily use | confirmed: "das mit den Farben gefällt mir" |
+| 1 Jan 2027 | synthetic catalog, the new Mac | the menus of r45.0.0 drawn in the real macOS style | paste kept, *Open in Lightroom* grey during a run; **not yet clicked by Andreas** |
 
 Every cycle ended byte-identical to where it started: ten catalog tables, every
 path, and all 51,063 files on disk.
 
 **Most of the defects that mattered were found by real runs, not by the test
-suite.** Its job is to keep them fixed — 1,032 tests by now. The pattern held to
+suite.** Its job is to keep them fixed — 1,036 tests by now. The pattern held to
 the end: every entry from 17 September onward began with Andreas using the
 tool and reporting what he saw.
 

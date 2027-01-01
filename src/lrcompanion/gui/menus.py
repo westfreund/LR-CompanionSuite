@@ -1,11 +1,11 @@
-"""The right-click menu every list of libraries and folders shares.
+"""The right-click menu every place showing a library or a folder shares.
 
 Andreas, 20 September 2026: wherever a library is shown, a right click should
 open it; wherever a folder is shown, a right click should open a window there.
 Both were already possible -- by reading a path out of a table and typing it
 somewhere else, which is the kind of thing an interface exists to save.
 
-One module, because there are six such lists across three windows and the
+One module, because there are eight such places across four windows and the
 wording has to be the same in all of them. The strings live here rather than in
 each window's own table: they say what the *system* does, not what the tool
 does, and three copies of "Show in Finder" would have drifted apart.
@@ -46,11 +46,16 @@ def tr(key: str, language: str = "en") -> str:
 
 
 class Reveal(QObject):
-    """The right-click menu for one table, and what its entries do.
+    """The right-click menu for one table or field, and what its entries do.
 
     *rows* is asked for the row under the pointer and answers with a library, a
     folder, a file -- whichever that table knows. A table of libraries gives a
-    library; the search results give all three.
+    library; the search results give all three. ``"busy": True`` greys out
+    opening the library, for a window that is writing to it just now.
+
+    A text field keeps the menu it came with -- cut, copy, paste -- and these
+    entries follow it. Taking paste away from the field a path is pasted into
+    would be a poor trade.
 
     A ``QObject`` **owned by its table**, and that is not decoration. PySide
     holds a bound method connected to a signal only weakly: built as a plain
@@ -66,24 +71,39 @@ class Reveal(QObject):
         super().__init__(table)
         self.table = table
         self.rows = rows
-        self.language = language
+        self._language = language
         # Not ``self.parent``: that is a QObject method, and shadowing it
         # would break anything that asks this object who owns it.
         self.owner = parent or table
         table.setContextMenuPolicy(Qt.CustomContextMenu)
         table.customContextMenuRequested.connect(self._asked)
 
+    @property
+    def language(self) -> str:
+        """The window's language *now*, not when the menu was installed.
+
+        Every window can switch while it is open, and a menu that kept the
+        language it was built with answered in the other one afterwards.
+        """
+        return getattr(self.owner, "language", None) or self._language
+
     def _asked(self, position) -> None:
         found = self.rows(position) or {}
         library = _path(found.get("library"))
         folder = _path(found.get("folder"))
         file_name = _path(found.get("file"))
+        own_menu = getattr(self.table, "createStandardContextMenu", None)
         if not (library or folder or file_name):
+            if own_menu is not None:
+                self.show_menu(own_menu(), position)
             return
-        menu = QMenu(self.owner)
+        menu = own_menu() if own_menu is not None else QMenu(self.owner)
+        if own_menu is not None:
+            menu.addSeparator()
         manager = file_manager(self.language)
         if library:
-            menu.addAction(tr("open_library", self.language), lambda: self._open(library))
+            opening = menu.addAction(tr("open_library", self.language), lambda: self._open(library))
+            opening.setEnabled(not found.get("busy"))
             menu.addAction(
                 tr("show_library", self.language).format(f=manager),
                 lambda: self._show(library),
@@ -109,7 +129,8 @@ class Reveal(QObject):
         menu that a headless run would wait on for ever. ``QMenu.exec`` cannot
         be replaced from Python; this can.
         """
-        menu.exec(self.table.viewport().mapToGlobal(position))
+        surface = self.table.viewport() if hasattr(self.table, "viewport") else self.table
+        menu.exec(surface.mapToGlobal(position))
 
     # -- what the entries do ---------------------------------------------
 

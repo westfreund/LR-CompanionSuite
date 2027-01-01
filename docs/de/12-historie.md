@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r44.2.1 · Build-Datum 2027-01-01**
+**Revision r45.0.0 · Build-Datum 2027-01-01**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -148,6 +148,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r44.1.0** | 20.09. | — | Andreas bat darum, die Dokumentation für sich zu prüfen. Vier Prüfungen liefen parallel über beide Sprachbäume, den generischen Prompt, die Historie und den Rückstand, und was sie fanden, war größtenteils Arithmetik, die stillschweigend aufgehört hatte zu stimmen: Die englische README sprach von drei Werkzeugen, die deutsche von zweien, beide Vorlagenzahlen sagten zwölf statt vierzehn, die Statustabellen acht Vorabprüfungen statt neun und einer zehnten, die Build-Datum-Abzeichen standen seit r38 auf dem 17. September, und das Kapitel zur Versionierung zitierte r43.0.0, um zu erklären, wo die einzige Quelle der Wahrheit liegt. Sechs `lrms find`-Optionen waren nirgends dokumentiert. Drei Angaben waren in die andere Richtung falsch — die eigenen Worte dieses Projekts über sein Rechtsklick-Menü sprachen von „sieben Listen in vier Fenstern“, wo es sechs in dreien sind, denn LR-FolderCrafts Fenster hat keines (jetzt O-47). Für jede davon gab es einen Test, der sie hätte fangen sollen und nicht konnte: Die Optionsprüfung stieg genau eine Unterbefehlsebene tief, und die Versionsprüfung war von der Revisionskopfzeile derselben Datei befriedigt, deren Beispiel abgedriftet war. Diese beiden sind repariert, drei weitere kamen hinzu — die Revisionszeilen müssen in Reihenfolge stehen, die Werkzeugzahl im Fließtext muss zu `TOOLS` passen, und die Zahl der Rechtsklick-Listen muss dem Code entsprechen. |
 | **r44.2.0** | 01.01.2027 | — | Andreas bat darum, das Projekt auf ein anderes MacBook umzuziehen, auf dem es künftig benutzt und gepflegt wird. `CLAUDE.md` hatte behauptet, mehr als das Repository brauche es nicht. Das stimmte für die Arbeit, nicht für die Werkstatt: Einstellungen, Profile, der Index, das Gedächtnis des Assistenten und die Chats aus zwei Tagen Copilot lagen nur auf einem Rechner, und das Repository ist öffentlich. `scripts/move_mac.py` packt sie privat ein, spielt sie ein, ohne zu überschreiben, richtet beide Umgebungen ein und prüft das Ergebnis. Geprobt in einem frischen Klon mit leerem Home-Verzeichnis. |
 | **r44.2.1** | 01.01.2027 | — | Die erste Sitzung auf dem neuen Mac prüfte den Umzug, fand ihn vollständig und daneben drei ältere Fehler. `lrms status` warnte vor verschiedenen Lightroom-Versionen und listete darunter neun Bibliotheken auf demselben Stand: Mitgezählt wurde die Datei, die Lightroom nach einer Aktualisierung liegen lässt und die der Index längst als Kopie kannte. Vier Fenstertests bestanden und brachen danach den Prozess ab, weil sie ein Fenster mit laufendem Hintergrund-Thread offen ließen; aufgefallen ist es erst, als die Suite in Teilen lief. Und das Entwicklungskapitel führte zwei Dinge als unerledigt, die Andreas im August erledigt hatte. |
+| **r45.0.0** | 01.01.2027 | Griffbereit | O-47: Der Rechtsklick erreicht LR-FolderCraft und funktioniert damit an acht Stellen in vier Fenstern. Im Rückstand stand „ein Einhängen und zwei Nachschlagefunktionen, kein Entwurf“, und das stimmte fast. Dreierlei wäre beim bloßen Einhängen schiefgegangen: Das Katalogfeld hätte Ausschneiden, Kopieren und Einfügen verloren; Lightroom wäre ein Katalog angeboten worden, in den gerade ein Lauf schreibt; und das Menü behielt die Sprache aus dem Augenblick, in dem das Fenster aufging — ein Fehler, den die drei anderen Fenster seit r43.0.0 trugen. |
 
 ---
 
@@ -604,12 +605,13 @@ anders vermerkt.
 | 20.09. | jede Liste, die eines anbietet, Andreas' Mac | das mit r43.0.0 ausgelieferte Rechtsklick-Menü | **nirgends geschah etwas** — das tragende Objekt war eingesammelt worden, die Verbindung mit ihm |
 | 20.09. | dieselben, nach r44.0.1 | der Rechtsklick, durch Andreas | öffnet die Bibliothek, zeigt sie im Finder — im Gebrauch bestätigt |
 | 20.09. | die ganze Suite, durch Andreas | die Farbschemata aus r44.0.0 im täglichen Gebrauch | bestätigt: „das mit den Farben gefällt mir“ |
+| 01.01.2027 | synthetischer Katalog, der neue Mac | die Menüs aus r45.0.0 im echten macOS-Stil gezeichnet | Einfügen bleibt, *In Lightroom öffnen* während eines Laufs grau; **von Andreas noch nicht angeklickt** |
 
 Jeder Zyklus endete bitidentisch am Ausgangszustand: zehn Katalogtabellen, alle
 Pfade und alle 51.063 Dateien auf der Platte.
 
 **Die meisten Fehler, die zählten, fanden echte Läufe, nicht die Testsuite.**
-Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.032 Tests. Das
+Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.036 Tests. Das
 Muster hielt bis zum Schluss: Jeder Eintrag ab dem 17. September begann damit,
 dass Andreas das Werkzeug benutzte und berichtete, was er sah.
 

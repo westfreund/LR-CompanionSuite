@@ -9,7 +9,7 @@
 
 **Four tools that sit beside Adobe Lightroom Classic rather than replacing it.**
 
-[![Revision](https://img.shields.io/badge/revision-r44.2.1-blue)](CHANGELOG.md)
+[![Revision](https://img.shields.io/badge/revision-r45.0.0-blue)](CHANGELOG.md)
 [![Build date](https://img.shields.io/badge/build-2027--01--01-lightgrey)](CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20GPL--3.0--or--later-green)](LICENSE)
@@ -240,7 +240,7 @@ because Lightroom already harvested the EXIF at import.
   tab there is, before doing anything else. A finished export offers to keep
   the settings that produced it, into that profile or as a new one.
 - **A right click reaches the thing itself.** Wherever a library, a folder or
-  a photograph is listed — here, in LR-CheckVersion and in LR-LinkRepair —
+  a photograph is shown — here and in the three other tools —
   the menu opens the library in Lightroom, shows it in the Finder or
   Explorer, or copies its path. A library whose drive is in a cupboard says
   so instead of failing.
