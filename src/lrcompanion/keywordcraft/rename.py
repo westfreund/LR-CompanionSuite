@@ -575,6 +575,45 @@ def take_back(journal_path: str | Path, reference: str = "", progress: Progress 
     return writing.undo(path, reference, progress)
 
 
+class TakenBack(NamedTuple):
+    """How far taking back several runs got."""
+
+    results: Tuple[object, ...]  # one per run taken back, the newest first
+    asked: int
+    error: Optional[Exception]  # what stopped it, if anything did
+
+
+def take_back_all(
+    journals: Iterable[str | Path], reference: str = "", progress: Progress = None
+) -> TakenBack:
+    """Undo several runs, always the newest first.
+
+    A later run may rest on an earlier one: a folder renamed twice, a keyword
+    one run made and the next one used. It stops at the first that cannot be
+    taken back. Each run is an undo of its own with its own backup, so those
+    before it stand.
+    """
+
+    def when(path: Path) -> tuple:
+        start = writing.story(path)[0] if path.is_file() else None
+        return (str((start or {}).get("ts") or ""), str(path))
+
+    ordered = sorted({Path(journal) for journal in journals}, key=when, reverse=True)
+    results: List[object] = []
+    for number, path in enumerate(ordered):
+
+        def part(step: str, share: float, number: int = number) -> None:
+            if progress is not None:
+                progress(step, (number + share) / len(ordered))
+
+        try:
+            results.append(take_back(path, reference, part))
+        except Exception as error:  # noqa: BLE001 - handed on, with what was done before it
+            log.error("Stopped at %s: %s", path, error)
+            return TakenBack(tuple(results), len(ordered), error)
+    return TakenBack(tuple(results), len(ordered), None)
+
+
 __all__ = [
     "ONLY_FOR_KEYWORDS",
     "RenamePlan",
@@ -584,7 +623,9 @@ __all__ = [
     "apply_renames",
     "plan_renames",
     "proposals",
+    "TakenBack",
     "take_back",
+    "take_back_all",
     "take_back_renames",
     "used_elsewhere",
 ]

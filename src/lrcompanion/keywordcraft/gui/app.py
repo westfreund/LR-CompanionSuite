@@ -50,11 +50,12 @@ from ...preferences import language as preferred_language
 from ...preferences import set_language as remember_language
 from ...resources import logo_for
 from ...version import KEYWORDCRAFT_NAME, REVISION, SUITE_NAME, __build_date__
-from .. import names
+from .. import CheckFailed, KeywordCraftError, names
 from ..hints import hints_for, library_names
 from ..plan import Folder, KeywordPlan, texts_in, words_of
-from ..rename import ONLY_FOR_KEYWORDS, last_name, proposals
+from ..rename import ONLY_FOR_KEYWORDS, RenameResult, last_name, proposals
 from ..words import KINDS, Options, key_of, read_path
+from .history import HistoryDialog
 from .i18n import tr
 from .lamp import TrafficLight
 from .names import FoldersDialog, NamesDialog
@@ -316,6 +317,9 @@ class KeywordCraftWindow(QMainWindow):
         self.summary_label = QLabel()
         self.summary_label.setWordWrap(True)
         row.addWidget(self.summary_label, 1)
+        self.history_button = QPushButton()
+        self.history_button.clicked.connect(self.do_history)
+        row.addWidget(self.history_button)
         self.undo_button = QPushButton()
         self.undo_button.clicked.connect(self.do_undo)
         row.addWidget(self.undo_button)
@@ -379,6 +383,7 @@ class KeywordCraftWindow(QMainWindow):
             (self.parents_check, "opt_parents"),
             (self.apply_button, "apply"),
             (self.undo_button, "undo"),
+            (self.history_button, "history"),
             (self.rename_button, "rename"),
             (self.language_action, "language"),
             (self.about_action, "about"),
@@ -388,6 +393,7 @@ class KeywordCraftWindow(QMainWindow):
         self.lightroom_button.setToolTip(tr("lightroom_tip", language))
         self.split_check.setToolTip(tr("opt_split_tip", language))
         self.parents_check.setToolTip(tr("opt_parents_tip", language))
+        self.history_button.setToolTip(tr("history_tip", language))
         self.rename_button.setToolTip(tr("rename_tip", language))
         self.names_button.setToolTip(tr("names_tip", language))
         self.library_box.setToolTip(tr("opt_library_tip", language))
@@ -576,7 +582,11 @@ class KeywordCraftWindow(QMainWindow):
         self.apply_button.setEnabled(bool(free and self.plan is not None and self._wanted()))
         movable = self._may_rename()
         last = self.opened.last_run if self.opened is not None else None
-        self.undo_button.setEnabled(bool(last and (movable if last.folders else free)))
+        self.undo_button.setEnabled(last is not None and self._may_take_back(last))
+        # Reading the log is possible while Lightroom has the library.
+        self.history_button.setEnabled(
+            self.opened is not None and bool(self.opened.runs) and not self.busy
+        )
         self.rename_button.setEnabled(movable)
         self.lightroom_button.setEnabled(bool(self.catalog) and not self.busy)
         for widget in (
@@ -597,6 +607,11 @@ class KeywordCraftWindow(QMainWindow):
         if self.opened is None or self.busy or not self.opened.folders:
             return False
         return all(check.name in ONLY_FOR_KEYWORDS for check in self.opened.stopping)
+
+    def _may_take_back(self, run) -> bool:
+        if run.folders:
+            return self._may_rename()
+        return self.opened is not None and not self.opened.stopping and not self.busy
 
     def _offer_library_names(self, existing: Dict[str, int], text: Optional[str] = None) -> None:
         """What could stand for the library, without touching what stands there."""
@@ -948,8 +963,49 @@ class KeywordCraftWindow(QMainWindow):
             l=Path(run.catalog).stem,
         )
         if self.ask(tr("undo_title", self.language), text, tr("undo_yes", self.language)):
-            finished = self._renamed_back if run.folders else self._undone
-            self._begin(UndoWorker(run.journal, self.reference), finished)
+            self._begin(UndoWorker([run.journal], self.reference), self._taken_back)
+
+    def do_history(self) -> None:
+        """Every run on this library; take back the ones somebody ticks."""
+        if self.opened is None or self.busy:
+            return
+        dialog = HistoryDialog(self.opened.runs, self._may_take_back, self.language, self)
+        chosen = dialog.chosen() if self.show_names(dialog) else []
+        if not chosen:
+            return
+        lines = [
+            "{w}  {t}".format(
+                w=run.when[:16].replace("T", " "),
+                t=tr("history_renamed" if run.folders else "history_added", self.language).format(
+                    n=run.folders, a=run.assignments, p=run.photographs
+                ),
+            )
+            for run in chosen
+        ]
+        if len(lines) > 12:
+            lines[12:] = [tr("rename_more", self.language).format(n=len(lines) - 12)]
+        text = tr("history_confirm", self.language).format(s="\n".join(lines))
+        title = tr("history_confirm_title", self.language)
+        if self.ask(title, text, tr("undo_yes", self.language)):
+            journals = [run.journal for run in chosen]
+            self._begin(UndoWorker(journals, self.reference), self._taken_back)
+
+    def _taken_back(self, taken) -> None:
+        for result in taken.results:
+            if isinstance(result, RenameResult):
+                self._renamed_back(result)
+            else:
+                self._undone(result)
+        if taken.error is not None:
+            error = taken.error
+            told = isinstance(error, KeywordCraftError)
+            message = error.message(self.language) if told else str(error)
+            self._log(tr("failed", self.language).format(e=message))
+            lamp = "warning" if told and not isinstance(error, CheckFailed) else "error"
+            self._judge(lamp, "outcome_history_part", n=len(taken.results), m=taken.asked)
+        elif taken.asked > 1:
+            self._judge("ok", "outcome_history", n=taken.asked)
+        self._open_library()
 
     # -- the folders' own names ----------------------------------------------
 
@@ -1000,6 +1056,7 @@ class KeywordCraftWindow(QMainWindow):
     def _renamed(self, result) -> None:
         self._log(tr("renamed", self.language).format(n=result.folders, b=result.backup))
         self._rename_over("outcome_renamed", result)
+        self._open_library()
 
     def _renamed_back(self, result) -> None:
         self._rename_over("outcome_renamed_back", result)
@@ -1010,7 +1067,6 @@ class KeywordCraftWindow(QMainWindow):
         self._show_summary()
         self.progress.setValue(100)
         self._judge("ok", outcome, n=result.folders)
-        self._open_library()
 
     def _undone(self, result) -> None:
         self.busy = False
@@ -1029,7 +1085,6 @@ class KeywordCraftWindow(QMainWindow):
             self._log(tr("undone_kept", self.language).format(k=", ".join(result.keywords_kept)))
         self.progress.setValue(100)
         self._judge("ok", "outcome_undone", n=result.removed)
-        self._open_library()
 
 
 def _state_of(catalog: str) -> tuple:

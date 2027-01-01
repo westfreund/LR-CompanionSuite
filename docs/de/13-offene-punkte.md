@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r52.0.0 · Build-Datum 2027-01-01**
+**Revision r53.0.0 · Build-Datum 2027-01-01**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -1208,8 +1208,12 @@ Andere Bibliotheken, die denselben Ordner benutzen, werden genannt und nicht
 mitgeändert. Schon vergebene Stichwörter bleiben; deshalb zuerst umbenennen, dann
 ergänzen. Der Stammordner bleibt Lightroom überlassen.
 
-**Offen:** die Bestätigung in Lightroom, gemeinsam an der Testbibliothek. Die Schritte
-stehen in Kapitel 16. Bis dahin nicht an einer echten Bibliothek.
+**In Lightroom bestätigt** am selben Tag, gemeinsam mit Andreas an der
+Testbibliothek, Umbenennen wie Zurücknehmen. An einer echten Bibliothek noch nicht
+benutzt.
+
+**Nachtrag r53.0.0, von Andreas gewünscht:** *Verlauf…* listet alle Läufe auf einer
+Bibliothek und nimmt einen oder mehrere zurück, den neuesten zuerst.
 
 ### O-53 · Vorhandene Stichwörter auflisten, prüfen und berichtigen
 Von Andreas am 1. Januar 2027 gewünscht: eine eigene Seite in LR-KeywordCraft mit

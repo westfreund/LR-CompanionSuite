@@ -235,6 +235,46 @@ def _shoot_names(window, language: str) -> None:
         window.show_names = photograph
         action()
         print("  wrote {p}".format(p=target.relative_to(ROOT)))
+    _shoot_history(window, language)
+
+
+def _shoot_history(window, language: str) -> None:
+    """The log, with invented runs: nothing is written for a picture."""
+    import json
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication
+
+    from lrcompanion.keywordcraft.apply import Run
+    from lrcompanion.keywordcraft.gui.history import WHEN, HistoryDialog
+
+    journal = Path(window.catalog).with_name("run.jsonl")
+    steps = (
+        ("2026-12/2026-12-05 Weinachtsmarkt/", "2026-12/2026-12-05 Weihnachtsmarkt/"),
+        ("2026-09/2026-09-07 Hafen - Nacht/", "2026-09/2026-09-07 Hafen bei Nacht/"),
+    )
+    journal.write_text(
+        "".join(
+            json.dumps({"event": "folder-begin", "old": old, "new": new}) + "\n"
+            for old, new in steps
+        ),
+        encoding="utf-8",
+    )
+    runs = [
+        Run(str(journal), "2026-12-28T19:42", window.catalog, 0, 26, True, False, 2),
+        Run(str(journal), "2026-12-28T19:30", window.catalog, 182, 42, True, False),
+        Run(str(journal), "2026-12-27T11:05", window.catalog, 54, 18, True, True),
+    ]
+    dialog = HistoryDialog(runs, lambda _run: True, language, window)
+    dialog.resize(820, 400)
+    dialog.show()
+    dialog.table.item(0, WHEN).setCheckState(Qt.Checked)
+    for _ in range(20):
+        QApplication.processEvents()
+    target = IMAGES / "keywordcraft-history-{lang}.png".format(lang=language)
+    dialog.grab().save(str(target))
+    dialog.close()
+    print("  wrote {p}".format(p=target.relative_to(ROOT)))
 
 
 def shoot_metasearch(catalog: Path) -> None:

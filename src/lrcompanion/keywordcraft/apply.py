@@ -511,6 +511,29 @@ def runs(runs_dir: str | Path, catalog: str | Path = "") -> List[Run]:
     return sorted(found, key=lambda run: (run.when, run.journal), reverse=True)
 
 
+class Details(NamedTuple):
+    """What one run did, for somebody deciding whether to take it back."""
+
+    folders: Tuple[str, ...]  # whose photographs got keywords
+    keywords: Tuple[Tuple[str, int, bool], ...]  # name, photographs, made by the run
+    renamed: Tuple[Tuple[str, str], ...]  # below the root, old and new
+
+
+def details(journal: str | Path) -> Details:
+    start, records = story(Path(journal))
+    made = {r["name"] for r in records if r.get("event") == "keyword-made"}
+    counts: Dict[str, int] = {}
+    for r in records:
+        if r.get("event") == "assign-begin":
+            counts[str(r["name"])] = counts.get(str(r["name"]), 0) + len(r["rows"])
+    folders = ((start or {}).get("plan") or {}).get("folders")
+    return Details(
+        tuple(str(f) for f in folders) if isinstance(folders, list) else (),
+        tuple((name, count, name in made) for name, count in counts.items()),
+        tuple((str(r["old"]), str(r["new"])) for r in records if r.get("event") == "folder-begin"),
+    )
+
+
 def undo(
     journal_path: str | Path,
     reference: str = "",
@@ -660,4 +683,4 @@ def _in_use(conn: CatalogConnection, tag: int) -> bool:
     return False
 
 
-__all__ = ["KeywordResult", "Run", "UndoResult", "apply_plan", "runs", "undo"]
+__all__ = ["Details", "KeywordResult", "Run", "UndoResult", "apply_plan", "details", "runs", "undo"]

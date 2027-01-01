@@ -1,6 +1,6 @@
 # Prompts
 
-**Revision r52.0.0 · Build-Datum 2027-01-01**
+**Revision r53.0.0 · Build-Datum 2027-01-01**
 
 Dieses Dokument bewahrt die Anfrage, aus der LR-FolderCraft entstanden ist,
 einen generischen Prompt zur Neuerzeugung eines vergleichbaren Werkzeugs sowie
@@ -1010,7 +1010,7 @@ Bibliothek verifiziert (O-4).
 git clone https://gitlab.com/andy-freund/LR-CompanionSuite.git
 cd LR-CompanionSuite && python3 -m venv .venv && source .venv/bin/activate
 python -m pip install --upgrade pip && python -m pip install -e '.[dev,gui]'
-pytest                                            # 1.171 Tests sollten grün sein
+pytest                                            # 1.176 Tests sollten grün sein
 ```
 
 *Benutzt* wird die Suite aus einer eigenen, nicht-editierbaren Installation,

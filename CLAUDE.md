@@ -148,10 +148,10 @@ verified against Andreas's own drive, add the row in the same commit.
 
 ## Where things stand
 
-At the time this file was last touched: **r52.0.0**, five tools
+At the time this file was last touched: **r53.0.0**, five tools
 (LR-FolderCraft, LR-MetaSearch, LR-LinkRepair, LR-CheckVersion, LR-KeywordCraft) plus the
 `lrcs` launcher,
-1,171 tests, all green. Check `src/lrcompanion/version.py` and
+1,176 tests, all green. Check `src/lrcompanion/version.py` and
 [CHANGELOG.md](CHANGELOG.md) for whatever is current now — this file is not
 kept in lock-step with every revision the way the numbered docs are.
 

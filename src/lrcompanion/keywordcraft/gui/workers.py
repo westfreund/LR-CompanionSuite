@@ -24,7 +24,7 @@ from ..plan import (
     newest_version,
     reference_from_index,
 )
-from ..rename import apply_renames, plan_renames, take_back, used_elsewhere
+from ..rename import apply_renames, plan_renames, take_back_all, used_elsewhere
 
 log = get_logger("keywordcraft.gui.workers")
 
@@ -37,8 +37,13 @@ class Opened(NamedTuple):
     checks: list
     stopping: list
     reference: str
-    last_run: object  # the newest run that can be taken back, or nothing
+    runs: list  # every earlier run on it, the newest first
     words: dict  # its keywords, and how many photographs carry each
+
+    @property
+    def last_run(self):
+        """The newest run that can be taken back, or nothing."""
+        return next((run for run in self.runs if run.finished and not run.undone), None)
 
 
 class _Worker(QObject):
@@ -95,14 +100,13 @@ class OpenWorker(_Worker):
         busy = any(c.name in ("lightroom-closed", "catalog-writable") for c in stopping)
         folders = [] if busy else folders_of(self.catalog)
         catalog = str(Path(self.catalog).expanduser().resolve())
-        last = [run for run in runs(default_runs_dir(), catalog) if run.finished and not run.undone]
         return Opened(
             self.catalog,
             folders,
             checks,
             stopping,
             self.reference,
-            last[0] if last else None,
+            runs(default_runs_dir(), catalog),
             {} if busy or not folders else keywords_of(self.catalog),
         )
 
@@ -154,9 +158,12 @@ class RenameWorker(_Worker):
 class UndoWorker(_Worker):
     said = Signal(str, float)
 
-    def __init__(self, journal: str, reference: str):
+    def __init__(self, journals, reference: str):
         super().__init__()
-        self.journal, self.reference = journal, reference
+        self.journals, self.reference = list(journals), reference
 
     def work(self):
-        return take_back(self.journal, self.reference, self.said.emit)
+        taken = take_back_all(self.journals, self.reference, self.said.emit)
+        if taken.error is not None and not taken.results:
+            raise taken.error  # nothing was done: an ordinary refusal
+        return taken

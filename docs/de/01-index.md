@@ -1,6 +1,6 @@
 # LR-FolderCraft — Überblick
 
-**Revision r52.0.0 · Build-Datum 2027-01-01**
+**Revision r53.0.0 · Build-Datum 2027-01-01**
 
 LR-FolderCraft sortiert die Ordnerstruktur einer Adobe-Lightroom-Classic-
 Bibliothek neu. Es verschiebt die Bilddateien auf dem Datenträger und schreibt

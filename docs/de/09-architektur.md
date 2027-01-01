@@ -1,6 +1,6 @@
 # Architektur
 
-**Revision r52.0.0 · Build-Datum 2027-01-01**
+**Revision r53.0.0 · Build-Datum 2027-01-01**
 
 ## Leitregel
 
@@ -113,7 +113,7 @@ LR-FolderCraft/
 │   │   ├── rename.py                Ordner umbenennen, Platte und Katalog zugleich
 │   │   ├── main.py                  der Befehl `lrkey`
 │   │   ├── cli.py                   seine Unterbefehle
-│   │   └── gui/                     das LR-KeywordCraft-Fenster, seine Ampel, die Namensliste
+│   │   └── gui/                     das LR-KeywordCraft-Fenster, seine Ampel, die Listen, der Verlauf
 │   ├── suite/                       der Startbildschirm über allen fünfen
 │   │   ├── __init__.py             die Liste der Werkzeuge
 │   │   ├── launcher.py             das Fenster mit den Kacheln
@@ -127,7 +127,7 @@ LR-FolderCraft/
 │       ├── state.py                 was sich das Fenster zwischen Sitzungen merkt
 │       └── i18n.py                  Oberflächentexte, EN und DE
 │
-├── tests/                           1.171 Tests, synthetischer Katalog als Fixture
+├── tests/                           1.176 Tests, synthetischer Katalog als Fixture
 ├── install/                         Installationsskripte für macOS, Linux, Windows
 └── docs/  en/  de/  images/         diese Dokumentation, in beiden Sprachen
 ```

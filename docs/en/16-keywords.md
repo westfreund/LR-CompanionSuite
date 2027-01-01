@@ -1,6 +1,6 @@
 # LR-KeywordCraft — keywords out of the folder names
 
-**Revision r52.0.0 · Build date 2027-01-01**
+**Revision r53.0.0 · Build date 2027-01-01**
 
 Whoever files photographs by date and occasion has written down what they show
 already, only not where Lightroom searches. `2026-11/2026-11-20 Bilderschule`
@@ -125,6 +125,24 @@ library in line again.
 folders with 766 photographs had been renamed: the folder's path only,
 `AgLibraryFolder.pathFromRoot`. That is exactly what this tool writes.
 
+## History: looking and taking back
+
+***History…*** shows every earlier run on the chosen library, the newest at the top:
+when, what, and whether it still stands. Selecting a run shows the details below: the
+folders with old and new name, or the keywords with their number of photographs.
+
+![The history](../images/keywordcraft-history-en.png)
+
+Tick one or several and click *Take back ticked ones…*. They are undone one after the
+other, the newest first, each with a backup and a check of its own. Where one cannot be
+taken back it stops there and says why; what was taken back until then stays so.
+
+- The runs need not follow each other. Where a later one rests on an earlier one, such
+  as a folder renamed twice, tick both.
+- Only what the run did is reversed. The library is **not** set back to an old state;
+  what happened in Lightroom since then stays.
+- Looking is possible while Lightroom has the library open, taking back is not.
+
 ## On the command line
 
 ```bash
@@ -135,7 +153,8 @@ lrkey plan    CATALOG --folder 2026-11      # which keywords are missing where
 lrkey apply   CATALOG --folder 2026-11      # add them, after asking
 lrkey rename  CATALOG --folder 2026-11/Hafn --to Hafen    # rename a folder, after asking
 lrkey runs                                  # every earlier run
-lrkey undo    JOURNAL                       # take one back
+lrkey runs --details                        # and what each of them did
+lrkey undo    JOURNAL [JOURNAL …]           # take back, the newest first
 ```
 
 | Option of `names`, `plan` and `apply` | Meaning |

@@ -1,6 +1,6 @@
 # LR-KeywordCraft — Stichwörter aus den Ordnernamen
 
-**Revision r52.0.0 · Build-Datum 2027-01-01**
+**Revision r53.0.0 · Build-Datum 2027-01-01**
 
 Wer Fotos nach Datum und Anlass ablegt, hat schon aufgeschrieben, was sie
 zeigen, nur nicht dort, wo Lightroom sucht. `2026-11/2026-11-20 Bilderschule`
@@ -134,6 +134,26 @@ der Strom aus, meldet sich das Fenster beim nächsten Öffnen der Bibliothek;
 zwischen denen sechs Ordner mit 766 Fotos umbenannt worden waren: nur der Pfad des
 Ordners, `AgLibraryFolder.pathFromRoot`. Genau das schreibt auch dieses Werkzeug.
 
+## Verlauf: ansehen und zurücknehmen
+
+***Verlauf…*** zeigt alle bisherigen Läufe auf der gewählten Bibliothek, den neuesten
+oben: wann, was, und ob er noch gilt. Ein Klick auf einen Lauf zeigt darunter die
+Einzelheiten, also die Ordner mit altem und neuem Namen oder die Stichwörter mit der
+Zahl der Fotos.
+
+![Der Verlauf](../images/keywordcraft-history-de.png)
+
+Einen oder mehrere ankreuzen und *Angekreuzte zurücknehmen…* klicken. Sie werden
+nacheinander rückgängig gemacht, der neueste zuerst, jeder mit eigener Sicherung und
+Prüfung. Geht es bei einem nicht weiter, hält es dort an und sagt, warum; was bis dahin
+zurückgenommen wurde, bleibt zurückgenommen.
+
+- Die Läufe müssen nicht aufeinander folgen. Baut ein späterer auf einem früheren auf,
+  etwa ein zweimal umbenannter Ordner, gehören beide angekreuzt.
+- Rückgängig wird nur, was der Lauf getan hat. Die Bibliothek wird **nicht** auf einen
+  alten Stand zurückgesetzt; was seitdem in Lightroom geschah, bleibt.
+- Ansehen geht auch, während Lightroom die Bibliothek offen hat, zurücknehmen nicht.
+
 ## Auf der Kommandozeile
 
 ```bash
@@ -144,7 +164,8 @@ lrkey plan    KATALOG --folder 2026-11      # welche Stichwörter wo fehlen
 lrkey apply   KATALOG --folder 2026-11      # ergänzen, nach Rückfrage
 lrkey rename  KATALOG --folder 2026-11/Hafn --to Hafen    # Ordner umbenennen, nach Rückfrage
 lrkey runs                                  # alle früheren Läufe
-lrkey undo    JOURNAL                       # einen davon zurücknehmen
+lrkey runs --details                        # dazu, was jeder getan hat
+lrkey undo    JOURNAL [JOURNAL …]           # zurücknehmen, den neuesten zuerst
 ```
 
 | Option von `names`, `plan` und `apply` | Bedeutung |

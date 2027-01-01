@@ -1,6 +1,6 @@
 # Versionierung
 
-**Revision r52.0.0 · Build-Datum 2027-01-01**
+**Revision r53.0.0 · Build-Datum 2027-01-01**
 
 ## Das Schema
 
@@ -20,10 +20,10 @@ Die Revision sagt dann eindeutig, ob eine bestimmte Fähigkeit vorhanden ist.
 `src/lrcompanion/version.py` ist die einzige Quelle:
 
 ```python
-__version__    = "52.0.0"
+__version__    = "53.0.0"
 __build_date__ = "2027-01-01"
-__codename__   = "Türschild"
-REVISION       = "r52.0.0 (2027-01-01)"
+__codename__   = "Fahrtenbuch"
+REVISION       = "r53.0.0 (2027-01-01)"
 ```
 
 Nirgends sonst steht eine Version fest verdrahtet. Alles leitet sich daraus ab:
@@ -41,19 +41,19 @@ anzeigt. Das tut es an fünf Stellen:
 
 ```console
 $ lrfc --version
-LR-FolderCraft r52.0.0 (2027-01-01) - Türschild
+LR-FolderCraft r53.0.0 (2027-01-01) - Fahrtenbuch
 ```
 
 ```
-LR-FolderCraft r52.0.0 (2027-01-01) - Türschild      <- jeder Berichtskopf
+LR-FolderCraft r53.0.0 (2027-01-01) - Fahrtenbuch      <- jeder Berichtskopf
 ```
 
 ```
-LR-FolderCraft — r52.0.0 (2027-01-01) - build 2027-01-01    <- TUI-Kopf
+LR-FolderCraft — r53.0.0 (2027-01-01) - build 2027-01-01    <- TUI-Kopf
 ```
 
 ```
-2027-01-01 16:26:31 | INFO | Revision r52.0.0 (2027-01-01) | version 52.0.0 | build date 2027-01-01
+2027-01-01 16:26:31 | INFO | Revision r53.0.0 (2027-01-01) | version 53.0.0 | build date 2027-01-01
 ```
 
 ```json
@@ -74,7 +74,7 @@ LR-FolderCraft — r52.0.0 (2027-01-01) - build 2027-01-01    <- TUI-Kopf
 7. Als `release: rX.Y.Z — <Zusammenfassung>` committen und taggen:
 
 ```bash
-git tag -a v52.0.0 -m "LR-FolderCraft r52.0.0"
+git tag -a v53.0.0 -m "LR-FolderCraft r53.0.0"
 git push origin main --tags
 git push github main --tags     # der Nur-Lese-Spiegel, siehe unten
 ```

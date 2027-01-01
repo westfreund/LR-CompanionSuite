@@ -14,7 +14,7 @@ from ..executor import ExecutionError
 from ..preferences import language as preferred_language
 from ..rules import MONTH_NAMES
 from . import KeywordCraftError, default_runs_dir
-from .apply import apply_plan, runs
+from .apply import apply_plan, details, runs
 from .hints import LONG, PARTS, SIMILAR, hints_for
 from .names import Names, load
 from .plan import (
@@ -34,7 +34,7 @@ from .rename import (
     RenameResult,
     apply_renames,
     plan_renames,
-    take_back,
+    take_back_all,
     used_elsewhere,
 )
 from .words import DATE_STYLES, KINDS, Options, key_of
@@ -150,10 +150,15 @@ def add_subcommands(inner, add_global_flags) -> None:
 
     p_runs = inner.add_parser("runs", help="every earlier run, the newest first")
     p_runs.add_argument("--runs-dir", default="")
+    p_runs.add_argument("--details", action="store_true", help="also what each run did")
     add_global_flags(p_runs)
 
     p_undo = inner.add_parser("undo", help="take back exactly what one run did")
-    p_undo.add_argument("journal", help="the journal the run wrote, as `runs` prints it")
+    p_undo.add_argument(
+        "journal",
+        nargs="+",
+        help="the journal the run wrote, as `runs` prints it; several are taken back newest first",
+    )
     add_global_flags(p_undo)
 
     p_gui = inner.add_parser("gui", help="open the LR-KeywordCraft window")
@@ -440,11 +445,34 @@ def _runs(args, language: str) -> int:
                 j=run.journal,
             )
         )
+        if args.details:
+            told = details(run.journal)
+            for old, new in told.renamed:
+                print("        {o} -> {n}".format(o=old, n=new))
+            for name, count, _made in told.keywords:
+                print("        {k}: {n}".format(k=name, n=count))
     return OK
 
 
 def _undo(args, language: str) -> int:
-    result = take_back(Path(args.journal).expanduser(), reference_from_index())
+    journals = [Path(journal).expanduser() for journal in args.journal]
+    taken = take_back_all(journals, reference_from_index())
+    for result in taken.results:
+        _tell_undone(result, language)
+    if taken.error is not None:
+        if taken.asked > 1:
+            print(
+                _(
+                    language,
+                    "{n} of {m} runs taken back, then stopped:",
+                    "{n} von {m} Läufen zurückgenommen, dann angehalten:",
+                ).format(n=len(taken.results), m=taken.asked)
+            )
+        raise taken.error
+    return OK
+
+
+def _tell_undone(result, language: str) -> None:
     if isinstance(result, RenameResult):
         print(
             _(
@@ -453,7 +481,7 @@ def _undo(args, language: str) -> int:
                 "{n} Ordner in {c} heißen wieder wie vorher.",
             ).format(n=result.folders, c=Path(result.catalog).name)
         )
-        return OK
+        return
     print(
         _(
             language,
@@ -477,7 +505,6 @@ def _undo(args, language: str) -> int:
                 "Behalten, weil inzwischen anderswo benutzt: {k}",
             ).format(k=", ".join(result.keywords_kept))
         )
-    return OK
 
 
 def _gui(args, language: str) -> int:

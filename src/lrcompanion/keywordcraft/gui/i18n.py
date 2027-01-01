@@ -86,6 +86,56 @@ TEXT = {
         "Das Stichwort für die Bibliothek. Ein anderes Wort eintippen oder eines wählen, das "
         "es dort schon gibt; es wird gemerkt. Die Bibliothek selbst behält ihren Namen.",
     ),
+    "history": ("History…", "Verlauf…"),
+    "history_tip": (
+        "Every earlier run on this library: what it did, and taking back one or several.",
+        "Alle bisherigen Läufe auf dieser Bibliothek: was sie getan haben, und einen oder "
+        "mehrere davon zurücknehmen.",
+    ),
+    "history_title": ("History", "Verlauf"),
+    "history_explain": (
+        "Select a run to see what it did. Tick the ones to take back; the newest goes first. "
+        "Only what the run did is reversed. Your work in Lightroom since then stays.",
+        "Einen Lauf auswählen zeigt, was er getan hat. Ankreuzen, was zurückgenommen werden "
+        "soll; der neueste kommt zuerst dran. Rückgängig wird nur, was der Lauf getan hat. "
+        "Deine Arbeit in Lightroom seitdem bleibt.",
+    ),
+    "history_when": ("When", "Wann"),
+    "history_what": ("What", "Was"),
+    "history_state": ("State", "Stand"),
+    "history_renamed": ("Folders renamed: {n}", "Ordner umbenannt: {n}"),
+    "history_added": (
+        "Keywords added: {a} assignments on {p} photographs",
+        "Stichwörter ergänzt: {a} Zuordnungen an {p} Fotos",
+    ),
+    "history_done": ("done", "ausgeführt"),
+    "history_locked": ("done; library not free", "ausgeführt; Bibliothek nicht frei"),
+    "history_undone": ("taken back", "zurückgenommen"),
+    "history_cut": ("cut short", "unterbrochen"),
+    "history_nothing": ("changed nothing", "nichts geändert"),
+    "history_keyword": ("{k}: {n} photographs", "{k}: {n} Fotos"),
+    "history_keyword_new": (
+        "{k}: {n} photographs (new keyword)",
+        "{k}: {n} Fotos (neues Stichwort)",
+    ),
+    "history_folders": ("In the folders:", "In den Ordnern:"),
+    "history_close": ("Close", "Schließen"),
+    "history_undo": ("Take back ticked ones… ({n})", "Angekreuzte zurücknehmen… ({n})"),
+    "history_confirm_title": ("Take back these runs?", "Diese Läufe zurücknehmen?"),
+    "history_confirm": (
+        "{s}\n\nThe newest goes first. Before each one the library is copied and checked. "
+        "Please leave Lightroom closed until it is done.",
+        "{s}\n\nDer neueste kommt zuerst dran. Vor jedem wird die Bibliothek kopiert und "
+        "geprüft. Bitte Lightroom geschlossen lassen, bis es fertig ist.",
+    ),
+    "outcome_history": (
+        "Check passed: {n} runs taken back.",
+        "Prüfung bestanden: {n} Läufe zurückgenommen.",
+    ),
+    "outcome_history_part": (
+        "{n} of {m} runs taken back, then stopped. Please read the message below.",
+        "{n} von {m} Läufen zurückgenommen, dann angehalten. Bitte die Meldung unten lesen.",
+    ),
     "rename": ("Rename folders…", "Ordner umbenennen…"),
     "rename_tip": (
         "Gives folders a better name, on the disk and in the library together. Best done "

@@ -31,7 +31,12 @@ from lrcompanion.keywordcraft.plan import (
     texts_in,
     words_of,
 )
-from lrcompanion.keywordcraft.rename import apply_renames, plan_renames, take_back
+from lrcompanion.keywordcraft.rename import (
+    apply_renames,
+    plan_renames,
+    take_back,
+    take_back_all,
+)
 from lrcompanion.keywordcraft.words import KINDS, Options, read_path
 
 ROOT = "/Volumes/Bilder/Fujifilm/"
@@ -961,6 +966,57 @@ def test_renaming_on_the_command_line(library, capsys, monkeypatch):
     assert main([*ask, "--folder", "2026-11", "--yes"]) == 1
 
 
+# -- the history ---------------------------------------------------------------
+
+
+def test_several_runs_are_taken_back_newest_first(library, tmp_path):
+    """A folder renamed twice can only go back in that order, however asked."""
+    before = keywords_by_photo(library), paths(library), on_disk(library)
+    first = rename(library, tmp_path, wanted={"Portfolio/": "Mappe"})
+    second = rename(library, tmp_path, wanted={"Mappe/": "Auswahl"})
+    third = apply_plan(plan_for(library, "2026-11"), tmp_path / "runs")
+    shares = []
+    taken = take_back_all(
+        [first.journal, third.journal, second.journal],
+        progress=lambda _step, share: shares.append(share),
+    )
+    assert (len(taken.results), taken.asked, taken.error) == (3, 3, None)
+    assert shares == sorted(shares) and shares[-1] <= 1
+    assert (keywords_by_photo(library), paths(library), on_disk(library)) == before
+
+
+def test_taking_back_stops_where_it_cannot_go_on(library, tmp_path):
+    first = rename(library, tmp_path, wanted={"Portfolio/": "Mappe"})
+    rename(library, tmp_path, wanted={"Mappe/": "Auswahl"})
+    third = rename(library, tmp_path, wanted={"2026-11/": "Herbst"})
+    taken = take_back_all([first.journal, third.journal])
+    assert len(taken.results) == 1 and "renamed again" in str(taken.error)
+    assert {"Auswahl/", "2026-11/"} <= set(on_disk(library))
+
+
+def test_the_log_says_what_a_run_did(library, tmp_path):
+    result = apply_plan(plan_for(library, "2026-11/2026-11-20 Bilderschule"), tmp_path / "runs")
+    told = writing.details(result.journal)
+    assert ("Bilderschule", 3, True) in told.keywords
+    assert ("November", 2, False) in told.keywords
+    assert told.folders[0].endswith("2026-11-20 Bilderschule/") and not told.renamed
+    renamed = rename(library, tmp_path, wanted={"Portfolio/": "Mappe"})
+    assert writing.details(renamed.journal).renamed == (("Portfolio/", "Mappe/"),)
+
+
+def test_the_history_on_the_command_line(library, capsys):
+    catalog = str(library.catalog_path)
+    for old, new in (("Portfolio", "Mappe"), ("Mappe", "Auswahl")):
+        assert main(["rename", catalog, "--folder", old, "--to", new, "--yes"]) == 0
+    capsys.readouterr()
+    assert main(["runs", "--details", "--lang", "en"]) == 0
+    assert "Mappe/ -> Auswahl/" in capsys.readouterr().out
+    newest, oldest = (run.journal for run in runs(default_runs_dir()))
+    assert main(["undo", oldest, "--lang", "en"]) == 1
+    assert main(["undo", oldest, newest, "--lang", "en"]) == 0
+    assert "Portfolio/" in on_disk(library)
+
+
 # -- the window ---------------------------------------------------------------
 
 
@@ -1231,6 +1287,51 @@ def test_a_folder_is_renamed_from_the_window_and_gets_its_name_back(application,
     window.undo_button.click()
     until(application, lambda: window.verdict[1] == "outcome_renamed_back" and not window.threads)
     assert "Portfolio/" in on_disk(library) == paths(library)
+
+
+def test_the_history_takes_back_what_is_ticked(application, library, window):
+    from PySide6.QtCore import Qt
+
+    from lrcompanion.keywordcraft.gui.history import WHEN
+
+    assert not window.history_button.isEnabled()  # nothing has happened yet
+    for old, new in (("Portfolio/", "Mappe"), ("Mappe/", "Auswahl"), ("2026-11/", "Herbst")):
+        plan = plan_renames(library.catalog_path, {folder_id(library, old): new})
+        apply_renames(plan, default_runs_dir())
+    window.recheck_button.click()
+    until(application, lambda: window.history_button.isEnabled() and not window.threads)
+    window.ask = lambda *_: True
+
+    def tick_rows(*rows):
+        def answer(dialog):
+            assert not dialog.undo_button.isEnabled()
+            assert "Herbst/" in dialog.details_view.toPlainText() or len(rows) == 1
+            for row in rows:
+                dialog.table.item(row, WHEN).setCheckState(Qt.Checked)
+            assert dialog.undo_button.isEnabled()
+            return True
+
+        return answer
+
+    window.show_names = tick_rows(0, 2)  # the first renaming, but not the one after it
+    window.history_button.click()
+    until(application, lambda: window.verdict[1] == "outcome_history_part" and not window.threads)
+    assert window.verdict[0] == "warning"
+    assert {"Auswahl/", "2026-11/"} <= set(on_disk(library))
+
+    window.show_names = tick_rows(1, 2)
+    window.history_button.click()
+    until(application, lambda: window.verdict[1] == "outcome_history" and not window.threads)
+    assert window.verdict[0] == "ok"
+    assert "Portfolio/" in on_disk(library) == paths(library)
+
+    def all_taken_back(dialog):
+        boxes = [dialog.table.item(r, WHEN).flags() & Qt.ItemIsUserCheckable for r in range(3)]
+        assert not any(boxes)
+        return False
+
+    window.show_names = all_taken_back
+    window.history_button.click()
 
 
 def test_a_name_that_cannot_be_is_a_yellow_lamp(application, library, window):

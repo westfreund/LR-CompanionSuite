@@ -16,6 +16,25 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [53.0.0] — 2027-01-01
+
+"Fahrtenbuch": LR-KeywordCraft shows every earlier run and takes back the ones you
+choose.
+
+### Added
+
+- **History…**: when each run was, what it did in detail, whether it still stands.
+  Tick one or several to take them back, the newest first.
+- `lrkey runs --details`, and `lrkey undo` takes several journals.
+
+### Confirmed
+
+- **Renaming a folder and taking it back, in Lightroom**, on the test library (O-52).
+
+### Tests
+
+1,176 in all.
+
 ## [52.0.0] — 2027-01-01
 
 "Türschild": LR-KeywordCraft renames folders, on the disk and in the library

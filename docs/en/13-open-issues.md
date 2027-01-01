@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r52.0.0 · Build date 2027-01-01**
+**Revision r53.0.0 · Build date 2027-01-01**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -1135,8 +1135,11 @@ for that there is the substitute word.
 that use the same folder are named and not changed along. Keywords given already stay,
 so rename first and add afterwards. The root folder is left to Lightroom.
 
-**Open:** the confirmation in Lightroom, together on the test library. The steps are in
-chapter 16. Until then, not on a real library.
+**Confirmed in Lightroom** on the same day, together with Andreas on the test library,
+renaming as well as taking it back. Not yet used on a real library.
+
+**Addition r53.0.0, asked for by Andreas:** *History…* lists every run on a library and
+takes back one or several, the newest first.
 
 ### O-53 · Listing, checking and correcting the keywords that are there
 Asked for by Andreas on 1 January 2027: a page of its own in LR-KeywordCraft with every
