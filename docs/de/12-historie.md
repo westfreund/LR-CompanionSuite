@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r56.0.0 · Build-Datum 2027-01-02**
+**Revision r56.0.1 · Build-Datum 2027-01-02**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -160,6 +160,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r54.0.0** | 01.01.2027 | Sichtung | O-53, erster Schritt: die Stichwörter, die eine Bibliothek schon hat, auf einer eigenen Seite, mit den Ampelfarben, die Andreas sich gewünscht hat. Rot bleibt zwei Fällen vorbehalten, einer Schreibweise mit klarer Mehrheit gegen sich und demselben Wort zweimal an einer Stelle; eine Liste, die überall rot ist, liest niemand. Dasselbe Wort unter einem anderen Oberstichwort war als rot geplant und wurde gelb, denn Lightroom erlaubt es, und manche machen es mit Absicht. |
 | **r55.0.0** | 01.01.2027 | Rotstift | O-53, zweiter Schritt: Stichwörter umbenennen und zusammenführen. In 58 Sicherungen von Lightroom war kein einziges umbenanntes oder gelöschtes Stichwort, an dem es sich hätte ablesen lassen; also hat Andreas jeden Schritt an der Testbibliothek von Hand gemacht, und verglichen wurde vorher und nachher. Lightroom lehnt es ab, auf einen vorhandenen Namen umzubenennen; das Zusammenführen bietet also das Werkzeug und Lightroom nicht. Was nicht zu sehen war, wird abgelehnt: Personen, und Zusammenführen bei Synonymen oder Stichwörtern darunter. |
 | **r56.0.0** | 02.01.2027 | Wörterbuch | O-54: ein Wörterbuch hinter den Prüfungen. Bisher fiel ein Tippfehler nur auf, wenn das richtige Wort in der Bibliothek häufiger war; war der Tippfehler häufiger, wurde er sogar als besserer Name vorgeschlagen, und so wurden Ordner umbenannt. Die Rechtschreibprüfung von macOS war in r51 verworfen worden, weil sie Orte und Personen in andere Wörter verwandeln will. Jetzt wird sie gehört, aber nur als Zeuge: höchstens gelb, ausgenommen von *Alle ankreuzen*, mit einem Klick je Wort zum Schweigen gebracht, und mit der Macht, einen falschen Vorschlag zu verhindern |
+| **r56.0.1** | 02.01.2027 | Wörterbuch | Bei der Prüfung nach den ersten Berichtigungen an einer echten Bibliothek wurde auch gefragt, was der nächste Lauf ergänzen würde, und vier alte Namen wären zurückgekommen. Drei stammten aus früher gemerkten Entscheidungen, in denen das berichtigte Stichwort neben anderen stand. Sie ziehen jetzt mit; was vorher dort stand, wird aufgehoben, denn am neuen Text allein kann ein Undo ein eingesetztes Wort nicht von einem schon vorhandenen unterscheiden |
 
 ---
 
@@ -635,12 +636,13 @@ anders vermerkt.
 | 02.01.2027 | eine echte Bibliothek mit 15.555 Fotos, durch Andreas, r55.0.0 | 8 Ordner mit 854 Fotos umbenannt, danach in Lightroom geöffnet; anschließend nur lesend verglichen | jedes Foto am neuen Ort gefunden, Stichwörter und Bearbeitungen unverändert |
 | 02.01.2027 | eine zweite echte Bibliothek mit 10.054 Fotos, durch Andreas, r55.0.0 | Stichwörter ergänzt, danach in Lightroom geöffnet; anschließend nur lesend verglichen | 34.180 Zuordnungen und 20 Stichwörter neu, genau die aus dem Journal; nichts verloren |
 | 02.01.2027 | Kopien beider, r56.0.0 | das Wörterbuch nach allen Stichwörtern und Ordnernamen gefragt | je unter einer Sekunde; 7 bekannte Tippfehler gefunden, dazu einige Orts- und Personennamen angezweifelt |
+| 02.01.2027 | noch einmal die erste davon, durch Andreas, r55.0.0 und r56.0.0 | 13 Stichwörter in sechs Läufen berichtigt, 7 umbenannt oder zusammengeführt und 6 aufgeteilt; die Läufe an einer Kopie nachgerechnet und nur lesend verglichen | jede Zuordnung wie erwartet, nichts doppelt oder verwaist; danach noch nicht in Lightroom geöffnet |
 
 Jeder Zyklus endete bitidentisch am Ausgangszustand: zehn Katalogtabellen, alle
 Pfade und alle 51.063 Dateien auf der Platte.
 
 **Die meisten Fehler, die zählten, fanden echte Läufe, nicht die Testsuite.**
-Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.233 Tests. Das
+Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.236 Tests. Das
 Muster hielt bis zum Schluss: Jeder Eintrag ab dem 17. September begann damit,
 dass Andreas das Werkzeug benutzte und berichtete, was er sah.
 

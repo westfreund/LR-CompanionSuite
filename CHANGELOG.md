@@ -16,6 +16,24 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [56.0.1] — 2027-01-02
+
+### Fixed
+
+- **A corrected keyword could come back.** Where a remembered decision for a folder name
+  contained the old word among others, such as `Journey, Stokholm`, correcting the keyword left
+  the decision alone, and the next *Add keywords…* made the old one again. Such decisions now
+  follow the correction, and taking it back restores them.
+
+### Confirmed
+
+- **Correcting keywords on a library in real use** (O-53), splitting at commas included:
+  every assignment as expected.
+
+### Tests
+
+1,236 in all.
+
 ## [56.0.0] — 2027-01-02
 
 "Wörterbuch": LR-KeywordCraft also asks a dictionary about keywords and folder names.

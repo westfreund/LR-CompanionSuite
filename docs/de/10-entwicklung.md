@@ -1,6 +1,6 @@
 # Entwicklung und Fortsetzung
 
-**Revision r56.0.0 · Build-Datum 2027-01-02**
+**Revision r56.0.1 · Build-Datum 2027-01-02**
 
 Dieses Dokument existiert, damit die Arbeit später fortgesetzt werden kann —
 von Ihnen, von jemand anderem oder von einem KI-Assistenten — ohne den Kontext
@@ -31,7 +31,7 @@ siehe die Verifikationstabelle in [12-historie.md](12-historie.md).
 | Stichwörter | vollständig: LR-KeywordCraft (`lrkey`), Plan, Anwenden (geprüfte Sicherung, Journal), Undo je Zeile, Namensprüfung vorab, Ordner umbenennen (O-52), Verlauf mit Rücknahme mehrerer Läufe, eine Seite, die vorhandene Stichwörter auflistet und beurteilt, sie umbenennen und zusammenführen (O-53), ein Wörterbuch hinter den Prüfungen unter macOS (O-54), eigenes Fenster (O-50); in Lightroom bestätigt |
 | GUI | vollständig: Qt in fünf Reitern, alle Einstellungen, Ordnerentscheidungen, Profile, Fortschritt |
 | Aussehen | fertig: sieben Farbschemata, eine Wahl für die ganze Suite, neben der Sprache gemerkt; Kontrast per Test geprüft |
-| Tests | 1.233 Tests, 84 % Abdeckung |
+| Tests | 1.236 Tests, 84 % Abdeckung |
 | CI | GitLab, Python 3.9–3.13 |
 | Dokumentation | vollständig, EN und DE |
 | Installationsskripte | macOS, Linux, Windows |

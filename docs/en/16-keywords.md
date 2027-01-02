@@ -1,6 +1,6 @@
 # LR-KeywordCraft — keywords out of the folder names
 
-**Revision r56.0.0 · Build date 2027-01-02**
+**Revision r56.0.1 · Build date 2027-01-02**
 
 Whoever files photographs by date and occasion has written down what they show
 already, only not where Lightroom searches. `2026-11/2026-11-20 Bilderschule`
@@ -162,7 +162,8 @@ giving the right keyword and deleting the wrong one, which is what is done here 
 - **Smart collections** keep the text of a keyword in their rules. Those that name an old
   word are listed in the question; change their rules in Lightroom.
 - **Folder names** may still say the old word. The correction is then remembered for the
-  library, so that *Add keywords…* does not bring it back.
+  library, so that *Add keywords…* does not bring it back. What you decided earlier under
+  *Check names…* follows too, if the old word is one of the keywords in it.
 - **The picture files** keep the old word if it was ever saved into them. Use *Metadata >
   Save Metadata to Files* in Lightroom afterwards, and do not *read* it from the files
   before.

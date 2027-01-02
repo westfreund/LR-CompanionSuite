@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r56.0.0 · Build date 2027-01-02**
+**Revision r56.0.1 · Build date 2027-01-02**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -1184,8 +1184,9 @@ file; described in chapter 16.
 held no example, so it was read off the test library, step by step.
 
 **Confirmed in Lightroom** on the same day, together with Andreas on the test library:
-renaming, merging, and taking both back. Splitting one keyword into several was tried on
-copies only. Not yet used on a real library. Left to Lightroom: people, and merging a
+renaming, merging, and taking both back. On 2 January 2027 Andreas corrected
+13 keywords of a real library, 6 of them split at commas; every assignment was as expected.
+Left to Lightroom: people, and merging a
 keyword with synonyms or with keywords below it.
 
 ### O-54 · A dictionary behind the checks ✔ r56.0.0

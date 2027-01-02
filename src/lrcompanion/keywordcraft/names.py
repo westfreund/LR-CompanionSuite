@@ -27,6 +27,19 @@ SUFFIX = ".lrkey.json"
 FILE_NAME = "keywordcraft-names.json"
 
 
+class Followed(NamedTuple):
+    """A decision that was changed because a keyword in it was corrected.
+
+    Kept so that taking the correction back can restore it: from the decision
+    alone nobody can tell a word that was put in from one that stood there.
+    """
+
+    text: str
+    was: str
+    now: str
+    pairs: Tuple[Tuple[str, str], ...]  # the corrections, old and new
+
+
 class Names(NamedTuple):
     """What one library's names become."""
 
@@ -38,6 +51,7 @@ class Names(NamedTuple):
     confirmed: Tuple[str, ...] = ()
     #: Single words out of folder names somebody called right.
     words: Tuple[str, ...] = ()
+    followed: Tuple[Followed, ...] = ()
 
     @property
     def right(self) -> Tuple[str, ...]:
@@ -80,6 +94,18 @@ def _write(path: Path, content: dict) -> None:
     partial.replace(path)
 
 
+def _followed(kept: object) -> Tuple[Followed, ...]:
+    """Edited by hand, an entry may be anything: what makes no sense is left out."""
+    found = []
+    for entry in kept if isinstance(kept, list) else ():
+        try:
+            pairs = tuple((str(old), str(new)) for old, new in entry["pairs"])
+            found.append(Followed(str(entry["text"]), str(entry["was"]), str(entry["now"]), pairs))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return tuple(found)
+
+
 def _names(kept: object) -> Names:
     if not isinstance(kept, dict):
         return Names()
@@ -95,6 +121,7 @@ def _names(kept: object) -> Names:
         {str(k): str(v) for k, v in texts.items()},
         listed("confirmed"),
         listed("words"),
+        _followed(kept.get("followed")),
     )
 
 
@@ -115,25 +142,56 @@ def follow(
     """*names*, after keywords of the library went from old to new.
 
     The folders still say the old word, and the next run would bring it back.
-    So it is remembered like a correction somebody typed; what somebody did
-    decide about a text stays.
+    So it is remembered like a correction somebody typed. What somebody did
+    decide about a text stays, except for the corrected keyword in it: until
+    r56.0.1 such a decision brought the old word back.
     """
-    decided, library = dict(names.texts), names.library
+    pairs = list(pairs)
+    decided, library, followed = dict(names.texts), names.library, list(names.followed)
     known = {key_of(text) for text in decided}
+    for text, was in names.texts.items():
+        now, used = _with_corrections(was, pairs)
+        if used:
+            decided[text] = now
+            followed.append(Followed(text, was, now, used))
     for old, new in pairs:
         for text in texts:
             if key_of(text) == key_of(old) and key_of(text) not in known and text != new:
                 decided[text] = new
         if key_of(library or Path(catalog).stem) == key_of(old) and "," not in new:
             library = new
-    return names._replace(library=library, texts=decided)
+    return names._replace(library=library, texts=decided, followed=tuple(followed))
+
+
+def _with_corrections(
+    decision: str, pairs: Iterable[Tuple[str, str]]
+) -> Tuple[str, Tuple[Tuple[str, str], ...]]:
+    """A decision with the corrected keywords in it, and which those were."""
+    better = {key_of(old): (old, new) for old, new in pairs}
+    parts, used = [], []
+    for part in decision.split(","):
+        hit = better.get(key_of(part).strip())
+        if hit is not None:
+            used.append(hit)
+        parts += hit[1].split(",") if hit is not None else [part]
+    # The better word may have stood there already.
+    unique = {key_of(part).strip(): part.strip() for part in reversed(parts) if part.strip()}
+    return ", ".join(reversed(list(unique.values()))), tuple(used)
 
 
 def unfollow(names: Names, pairs: Iterable[Tuple[str, str]]) -> Names:
     """The same back again; *pairs* are new and old, as an undo reports them."""
     undone = {(key_of(old), new) for new, old in pairs}
+    texts, followed = dict(names.texts), list(names.followed)
+    for entry in reversed(names.followed):
+        if any((key_of(old), new) in undone for old, new in entry.pairs):
+            followed.remove(entry)
+            # Decided otherwise since then: that stands.
+            if texts.get(entry.text) == entry.now:
+                texts[entry.text] = entry.was
     return names._replace(
-        texts={t: new for t, new in names.texts.items() if (key_of(t), new) not in undone}
+        texts={t: new for t, new in texts.items() if (key_of(t), new) not in undone},
+        followed=tuple(followed),
     )
 
 
@@ -145,6 +203,7 @@ def save(catalog: str | Path, names: Names) -> Path:
         "texts": dict(names.texts),
         "confirmed": sorted(names.confirmed),
         "words": sorted(names.words),
+        "followed": [entry._asdict() for entry in names.followed],
     }
     elsewhere = _read(_fallback()) or {}
     try:

@@ -1366,6 +1366,65 @@ def test_the_old_word_does_not_come_back_out_of_a_folder(tmp_path):
     assert unfollow(after, [("Stockholm", "Stokholm")]).texts == kept.texts
 
 
+def test_a_decision_follows_the_keyword_it_names(tmp_path):
+    """Decided before the correction, it brought the old word back."""
+    from lrcompanion.keywordcraft import names
+
+    catalog = tmp_path / "Fujifilm.lrcat"
+    decided = {
+        "Reise nach Stokholm": "Reise, Stokholm, Hafen",
+        "Stokholm und Stockholm": "Stokholm, Stockholm",
+        "Insel Stokholm": "Insel Stokholm",  # a keyword of its own
+        "Hafn": "Hafen",
+        "Nichts": "",
+    }
+    kept = names.Names("", decided)
+    after = names.follow(kept, catalog, [("Stokholm", "Stockholm")], [])
+    assert after.texts == {
+        **decided,
+        "Reise nach Stokholm": "Reise, Stockholm, Hafen",
+        "Stokholm und Stockholm": "Stockholm",
+    }
+    names.save(catalog, after)
+    assert names.load(catalog) == after
+
+    # Corrected again, this time into two; then both taken back, newest first.
+    twice = names.follow(after, catalog, [("Stockholm", "Stockholm, Schweden")], [])
+    assert twice.texts["Reise nach Stokholm"] == "Reise, Stockholm, Schweden, Hafen"
+    once = names.unfollow(twice, [("Stockholm, Schweden", "Stockholm")])
+    assert once.texts == after.texts
+    back = names.unfollow(once, [("Stockholm", "Stokholm")])
+    assert back.texts == decided and not back.followed
+
+    # What somebody decided in between stands.
+    changed = after._replace(texts={**after.texts, "Reise nach Stokholm": "Reise"})
+    back = names.unfollow(changed, [("Stockholm", "Stokholm")])
+    assert back.texts["Reise nach Stokholm"] == "Reise"
+
+
+def test_a_word_made_by_correcting_can_be_corrected_again(tmp_path):
+    from lrcompanion.keywordcraft.names import Names, follow, unfollow
+
+    catalog, texts = tmp_path / "x.lrcat", ["Urlaub Madrit"]
+    first = follow(Names(), catalog, [("Urlaub Madrit", "Urlaub Madrid")], texts)
+    second = follow(first, catalog, [("Urlaub Madrid", "Urlaub, Madrid")], texts)
+    assert second.texts == {"Urlaub Madrit": "Urlaub, Madrid"}
+    back = unfollow(second, [("Urlaub, Madrid", "Urlaub Madrid")])
+    assert back == first and not unfollow(back, [("Urlaub Madrid", "Urlaub Madrit")]).texts
+
+
+def test_a_decision_follows_on_the_command_line(words_there, capsys):
+    from lrcompanion.keywordcraft import names
+
+    catalog = str(words_there.catalog_path)
+    names.save(catalog, names.Names("", {"Reise": "Reise, Stokholm"}))
+    asked = ["correct", catalog, "--keyword", "Stokholm", "--to", "Orte > Stockholm", "--yes"]
+    assert main(asked) == 0
+    assert names.load(catalog).texts == {"Reise": "Reise, Stockholm"}
+    assert main(["undo", runs(default_runs_dir())[0].journal]) == 0
+    assert names.load(catalog).texts == {"Reise": "Reise, Stokholm"}
+
+
 def test_correcting_on_the_command_line(words_there, capsys, monkeypatch):
     catalog = str(words_there.catalog_path)
     asked = ["correct", catalog, "--keyword", "stokholm", "--to", "Stockholm", "--lang", "en"]

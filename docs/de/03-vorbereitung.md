@@ -1,6 +1,6 @@
 # Vorbereitung
 
-**Revision r56.0.0 · Build-Datum 2027-01-02**
+**Revision r56.0.1 · Build-Datum 2027-01-02**
 
 Zwei Dinge müssen für Ihre Bibliothek zutreffen, bevor LR-FolderCraft etwas
 anfasst. Keines davon ist schwierig, beide werden leicht übersehen, und beide

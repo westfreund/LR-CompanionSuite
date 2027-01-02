@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r56.0.0 · Build-Datum 2027-01-02**
+**Revision r56.0.1 · Build-Datum 2027-01-02**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -1258,8 +1258,9 @@ Die Sicherungen enthielten kein Beispiel, deshalb ist es Schritt für Schritt an
 Testbibliothek abgelesen.
 
 **In Lightroom bestätigt** am selben Tag, gemeinsam mit Andreas an der Testbibliothek:
-umbenennen, zusammenführen und beides zurücknehmen. Das Aufteilen in mehrere Stichwörter ist
-nur an Kopien erprobt. An einer echten Bibliothek noch nicht benutzt. Lightroom überlassen bleiben
+umbenennen, zusammenführen und beides zurücknehmen. Am 2. Januar 2027 hat Andreas
+in einer echten Bibliothek 13 Stichwörter berichtigt, 6 davon per Komma aufgeteilt; jede Zuordnung
+war wie erwartet. Lightroom überlassen bleiben
 Personen und das Zusammenführen eines Stichworts mit Synonymen oder Stichwörtern darunter.
 
 ### O-54 · Ein Wörterbuch hinter den Prüfungen ✔ r56.0.0

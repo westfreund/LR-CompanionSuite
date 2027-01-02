@@ -1178,7 +1178,7 @@ class KeywordCraftWindow(QMainWindow):
             new = [
                 "{o} → {n}".format(o=old, n=better)
                 for old, better in after.texts.items()
-                if old not in before.texts
+                if before.texts.get(old) != better
             ]
             if new:
                 self._log(tr("corrected_folders", self.language).format(s="; ".join(new)))

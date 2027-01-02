@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r56.0.0 · Build date 2027-01-02**
+**Revision r56.0.1 · Build date 2027-01-02**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -156,6 +156,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r54.0.0** | 1 Jan 2027 | Sichtung | O-53, first step: the keywords a library has already, on a page of their own, with the traffic-light colours Andreas asked for. Red is kept for two cases only, a spelling with a clear majority against it and the same word twice in one place; a list that is red all over is not read. The same word under another parent was planned as red and became yellow, since Lightroom allows it and people do it on purpose. |
 | **r55.0.0** | 1 Jan 2027 | Rotstift | O-53, second step: renaming and merging keywords. 58 of Lightroom's backups held not one renamed or deleted keyword to read it off, so Andreas did each step by hand on the test library and it was compared before and after. Lightroom refuses to rename to a name that exists; merging is therefore something the tool offers and Lightroom does not. What was not seen is refused: people, and merging with synonyms or keywords below. |
 | **r56.0.0** | 2 Jan 2027 | Wörterbuch | O-54: a dictionary behind the checks. Until now a slip was seen only if the library held the right word more often; where the slip was the more frequent one, it was even proposed as the better name, and folders were renamed that way. The spell checker of macOS had been turned down in r51 because it wants to change towns and people into other words. It is heard now, but only as a witness: yellow at most, left out of *Tick all*, silenced by one click for each word, and with the power to stop a wrong proposal |
+| **r56.0.1** | 2 Jan 2027 | Wörterbuch | The check after the first corrections on a real library asked what the next run would add, and found four old names on their way back. Three came from decisions remembered earlier that named the corrected keyword among others. They follow the correction now; what they said before is kept, because from the new text alone an undo cannot tell a word put in from one that stood there |
 
 ---
 
@@ -601,12 +602,13 @@ noted otherwise.
 | 2 Jan 2027 | a real library of 15,555 photographs, by Andreas, r55.0.0 | 8 folders with 854 photographs renamed, then opened in Lightroom; compared afterwards, reading only | every photograph found at its new place, keywords and edits unchanged |
 | 2 Jan 2027 | a second real library of 10,054 photographs, by Andreas, r55.0.0 | keywords added, then opened in Lightroom; compared afterwards, reading only | 34,180 assignments and 20 keywords new, exactly those in the journal; nothing lost |
 | 2 Jan 2027 | copies of both, r56.0.0 | the dictionary asked about all keywords and folder names | under a second each; 7 known slips found, several names of towns and people questioned as well |
+| 2 Jan 2027 | the first of them again, by Andreas, r55.0.0 and r56.0.0 | 13 keywords corrected in six runs, 7 renamed or merged and 6 split; the runs replayed on a copy and compared, reading only | every assignment as expected, nothing double or orphaned; not yet opened in Lightroom afterwards |
 
 Every cycle ended byte-identical to where it started: ten catalog tables, every
 path, and all 51,063 files on disk.
 
 **Most of the defects that mattered were found by real runs, not by the test
-suite.** Its job is to keep them fixed — 1,233 tests by now. The pattern held to
+suite.** Its job is to keep them fixed — 1,236 tests by now. The pattern held to
 the end: every entry from 17 September onward began with Andreas using the
 tool and reporting what he saw.
 

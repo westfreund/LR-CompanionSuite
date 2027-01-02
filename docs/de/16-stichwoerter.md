@@ -1,6 +1,6 @@
 # LR-KeywordCraft — Stichwörter aus den Ordnernamen
 
-**Revision r56.0.0 · Build-Datum 2027-01-02**
+**Revision r56.0.1 · Build-Datum 2027-01-02**
 
 Wer Fotos nach Datum und Anlass ablegt, hat schon aufgeschrieben, was sie
 zeigen, nur nicht dort, wo Lightroom sucht. `2026-11/2026-11-20 Bilderschule`
@@ -176,7 +176,8 @@ hier in einem Zug.
 - **Smart-Sammlungen** haben den Text eines Stichworts in ihren Regeln. Kommt ein altes Wort
   darin vor, nennt die Rückfrage sie; die Regeln bitte in Lightroom anpassen.
 - **In Ordnernamen** steht eventuell noch das alte Wort. Dann wird die Berichtigung für diese
-  Bibliothek gemerkt, damit *Stichwörter ergänzen…* es nicht zurückbringt.
+  Bibliothek gemerkt, damit *Stichwörter ergänzen…* es nicht zurückbringt. Was du früher unter
+  *Namen prüfen…* entschieden hast, zieht mit, wenn das alte Wort eines der Stichwörter darin ist.
 - **Die Bilddateien** behalten das alte Wort, falls es je in sie gespeichert wurde. Danach in
   Lightroom *Metadaten > Metadaten in Datei speichern* wählen und sie vorher nicht aus den
   Dateien *lesen*.
