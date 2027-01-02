@@ -16,7 +16,7 @@ from ..rules import MONTH_NAMES
 from . import KeywordCraftError, default_runs_dir
 from .apply import apply_plan, details, runs
 from .correct import CorrectionResult, apply_corrections, plan_corrections
-from .hints import LONG, PARTS, SIMILAR, hints_for
+from .hints import DICTIONARY, DISPUTED, LONG, PARTS, SIMILAR, hints_for
 from .names import Names, follow, load, save, unfollow
 from .plan import (
     KeywordPlan,
@@ -49,6 +49,7 @@ from .review import (
     review,
     write_csv,
 )
+from .spelling import look_up
 from .words import DATE_STYLES, KINDS, Options, key_of
 
 OK, ERROR, USAGE = 0, 1, 2
@@ -327,6 +328,11 @@ def _plan(args, language: str) -> int:
 
 WHY = {
     SIMILAR: ("like a word used already", "ähnelt einem schon benutzten Wort"),
+    DICTIONARY: ("the dictionary has a word like it", "das Wörterbuch kennt ein ähnliches Wort"),
+    DISPUTED: (
+        "stays; the library's {o} is not in the dictionary",
+        "bleibt; {o} in der Bibliothek kennt das Wörterbuch nicht",
+    ),
     PARTS: ("made of several names", "besteht aus mehreren Namen"),
     LONG: ("long", "lang"),
 }
@@ -336,16 +342,25 @@ def _names(args, language: str) -> int:
     plan = _make_plan(args, language)
     done = {key_of(text): better for text, better in plan.options.renames}
     texts = texts_in(plan.folders, plan.options)
-    hints = hints_for(texts, keywords_of(args.catalog))
+    existing = keywords_of(args.catalog)
+    spelling = look_up([*texts, *existing], load(args.catalog).right)
+    hints = hints_for(texts, existing, spelling)
     for hint in hints:
         better = done.get(key_of(hint.text))
         print(
             "  {t}\n      {w}: {p}".format(
                 t=hint.text,
-                w=_(language, *WHY[hint.why])
+                w=_(language, *WHY[hint.why]).format(o=hint.other)
                 if better is None
                 else _(language, "already decided", "schon entschieden"),
                 p=(hint.proposal if better is None else better) or "--",
+            )
+        )
+    unknown = sorted({word for text in texts for word in spelling.unknown_in(text)}, key=key_of)
+    if unknown:
+        print(
+            _(language, "Not in the dictionary: {w}", "Dem Wörterbuch unbekannt: {w}").format(
+                w=", ".join(unknown)
             )
         )
     print(
@@ -387,7 +402,9 @@ def _apply(args, language: str) -> int:
 
 
 def _keywords(args, language: str) -> int:
-    verdicts = review(read_keywords(args.catalog), load(args.catalog).confirmed)
+    there, kept = read_keywords(args.catalog), load(args.catalog)
+    spelling = look_up((keyword.name for keyword in there), kept.right)
+    verdicts = review(there, kept.confirmed, spelling)
     german = language == "de"
     for verdict in verdicts:
         if verdict.level == GREEN and not args.all:

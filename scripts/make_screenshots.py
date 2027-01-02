@@ -158,14 +158,19 @@ def shoot_keywordcraft(directory: Path) -> None:
     from PySide6.QtWidgets import QApplication
 
     from conftest import CatalogBuilder
+    from lrcompanion.keywordcraft import spelling
     from lrcompanion.keywordcraft.gui.app import KeywordCraftWindow
+
+    # Invented as well: the dictionary of this computer may say something else tomorrow.
+    said = {"Leuchturm": ["Leuchtturm"], "Herbstreisse": ["Herbstreise"], "Bilderschule": []}
+    spelling.ask_macos = lambda words: {word: said[word] for word in words if word in said}
 
     builder = CatalogBuilder(directory / "keywords", "Fujifilm.lrcat").with_keyword_list()
     year = builder.add_keyword("2026", parent=builder.root_keyword)
     number = 0
     for folder, count in (
         ("2026-09/2026-09-07 Hafen - Nacht/", 12),
-        ("2026-10/2026-10-19...26 Herbstreise/", 31),
+        ("2026-10/2026-10-19...26 Herbstreisse/", 31),
         ("2026-11/2026-11-20 Bilderschule/", 24),
         ("2026-11/2026-11-21 Weihnachtsmarkt/", 18),
         ("2026-12/2026-12-05 Weinachtsmarkt/", 14),
@@ -225,7 +230,7 @@ def _existing_keywords(builder) -> None:
         ("Portrait", 38, builder.root_keyword),
         ("Portraits", 5, builder.root_keyword),
         ("Langzeitbelichtung", 22, builder.root_keyword),
-        ("Leuchtturm", 1, builder.root_keyword),
+        ("Leuchturm", 17, builder.root_keyword),
         ("Nebel", 0, builder.root_keyword),
     ):
         keyword = builder.add_keyword(name, parent=parent)

@@ -19,7 +19,7 @@ from typing import Iterable, Mapping, NamedTuple, Optional, Tuple
 
 from ..config import config_dir
 from ..logging_setup import get_logger
-from .words import key_of
+from .words import key_of, words_in
 
 log = get_logger("keywordcraft.names")
 
@@ -36,6 +36,13 @@ class Names(NamedTuple):
     texts: Mapping[str, str] = {}
     #: Keywords of the library somebody looked at and called right, by path.
     confirmed: Tuple[str, ...] = ()
+    #: Single words out of folder names somebody called right.
+    words: Tuple[str, ...] = ()
+
+    @property
+    def right(self) -> Tuple[str, ...]:
+        """Every word that is not to be questioned again."""
+        return self.words + tuple(w for path in self.confirmed for w in words_in(path))
 
     @property
     def renames(self) -> Tuple[Tuple[str, str], ...]:
@@ -78,11 +85,16 @@ def _names(kept: object) -> Names:
         return Names()
     texts = kept.get("texts")
     texts = texts if isinstance(texts, dict) else {}
-    confirmed = kept.get("confirmed")
+
+    def listed(key: str) -> Tuple[str, ...]:
+        value = kept.get(key)
+        return tuple(str(entry) for entry in value) if isinstance(value, list) else ()
+
     return Names(
         str(kept.get("library") or ""),
         {str(k): str(v) for k, v in texts.items()},
-        tuple(str(path) for path in confirmed) if isinstance(confirmed, list) else (),
+        listed("confirmed"),
+        listed("words"),
     )
 
 
@@ -132,6 +144,7 @@ def save(catalog: str | Path, names: Names) -> Path:
         "library": names.library,
         "texts": dict(names.texts),
         "confirmed": sorted(names.confirmed),
+        "words": sorted(names.words),
     }
     elsewhere = _read(_fallback()) or {}
     try:

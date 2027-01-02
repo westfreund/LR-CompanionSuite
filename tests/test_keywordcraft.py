@@ -40,6 +40,7 @@ from lrcompanion.keywordcraft.rename import (
     take_back_all,
 )
 from lrcompanion.keywordcraft.review import Keyword, read_keywords, review, write_csv
+from lrcompanion.keywordcraft.spelling import SILENT, Spelling, ask_macos, look_up
 from lrcompanion.keywordcraft.words import KINDS, Options, read_path
 
 ROOT = "/Volumes/Bilder/Fujifilm/"
@@ -1867,3 +1868,183 @@ def test_the_suite_offers_the_fifth_tool():
     brand = Path(__file__).resolve().parents[1] / "docs" / "images" / "brand"
     for name in ("keywordcraft.svg", "keywordcraft-small.svg"):
         assert (brand / name).read_bytes() == (logo_for(64, tool.family).parent / name).read_bytes()
+
+
+# -- what a dictionary adds ----------------------------------------------------
+
+DOUBTS = {"madrit": "Madrid", "helsinky": "Helsinki", "vardoe": "", "kessler": "Kesseler"}
+WITNESS = Spelling(DOUBTS)
+
+
+def dictionary(monkeypatch, found) -> None:
+    """In place of the one macOS has: only the words that were asked about."""
+    monkeypatch.setattr(
+        "lrcompanion.keywordcraft.spelling.ask_macos",
+        lambda words: {word: found[word] for word in words if word in found},
+    )
+
+
+@pytest.mark.parametrize(
+    "word, guesses, doubts",
+    [
+        ("Madrit", ["Madrid"], {"madrit": "Madrid"}),
+        ("Helsinky", ["Held", "Helsingin", "Helsinki"], {"helsinky": "Helsinki"}),
+        ("Hafens", ["Rafens", "Hafene"], {"hafens": ""}),  # grammar, or another word
+        ("Mirka", ["Mirika"], {"mirka": ""}),  # too short to propose anything
+        ("Morgent", ["Mor gent", "Borgent"], {"morgent": ""}),
+        ("hafenfest", ["Hafenfest"], {}),  # only the capital
+        ("Anna's", ["Annas"], {}),
+        ("X100VI", ["X"], {}),
+    ],
+)
+def test_what_is_made_of_the_dictionary(monkeypatch, word, guesses, doubts):
+    dictionary(monkeypatch, {word: guesses})
+    assert look_up([word]).doubts == doubts
+
+
+def test_a_word_called_right_is_not_doubted_again():
+    assert WITNESS.guess("Madrit") == "Madrid" and WITNESS.unknown_in("Vardoe") == ["Vardoe"]
+    from lrcompanion.keywordcraft.names import Names
+
+    knowing = WITNESS.knowing(["MADRIT", "Vardoe"])
+    assert not knowing.guess("Madrit") and not knowing.unknown_in("Vardoe")
+    kept = Names(confirmed=("Orte > Haus Kessler",), words=("Madrit",))
+    assert set(kept.right) == {"Madrit", "Orte", "Haus", "Kessler"}
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="the dictionary of macOS")
+def test_macos_answers():
+    found = ask_macos(["Spatziergang", "Spaziergang", "Lighthouse", "Regenbohgen"])
+    if not found:
+        pytest.skip("this computer has no German or English dictionary")
+    assert "Spaziergang" in found["Spatziergang"] and "Regenbogen" in found["Regenbohgen"]
+    assert set(found) == {"Spatziergang", "Regenbohgen"}
+
+
+def test_without_an_answer_everything_goes_on(monkeypatch):
+    import subprocess
+
+    def hangs(*_args, **_kwargs):
+        raise subprocess.TimeoutExpired("osascript", 1)
+
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(subprocess, "run", hangs)
+    assert ask_macos(["Madrit"]) == {}
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert ask_macos(["Madrit"]) == {}
+
+
+def seen_with(spelling, *keywords) -> dict:
+    listed = [Keyword(n, k[0], (), k[1], 0, *k[2:]) for n, k in enumerate(keywords, start=1)]
+    return {v.keyword.name: v for v in review(listed, (), spelling)}
+
+
+def test_the_dictionary_makes_yellow_and_never_red():
+    found = seen_with(
+        WITNESS, ("Urlaub Madrit", 95), ("Vardoe", 9), ("Kessler", 4, True), ("Hafen", 7)
+    )
+    assert (found["Urlaub Madrit"].level, found["Urlaub Madrit"].proposal) == (
+        "yellow",
+        "Urlaub Madrid",
+    )
+    assert (found["Vardoe"].level, found["Vardoe"].unknown) == ("green", ("Vardoe",))
+    assert found["Kessler"].level == "green"  # a person
+    assert found["Hafen"].reasons == ()
+
+
+def test_a_slip_made_often_is_no_model_for_the_right_word():
+    """480 photographs said ``Helsinky``, so the right spelling was called wrong."""
+    often = (("Helsinky", 480), ("Helsinki", 38))
+    assert seen_with(SILENT, *often)["Helsinki"].proposal == "Helsinky"
+    found = seen_with(WITNESS, *often)
+    assert (found["Helsinky"].level, found["Helsinky"].proposal) == ("yellow", "Helsinki")
+    right = found["Helsinki"]
+    assert (right.level, right.proposal, right.reasons[0].why) == ("yellow", "", "disputed")
+
+    texts, existing = {"Helsinki": 60}, {"Helsinky": 480}
+    assert hints_for(texts, existing)[0].proposal == "Helsinky"
+    hint = hints_for(texts, existing, WITNESS)[0]
+    assert (hint.why, hint.proposal, hint.other) == ("disputed", "Helsinki", "Helsinky")
+
+
+def test_two_words_the_dictionary_never_heard_of_are_compared_as_before():
+    witness = Spelling({"oberwiesel": "", "oberweisel": ""})
+    found = seen_with(witness, ("Oberwiesel", 115), ("Oberweisel", 7))
+    assert (found["Oberweisel"].level, found["Oberweisel"].proposal) == ("red", "Oberwiesel")
+
+
+def test_the_library_is_heard_before_the_dictionary():
+    witness = Spelling({"stokholm": "Stockheim"})
+    assert hints_for({"Stokholm": 3}, {"Stockholm": 9}, witness)[0].proposal == "Stockholm"
+    assert not hints_for({"Stokholm": 3}, {"Stockholm": 9}, witness.knowing(["Stokholm"]))
+
+
+def test_folder_names_are_held_against_the_dictionary(builder):
+    builder.add_photo("A.CR2", folder="2026-07-27 Urlaub Madrit/")
+    builder.add_photo("B.CR2", folder="2026-07-28 Helsinky/")
+    builder.add_photo("C.CR2", folder="2026-07-29 Vardoe/")
+    folders = folders_of(builder.catalog_path)
+    # Also where the keyword is there already, as wrong as the folder.
+    found = renaming.proposals(folders, OPTIONS, {"Helsinky": 7}, {}, WITNESS)
+    assert sorted(found.values()) == ["2026-07-27 Urlaub Madrid", "2026-07-28 Helsinki"]
+    decided = {"Helsinky": "Helsinky"}
+    found = renaming.proposals(folders, OPTIONS, {"Helsinky": 7}, decided, WITNESS)
+    assert list(found.values()) == ["2026-07-27 Urlaub Madrid"]  # somebody decided
+
+
+def test_the_dictionary_on_the_command_line(library, capsys, monkeypatch):
+    dictionary(monkeypatch, {"Bilderschule": ["Bilderschulen", "Bildersuche"], "Portfolio": []})
+    assert main(["names", str(library.catalog_path), "--all", "--lang", "en"]) == 0
+    assert "Not in the dictionary: " in capsys.readouterr().out
+
+
+def test_the_dictionary_in_the_window(application, words_there, window, monkeypatch):
+    from lrcompanion.keywordcraft import names as kept
+    from lrcompanion.keywordcraft.gui.keywords import NAME, UNKNOWN
+    from lrcompanion.keywordcraft.gui.names import BECOMES, TEXT, WHY
+
+    words_there.add_photo("Z.CR2", folder="2026-07-27 Madrit/")
+    words_there.add_photo("Y.CR2", folder="2026-07-28 Vardoe/")
+    words_there._conn.commit()
+    dictionary(monkeypatch, {"Madrit": ["Madrid"], "Vardoe": [], "Stockholm": []})
+    window.recheck_button.click()
+    until(application, lambda: window.opened is not None and not window.threads)
+    until(application, lambda: window.opened.spelling.doubts and not window.threads)
+
+    page = window.keywords_page
+    page.level_box.setCurrentIndex(UNKNOWN)
+    table = page.table
+    shown = [r for r in range(table.rowCount()) if not table.isRowHidden(r)]
+    assert {table.item(r, NAME).text() for r in shown} == {"Stockholm"}
+
+    seen = []
+
+    def answer(dialog) -> bool:
+        cells = dialog.table
+        rows = {cells.item(r, TEXT).text(): r for r in range(cells.rowCount())}
+        row = next(r for text, r in rows.items() if "Madrit" in text)
+        unknown = next(r for text, r in rows.items() if "Vardoe" in text)
+        assert cells.item(row, BECOMES).text().endswith("Madrid")
+        assert "dictionary" in cells.item(row, WHY).text()
+        assert cells.isRowHidden(unknown) and "Vardoe" in cells.item(unknown, WHY).text()
+        dialog.tick_button.click()
+        assert not any("Madrit" in str(dialog.rows[r].shown) for r in checked(dialog))
+        assert not dialog.right_button.isEnabled()
+        cells.selectRow(row)
+        dialog.right_button.click()
+        assert not cells.item(row, BECOMES).text().endswith("Madrid")
+        seen.append(True)
+        return False  # cancelled, and remembered all the same
+
+    window.show_names = answer
+    window.rename_button.click()
+    assert seen and kept.load(words_there.catalog_path).words == ("Madrit",)
+    spelling = window.opened.spelling.knowing(window.names.right)
+    assert not spelling.guess("Madrit")
+
+
+def checked(dialog) -> list:
+    from PySide6.QtCore import Qt
+
+    table = dialog.table
+    return [r for r in range(table.rowCount()) if table.item(r, 0).checkState() == Qt.Checked]

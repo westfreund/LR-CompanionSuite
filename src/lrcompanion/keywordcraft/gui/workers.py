@@ -15,6 +15,7 @@ from ...logging_setup import get_logger
 from .. import CheckFailed, KeywordCraftError, default_runs_dir
 from ..apply import apply_plan, runs
 from ..correct import apply_corrections, plan_corrections
+from ..names import load
 from ..plan import (
     blocking,
     build_plan,
@@ -27,6 +28,7 @@ from ..plan import (
 )
 from ..rename import apply_renames, plan_renames, take_back_all, used_elsewhere
 from ..review import read_keywords, review
+from ..spelling import SILENT, Spelling, look_up
 
 log = get_logger("keywordcraft.gui.workers")
 
@@ -42,6 +44,7 @@ class Opened(NamedTuple):
     runs: list  # every earlier run on it, the newest first
     words: dict  # its keywords, and how many photographs carry each
     verdicts: list  # the same keywords one by one, each with its colour
+    spelling: Spelling = SILENT  # what the dictionary says about all its words
 
     @property
     def last_run(self):
@@ -103,6 +106,10 @@ class OpenWorker(_Worker):
         busy = any(c.name in ("lightroom-closed", "catalog-writable") for c in stopping)
         folders = [] if busy else folders_of(self.catalog)
         catalog = str(Path(self.catalog).expanduser().resolve())
+        keywords, kept = [] if busy else read_keywords(self.catalog), load(self.catalog)
+        # Asked once and here: it takes a second the window should not stand still.
+        words = [k.name for k in keywords] + [folder.path for folder in folders]
+        spelling = look_up(words, kept.right)
         return Opened(
             self.catalog,
             folders,
@@ -111,7 +118,8 @@ class OpenWorker(_Worker):
             self.reference,
             runs(default_runs_dir(), catalog),
             {} if busy or not folders else keywords_of(self.catalog),
-            [] if busy else review(read_keywords(self.catalog)),
+            review(keywords, spelling=spelling),
+            spelling,
         )
 
 

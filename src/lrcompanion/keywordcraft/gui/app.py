@@ -820,7 +820,11 @@ class KeywordCraftWindow(QMainWindow):
         texts = self.texts()
         if not texts or self.busy:
             return
-        dialog = NamesDialog(texts, self.opened.words, self.names.texts, self.language, self)
+        spelling = self.opened.spelling.knowing(self.names.right)
+        dialog = NamesDialog(
+            texts, self.opened.words, self.names.texts, self.language, self, spelling
+        )
+        dialog.words_right.connect(self._words_right)
         if not self.show_names(dialog):
             return
         # Only what was on the list is decided anew; other folders keep theirs.
@@ -828,6 +832,12 @@ class KeywordCraftWindow(QMainWindow):
         kept = {t: better for t, better in self.names.texts.items() if key_of(t) not in shown}
         self._keep(self.names._replace(texts={**kept, **dialog.answers()}))
         self._ask_for_preview()
+
+    def _words_right(self, words: list) -> None:
+        known = {key_of(word) for word in self.names.words}
+        new = tuple(word for word in words if key_of(word) not in known)
+        self._keep(self.names._replace(words=self.names.words + new))
+        self._show_names_count()
 
     def show_names(self, dialog) -> bool:
         """Its own small method, so that a headless test can answer the list."""
@@ -838,7 +848,8 @@ class KeywordCraftWindow(QMainWindow):
         texts = self.texts()
         if texts:
             done = {key_of(text) for text in self.names.texts}
-            hints = hints_for(texts, self.opened.words)
+            spelling = self.opened.spelling.knowing(self.names.right)
+            hints = hints_for(texts, self.opened.words, spelling)
             open_hints = sum(key_of(hint.text) not in done for hint in hints)
         text = tr("names_count" if open_hints else "names", self.language).format(n=open_hints)
         self.names_button.setText(text)
@@ -1062,13 +1073,16 @@ class KeywordCraftWindow(QMainWindow):
             return
         item = self.tree.currentItem()
         folders = self.opened.folders
+        spelling = self.opened.spelling.knowing(self.names.right)
         dialog = FoldersDialog(
             folders,
-            proposals(folders, self.options(), self.opened.words, self.names.texts),
+            proposals(folders, self.options(), self.opened.words, self.names.texts, spelling),
             item.data(0, Qt.UserRole).id if item is not None and item.isSelected() else None,
             self.language,
             self,
+            spelling,
         )
+        dialog.words_right.connect(self._words_right)
         wanted = dialog.answers() if self.show_names(dialog) else {}
         if not wanted:
             return

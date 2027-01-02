@@ -1,6 +1,6 @@
 # LR-KeywordCraft — Stichwörter aus den Ordnernamen
 
-**Revision r55.0.0 · Build-Datum 2027-01-01**
+**Revision r56.0.0 · Build-Datum 2027-01-02**
 
 Wer Fotos nach Datum und Anlass ablegt, hat schon aufgeschrieben, was sie
 zeigen, nur nicht dort, wo Lightroom sucht. `2026-11/2026-11-20 Bilderschule`
@@ -78,6 +78,7 @@ auffallen:
 | Warum | Vorschlag |
 | --- | --- |
 | Ein Wort gleicht fast einem, das als Stichwort oder in anderen Ordnernamen öfter vorkommt | dessen Schreibweise |
+| Das [Wörterbuch](#das-wörterbuch) kennt ein Wort nicht, aber ein fast gleiches | dieses |
 | Ein Text besteht aus mehreren Namen, `Hafen mit Bilderschule` | mehrere Stichwörter |
 | Ein Text ist lang: ab fünf Wörtern oder über 40 Zeichen | die bekannten Namen darin; sonst bleibt das Feld leer |
 
@@ -99,10 +100,10 @@ vorhandene Stichwörter an, die ein Wort mit ihm teilen. Auch diese Wahl wird
 gemerkt; die Bibliotheksdatei selbst wird nie umbenannt.
 
 **Was die Prüfung nicht kann.** Sie vergleicht Buchstaben und versteht keinen
-Sinn: Ein richtig geschriebener, aber falscher Name fällt nicht auf, ebenso wenig
-ein Tippfehler, zu dem es kein Gegenstück gibt. Welche von zwei Schreibweisen
-stimmt, weiß sie auch nicht; sie schlägt die vor, die schon Stichwort ist, sonst
-die häufigere. Ist die falsch, zuerst das Stichwort in Lightroom umbenennen.
+Sinn: Ein richtig geschriebener, aber falscher Name fällt nicht auf. Von zwei
+Schreibweisen schlägt sie die vor, die schon Stichwort ist, sonst die häufigere,
+außer das Wörterbuch kennt nur die andere. Wird trotzdem die falsche vorgeschlagen,
+zuerst das Stichwort berichtigen, siehe [unten](#berichtigen).
 
 ## Die Stichwörter, die es schon gibt
 
@@ -114,11 +115,12 @@ der Zahl ihrer Fotos. Das Ansehen ändert nichts in der Bibliothek.
 | Farbe | Bedeutung | Wann |
 | --- | --- | --- |
 | rot, *Fehler?* | sehr wahrscheinlich ein Fehler | fast geschrieben wie ein Stichwort mit mindestens dreimal so vielen Fotos; oder dasselbe Wort zweimal an derselben Stelle |
-| gelb, *bitte ansehen* | kann durchaus stimmen | fast gleich geschrieben, aber ohne klare Mehrheit; eine andere Form eines Wortes (`Portrait`, `Portraits`); dasselbe Wort unter einem anderen Oberstichwort; mehrere Namen in einem; lang; nur an einem Foto oder an keinem |
+| gelb, *bitte ansehen* | kann durchaus stimmen | fast gleich geschrieben, aber ohne klare Mehrheit; das [Wörterbuch](#das-wörterbuch) kennt ein ähnliches Wort; eine andere Form eines Wortes (`Portrait`, `Portraits`); dasselbe Wort unter einem anderen Oberstichwort; mehrere Namen in einem; lang; nur an einem Foto oder an keinem |
 | grün, *unauffällig* | nichts aufgefallen | auch alles, was du für richtig erklärt hast |
 
 **Grün heißt nicht, dass das Wort zu den Bildern passt.** Ein richtig geschriebener, aber
-falscher Name bleibt grün, ebenso ein Tippfehler, zu dem es kein Gegenstück gibt. Auch Rot
+falscher Name bleibt grün, ebenso ein Tippfehler, zu dem weder die Bibliothek noch das
+Wörterbuch etwas weiß. Auch Rot
 ist eine Vermutung: Die häufigere Schreibweise ist nicht immer die richtige.
 
 - Ein Klick auf eine Spaltenüberschrift sortiert. Über der Liste stehen eine Suche und eine
@@ -129,6 +131,26 @@ ist eine Vermutung: Die häufigere Schreibweise ist nicht immer die richtige.
   Tabellenkalkulation.
 
 Solange Lightroom die Bibliothek offen hat, bleibt die Seite leer.
+
+### Das Wörterbuch
+
+Ein Tippfehler, der allein steht, etwa `Spatziergang`, hat in der Bibliothek nichts, womit
+er sich vergleichen ließe. Deshalb wird zusätzlich die Rechtschreibprüfung von macOS
+gefragt, auf Deutsch und Englisch. Sie braucht kein Internet. Unter Windows und Linux gibt
+es sie vorerst nicht; die übrigen Prüfungen sind dort dieselben.
+
+- **Es weist nur hin.** Die meisten Orte und Personen kennt es nicht und möchte manche davon
+  in etwas anderes verwandeln. Seine Vorschläge sind deshalb gelb, nie rot, und der Knopf,
+  der alle Vorschläge ankreuzt, lässt sie aus.
+- **Du weißt es besser?** *Ist richtig so* klärt das, auf dieser Seite wie in den Listen für
+  Namen und Ordner. Das Wort wird neben der Bibliothek gemerkt und nicht mehr gemeldet.
+- **Ein Wort ohne Vorschlag** bleibt grün. *Dem Wörterbuch unbekannt*, in der Auswahl über
+  der Liste, zeigt diese Wörter; meistens sind es Namen.
+- **Ein häufiger Tippfehler** gilt nicht mehr als Vorbild. Steht `Helsinky` in der Bibliothek
+  an vielen Fotos und `Helsinki` in einem Ordnernamen, behält der Ordner seinen Namen.
+
+Wörter unter sechs Buchstaben bekommen keinen Vorschlag, und Personen aus der
+Gesichtserkennung werden nicht geprüft.
 
 ### Berichtigen
 

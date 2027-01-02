@@ -1,6 +1,6 @@
 # Project history
 
-**Revision r55.0.0 · Build date 2027-01-01**
+**Revision r56.0.0 · Build date 2027-01-02**
 
 The [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) says what changed in each revision. This
 document says **why**, and what happened in between: the decisions taken, the
@@ -155,6 +155,7 @@ and the [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main
 | **r53.0.0** | 1 Jan 2027 | Fahrtenbuch | Renaming is confirmed in Lightroom. After taking it back Andreas asked for a list of earlier runs and a way to take back one or several; until then the window offered the last one only. The journals held everything already. Several always go from the newest to the oldest, since only that way does a folder renamed twice find back to its first name. |
 | **r54.0.0** | 1 Jan 2027 | Sichtung | O-53, first step: the keywords a library has already, on a page of their own, with the traffic-light colours Andreas asked for. Red is kept for two cases only, a spelling with a clear majority against it and the same word twice in one place; a list that is red all over is not read. The same word under another parent was planned as red and became yellow, since Lightroom allows it and people do it on purpose. |
 | **r55.0.0** | 1 Jan 2027 | Rotstift | O-53, second step: renaming and merging keywords. 58 of Lightroom's backups held not one renamed or deleted keyword to read it off, so Andreas did each step by hand on the test library and it was compared before and after. Lightroom refuses to rename to a name that exists; merging is therefore something the tool offers and Lightroom does not. What was not seen is refused: people, and merging with synonyms or keywords below. |
+| **r56.0.0** | 2 Jan 2027 | Wörterbuch | O-54: a dictionary behind the checks. Until now a slip was seen only if the library held the right word more often; where the slip was the more frequent one, it was even proposed as the better name, and folders were renamed that way. The spell checker of macOS had been turned down in r51 because it wants to change towns and people into other words. It is heard now, but only as a witness: yellow at most, left out of *Tick all*, silenced by one click for each word, and with the power to stop a wrong proposal |
 
 ---
 
@@ -597,12 +598,15 @@ noted otherwise.
 | 1 Jan 2027 | the test library, by Andreas in Lightroom | renamed a keyword, tried a name that exists, gave another to all 20 photographs, took one off all of them; compared before and after | renaming changes the keyword's own row only; an existing name is refused; taking off removes the rows and lowers the derived tables. Deleting a keyword itself was not seen, its row was still there |
 | 1 Jan 2027 | copies of two real libraries and the test library, two of them on an exFAT disk image | r55.0.0 renamed, merged and split, up to 1,442 photographs, then taken back | only the six expected tables changed; afterwards all keywords and assignments as before |
 | 1 Jan 2027 | the test library, by Andreas, r55.0.0 | renamed one keyword and merged another, 20 photographs each; opened in Lightroom, took both back, opened again; then compared, reading only | **passed**, no message from Lightroom; keywords, assignments, folders, files and stored metadata as before the test |
+| 2 Jan 2027 | a real library of 15,555 photographs, by Andreas, r55.0.0 | 8 folders with 854 photographs renamed, then opened in Lightroom; compared afterwards, reading only | every photograph found at its new place, keywords and edits unchanged |
+| 2 Jan 2027 | a second real library of 10,054 photographs, by Andreas, r55.0.0 | keywords added, then opened in Lightroom; compared afterwards, reading only | 34,180 assignments and 20 keywords new, exactly those in the journal; nothing lost |
+| 2 Jan 2027 | copies of both, r56.0.0 | the dictionary asked about all keywords and folder names | under a second each; 7 known slips found, several names of towns and people questioned as well |
 
 Every cycle ended byte-identical to where it started: ten catalog tables, every
 path, and all 51,063 files on disk.
 
 **Most of the defects that mattered were found by real runs, not by the test
-suite.** Its job is to keep them fixed — 1,215 tests by now. The pattern held to
+suite.** Its job is to keep them fixed — 1,233 tests by now. The pattern held to
 the end: every entry from 17 September onward began with Andreas using the
 tool and reporting what he saw.
 

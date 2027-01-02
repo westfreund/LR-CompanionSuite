@@ -527,6 +527,9 @@ def _isolate_user_directories(tmp_path_factory, monkeypatch):
     log_dir = root / "logs"
     monkeypatch.setenv("LRFC_LOG_DIR", str(log_dir))
     setup_logging(log_dir=log_dir, quiet=True)
+    # The computer's dictionary differs from one to the next; a test that wants
+    # one brings its own.
+    monkeypatch.setattr("lrcompanion.keywordcraft.spelling.ask_macos", lambda _words: {})
     # And out of the machine's own language. Since r30.0.0 every front end
     # falls back to what the computer is set to when nobody has chosen, which
     # is right for a person and wrong for a test: asserting on English output

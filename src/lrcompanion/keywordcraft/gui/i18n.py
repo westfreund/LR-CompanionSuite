@@ -106,6 +106,7 @@ TEXT = {
     "kw_show_red": ("Red only", "Nur Rot"),
     "kw_show_yellow": ("Yellow only", "Nur Gelb"),
     "kw_show_green": ("Green only", "Nur Grün"),
+    "kw_show_unknown": ("Not in the dictionary", "Dem Wörterbuch unbekannt"),
     "kw_level": ("Assessment", "Bewertung"),
     "kw_name": ("Keyword", "Stichwort"),
     "kw_below": ("Below", "Unter"),
@@ -269,6 +270,22 @@ TEXT = {
     "rename_col": ("Folder", "Ordner"),
     "rename_use": ("Next…", "Weiter…"),
     "why_folder": ("Spelling", "Schreibweise"),
+    "why_dictionary": (
+        "Perhaps meant like this (dictionary)",
+        "Vielleicht so gemeint (Wörterbuch)",
+    ),
+    "why_disputed": (
+        "Stays: “{o}” in the library is not in the dictionary",
+        "Bleibt so: „{o}“ in der Bibliothek kennt das Wörterbuch nicht",
+    ),
+    "why_unknown": ("Not in the dictionary: {w}", "Dem Wörterbuch unbekannt: {w}"),
+    "why_right": ("You said it is right", "Von dir bestätigt"),
+    "names_right_tip": (
+        "The doubtful words in the selected rows are not pointed out again in this library. "
+        "Remembered at once, beside the library.",
+        "Die fraglichen Wörter in den markierten Zeilen werden in dieser Bibliothek nicht mehr "
+        "gemeldet. Das wird sofort neben der Bibliothek gemerkt.",
+    ),
     "why_selected": ("Selected", "Ausgewählt"),
     "rename_confirm_title": ("Rename these folders?", "Diese Ordner umbenennen?"),
     "rename_confirm": (
@@ -337,6 +354,10 @@ TEXT = {
     "names_col_becomes": ("Becomes", "Wird zu"),
     "names_col_why": ("Why", "Warum"),
     "names_show_all": ("Show the inconspicuous ones too", "Auch die unauffälligen zeigen"),
+    "names_tick_proven": (
+        "Tick all except the dictionary's",
+        "Alle außer Wörterbuch ankreuzen",
+    ),
     "names_tick_all": ("Tick every proposal", "Alle Vorschläge ankreuzen"),
     "names_use": ("Use", "Übernehmen"),
     "why_similar": (

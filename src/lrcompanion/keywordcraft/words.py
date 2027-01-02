@@ -104,6 +104,16 @@ def key_of(text: str) -> str:
     return unicodedata.normalize("NFC", str(text or "")).lower()
 
 
+def words_in(text: str) -> List[str]:
+    """The single words of a text, without what stands between them."""
+    return re.findall(r"[^\W_]+(?:['’][^\W\d_]+)?", text)
+
+
+def stem(word: str) -> str:
+    """A word without its ending, so that grammar is not taken for a slip."""
+    return re.sub(r"(?:['’]s|e[mnrs]|[ens])$", "", word)
+
+
 class _When(NamedTuple):
     year: Optional[int]
     month: Optional[int]

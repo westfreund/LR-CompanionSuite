@@ -36,9 +36,10 @@ from . import CheckFailed, KeywordCraftError
 from . import apply as writing
 from .apply import CORRECT, RENAME, TOOL, Progress, composed
 from .correct import take_back_corrections
-from .hints import SIMILAR, hints_for
+from .hints import DICTIONARY, SIMILAR, hints_for, replaced
 from .plan import Folder, blocking, check_library, libraries_in_the_index, read_folders, texts_in
-from .words import Options, key_of
+from .spelling import SILENT, Spelling
+from .words import Options, key_of, words_in
 
 log = get_logger("keywordcraft.rename")
 
@@ -243,24 +244,30 @@ def proposals(
     options: Options,
     existing: Mapping[str, int],
     decided: Mapping[str, str],
+    spelling: Spelling = SILENT,
 ) -> Dict[int, str]:
     """Better names for folders, by id: slips, and what was corrected before.
 
     Only spelling. That ``A mit B`` makes two keywords is no reason to rename
-    the folder.
+    the folder. What the dictionary says comes last, and also of a word that is
+    a keyword already: a folder is not right because the keyword is as wrong.
     """
     better = {
         hint.text: hint.proposal
         for hint in hints_for(texts_in(folders, options), existing)
-        if hint.why == SIMILAR
+        if hint.why in (SIMILAR, DICTIONARY)
     }
-    better.update({text: new for text, new in decided.items() if new and "," not in new})
+    chosen = {text: new for text, new in decided.items() if new and "," not in new}
+    better.update(chosen)
+    settled = {key_of(word) for new in chosen.values() for word in words_in(new)}
     found = {}
     for folder in folders:
         name = proposed = composed(last_name(folder.path))
         for text, new in better.items():
-            alone = r"(?<!\w){t}(?!\w)".format(t=re.escape(composed(text)))
-            proposed = re.sub(alone, lambda _m, new=new: new, proposed)
+            proposed = replaced(proposed, composed(text), new)
+        for word in words_in(proposed):
+            if spelling.guess(word) and key_of(word) not in settled:
+                proposed = replaced(proposed, word, spelling.guess(word))
         if proposed != name:
             found[folder.id] = proposed
     return found

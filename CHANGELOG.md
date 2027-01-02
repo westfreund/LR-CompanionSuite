@@ -16,6 +16,33 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [56.0.0] — 2027-01-02
+
+"Wörterbuch": LR-KeywordCraft also asks a dictionary about keywords and folder names.
+
+### Added
+
+- **A dictionary behind the checks** (O-54): on the page with the keywords, under *Check
+  names…* and *Rename folders…*, in `lrkey keywords` and `lrkey names`. It finds a slip that
+  has no right spelling beside it in the library. What only the dictionary says is yellow,
+  never red, and *Tick all* leaves it out.
+- **It is right** in the lists of names and folders. The word is remembered beside the library
+  and not pointed out again.
+- *Not in the dictionary*, a choice above the list of keywords, for words there is no proposal
+  for. Mostly names, so they stay green.
+
+The dictionary is the spell checker of macOS, without network. On Windows and Linux the
+checks work as before.
+
+### Changed
+
+- A misspelling used more often than the right word is no longer proposed in its place, if
+  the dictionary knows the right one. This had happened when renaming folders.
+
+### Tests
+
+1,233 in all.
+
 ## [55.0.0] — 2027-01-01
 
 "Rotstift": LR-KeywordCraft renames the keywords a library has and merges two that mean

@@ -1,6 +1,6 @@
 # Offene Punkte und Fahrplan
 
-**Revision r55.0.0 · Build-Datum 2027-01-01**
+**Revision r56.0.0 · Build-Datum 2027-01-02**
 
 Eine ehrliche Aufstellung dessen, was nicht erledigt, nicht verifiziert oder
 bewusst ausgelassen ist. Jeder Punkt ist ein Ansatzpunkt für die nächste
@@ -1139,7 +1139,7 @@ einer wirklich benutzten Bibliothek folgte noch am selben Tag: 220 Zuordnungen a
 werden, und ein Ersatzbegriff für die Bibliothek. Entschieden: kein Wörterbuch,
 sondern der Vergleich mit den eigenen Stichwörtern und Ordnernamen; nichts ist
 vorab angekreuzt; was entschieden wurde, wird je Bibliothek gemerkt. Sinnfehler
-findet das nicht.
+findet das nicht. (Das Wörterbuch kam doch noch, als zweiter Zeuge: O-54.)
 
 ### O-51 · Bibliotheken auf Vollständigkeit prüfen, mit Hilfe zur Korrektur
 Von Andreas am 1. Januar 2027 gewünscht, ausdrücklich erst zum Vorbereiten: Ist
@@ -1261,6 +1261,16 @@ Testbibliothek abgelesen.
 umbenennen, zusammenführen und beides zurücknehmen. Das Aufteilen in mehrere Stichwörter ist
 nur an Kopien erprobt. An einer echten Bibliothek noch nicht benutzt. Lightroom überlassen bleiben
 Personen und das Zusammenführen eines Stichworts mit Synonymen oder Stichwörtern darunter.
+
+### O-54 · Ein Wörterbuch hinter den Prüfungen ✔ r56.0.0
+Von Andreas am 2. Januar 2027 gewünscht, nachdem Tippfehler ohne Gegenstück zu Stichwörtern
+geworden waren und ein Ordner auf Vorschlag des Werkzeugs einen falschen Namen bekommen
+hatte: Die falsche Schreibweise war schlicht die häufigere. Vorher an 249 Wörtern zweier
+echter Bibliotheken ausprobiert. Das Wörterbuch von macOS fand die Tippfehler und zweifelte
+auch an Orten und Personen; deshalb gibt es nur gelbe Hinweise und nie den Ausschlag. Was
+jemand für richtig erklärt, wird gemerkt.
+
+**Offen geblieben:** ein Wörterbuch unter Windows und Linux. Beide bräuchten ein weiteres Paket.
 
 ### O-20 · Weitere Sprachen über EN/DE hinaus
 `rules.py` hält Monats- und Wochentagsnamen in einem nach Sprache

@@ -58,7 +58,14 @@ SHOWN = (
     ("kw_show_red", (RED,)),
     ("kw_show_yellow", (YELLOW,)),
     ("kw_show_green", (GREEN,)),
+    ("kw_show_unknown", LEVELS),  # and of those, what the dictionary does not know
 )
+UNKNOWN = len(SHOWN) - 1
+
+
+def _open(verdict: Verdict) -> bool:
+    """Whether there is anything to say yes to."""
+    return verdict.level != GREEN or bool(verdict.unknown and not verdict.confirmed)
 
 
 class _Cell(QTableWidgetItem):
@@ -226,10 +233,12 @@ class KeywordsPage(QWidget):
 
     def _filter(self, *_ignored) -> None:
         wanted = key_of(self.search_edit.text()).strip()
-        levels = SHOWN[max(self.level_box.currentIndex(), 0)][1]
+        picked = max(self.level_box.currentIndex(), 0)
+        levels = SHOWN[picked][1]
         for row in range(self.table.rowCount()):
             verdict = self._verdict(row)
             fits = wanted in key_of(verdict.keyword.path) or wanted in key_of(verdict.proposal)
+            fits = fits and (picked != UNKNOWN or (verdict.unknown and not verdict.confirmed))
             self.table.setRowHidden(row, not fits or verdict.level not in levels)
         self._enable()
 
@@ -259,7 +268,7 @@ class KeywordsPage(QWidget):
         back = bool(chosen) and all(v.confirmed for v in chosen)
         self.confirm_button.setText(tr("kw_unconfirm" if back else "kw_confirm", self.language))
         # Green already and by itself: there is nothing to say yes to.
-        self.confirm_button.setEnabled(back or any(v.level != GREEN for v in chosen))
+        self.confirm_button.setEnabled(back or any(_open(v) for v in chosen))
         self.save_button.setEnabled(bool(self._shown()))
 
     # -- what can be done with it --------------------------------------------
@@ -269,7 +278,7 @@ class KeywordsPage(QWidget):
         chosen = self.selected()
         back = all(v.confirmed for v in chosen)
         paths = {v.keyword.path for v in self.verdicts if v.confirmed}
-        picked = {v.keyword.path for v in chosen if back or v.level != GREEN}
+        picked = {v.keyword.path for v in chosen if back or _open(v)}
         paths = paths - picked if back else paths | picked
         self.verdicts = settle(self.verdicts, paths)
         self._fill()

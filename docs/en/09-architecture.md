@@ -1,6 +1,6 @@
 # Architecture
 
-**Revision r55.0.0 · Build date 2027-01-01**
+**Revision r56.0.0 · Build date 2027-01-02**
 
 ## Guiding rule
 
@@ -106,6 +106,7 @@ LR-FolderCraft/
 │   │   ├── words.py                 what a path states; no catalog in here
 │   │   ├── hints.py                 what stands out before it is written: slips, long names
 │   │   ├── names.py                 the corrections remembered per library
+│   │   ├── spelling.py              asks the dictionary of macOS, once per library
 │   │   ├── review.py                the keywords that are there, each with a colour and a reason
 │   │   ├── correct.py               renaming and merging keywords, and back
 │   │   ├── plan.py                  which photographs lack which keyword
@@ -127,7 +128,7 @@ LR-FolderCraft/
 │       ├── state.py                 what the window remembers between sessions
 │       └── i18n.py                  interface strings, EN and DE
 │
-├── tests/                           1,215 tests, synthetic catalog fixture
+├── tests/                           1,233 tests, synthetic catalog fixture
 ├── install/                         installers for macOS, Linux, Windows
 └── docs/  en/  de/  images/         this documentation, in both languages
 ```
@@ -340,13 +341,18 @@ journal names instead of copying the backup back, because there may be an
 evening of work in Lightroom between the run and the undo.
 
 `hints.py` compares the texts with the library's keywords and the other folder
-names, not with a dictionary, and only proposes. What somebody decides is kept by
+names, and with a dictionary only after that, and only proposes. What somebody decides is kept by
 `names.py` and reaches `words.py` as `Options.renames`, so preview and writer go
 the same way.
 
 `review.py` judges the keywords a library has with the same comparisons (O-53). It only
 reads, and it says red, yellow or green without knowing a colour: `gui/keywords.py` asks
 the theme for that.
+
+`spelling.py` asks the dictionary (O-54), through `osascript` and without a further
+package. Without an answer everything works as if there were none. The result is a plain
+value, `Spelling`, handed to `hints.py`, `review.py` and `rename.py`: none of them starts
+anything itself. The window fetches it in `OpenWorker`, off its own thread.
 
 `correct.py` renames and merges them. It is the only part that removes assignments it did
 not make itself, so the journal keeps the whole row of a merged keyword and every

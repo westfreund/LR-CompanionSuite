@@ -1,6 +1,6 @@
 # LR-KeywordCraft — keywords out of the folder names
 
-**Revision r55.0.0 · Build date 2027-01-01**
+**Revision r56.0.0 · Build date 2027-01-02**
 
 Whoever files photographs by date and occasion has written down what they show
 already, only not where Lightroom searches. `2026-11/2026-11-20 Bilderschule`
@@ -73,6 +73,7 @@ on ***Check names…*** says how many texts of the ticked folders stand out:
 | Why | Proposal |
 | --- | --- |
 | A word is nearly the same as one used more often, as a keyword or in other folder names | that spelling |
+| The [dictionary](#the-dictionary) does not know a word, but one that is nearly the same | that one |
 | A text is made of several names, `Hafen mit Bilderschule` | several keywords |
 | A text is long: five words or more, or over 40 characters | the known names in it; the field stays empty otherwise |
 
@@ -91,10 +92,10 @@ name. Type over it, or pick one of the library's own keywords that share a word
 with it. This choice is remembered too; the library file itself is never renamed.
 
 **What the check cannot do.** It compares letters and understands no meaning: a
-wrong name spelled correctly goes unnoticed, and so does a slip with nothing to
-compare it with. Nor does it know which of two spellings is right; it proposes the
-one that is a keyword already, or else the more frequent one. If that one is wrong,
-rename the keyword in Lightroom first.
+wrong name spelled correctly goes unnoticed. Of two spellings it proposes the one that is
+a keyword already, or else the more frequent one, unless the dictionary knows only the
+other. If a wrong one is proposed all the same, correct the keyword first, see
+[below](#correcting-them).
 
 ## The keywords that are there already
 
@@ -106,11 +107,11 @@ its number of photographs. Looking changes nothing in the library.
 | Colour | Meaning | When |
 | --- | --- | --- |
 | red, *mistake?* | very probably a mistake | spelled nearly like a keyword with at least three times as many photographs; or the same word twice in the same place |
-| yellow, *please look* | may well be right | nearly the same spelling without a clear majority; another form of a word (`Portrait`, `Portraits`); the same word under another parent; several names in one; long; on one photograph only, or on none |
+| yellow, *please look* | may well be right | nearly the same spelling without a clear majority; the [dictionary](#the-dictionary) has a word like it; another form of a word (`Portrait`, `Portraits`); the same word under another parent; several names in one; long; on one photograph only, or on none |
 | green, *nothing found* | nothing stood out | also everything you called right |
 
 **Green does not mean that the word fits the pictures.** A wrong name spelled correctly
-stays green, and so does a slip with nothing to compare it with. Red is a guess too: the
+stays green, and so does a slip neither the library nor the dictionary has an answer to. Red is a guess too: the
 more frequent spelling is not always the right one.
 
 - A click on a column heading sorts. Above the list are a search and a choice of colours.
@@ -119,6 +120,25 @@ more frequent spelling is not always the right one.
 - ***Save as list…*** writes what is shown to a CSV file for a spreadsheet.
 
 While Lightroom has the library open the page stays empty.
+
+### The dictionary
+
+A slip that stands alone, `Spatziergang` say, has nothing in the library to be compared
+with. So the spell checker of macOS is asked as well, in German and English. It works
+without a network. On Windows and Linux there is none for now; the other checks are the same.
+
+- **It only points out.** It does not know most towns and people and may want to turn them
+  into something else. Its proposals are therefore yellow, never red, and the button that
+  ticks all proposals leaves them out.
+- **You know better?** *It is right* settles it, on this page as in the lists for names and
+  folders. The word is remembered beside the library and not pointed out again.
+- **A word without a proposal** stays green. *Not in the dictionary*, in the choice above the
+  list, shows those; mostly they are names.
+- **A slip made often** is no longer taken for the model. If the library says `Helsinky` on
+  many photographs and a folder says `Helsinki`, the folder keeps its name.
+
+Words under six letters get no proposal, and the names of people from face recognition are
+not checked.
 
 ### Correcting them
 

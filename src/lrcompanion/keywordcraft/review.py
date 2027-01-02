@@ -5,6 +5,9 @@ everything else. **Green does not mean right**: what is compared here is how
 words are written and how often they are used. Whether ``Beach`` fits the
 pictures it hangs on is for somebody who can see them.
 
+What a dictionary adds (:mod:`.spelling`) is never more than yellow: red is for
+what the library itself proves.
+
 The comparison is the one of :mod:`.hints`, with one difference. There a
 keyword of the library counts as decided; here those keywords are what is being
 looked at, so the spelling used far more often is taken for the right one --
@@ -18,19 +21,22 @@ from __future__ import annotations
 import csv
 import re
 from pathlib import Path
-from typing import Collection, Dict, List, Mapping, NamedTuple, Optional, Sequence, Set, Tuple
+from typing import Collection, Dict, List, Mapping, NamedTuple, Sequence, Set, Tuple
 
 from ..catalog.db import open_catalog
-from .hints import alike, is_long, parts_of, stem, words_in
-from .words import key_of
+from .hints import alike, is_long, parts_of, replaced
+from .spelling import SILENT, Spelling
+from .words import key_of, stem, words_in
 
 RED, YELLOW, GREEN = "red", "yellow", "green"
 LEVELS = (RED, YELLOW, GREEN)
 
 #: Why a keyword is pointed out, the gravest first.
-TWICE, SPELLING, FORM, ELSEWHERE, PARTS, LONG, UNUSED, ONCE = (
+TWICE, SPELLING, DISPUTED, DICTIONARY, FORM, ELSEWHERE, PARTS, LONG, UNUSED, ONCE = (
     "twice",
     "spelling",
+    "disputed",
+    "dictionary",
     "form",
     "elsewhere",
     "parts",
@@ -77,6 +83,9 @@ class Verdict(NamedTuple):
     #: What it might better be called; commas separate several. Often empty.
     proposal: str = ""
     confirmed: bool = False  # somebody said it is right
+    #: Words the dictionary does not know and has nothing to offer for. Mostly
+    #: names, so this alone never changes the colour.
+    unknown: Tuple[str, ...] = ()
 
     @property
     def level(self) -> str:
@@ -138,26 +147,43 @@ def _spelling(
     weight: Mapping[str, int],
     spelled: Mapping[str, str],
     by_letter: Mapping[str, Sequence[str]],
-) -> Tuple[Optional[Reason], str]:
-    """Whether a word in it looks like another one that is used more."""
-    proposal, found = keyword.name, None
+    spelling: Spelling,
+) -> Tuple[List[Reason], str, bool]:
+    """Whether a word in it looks like another one that is used more.
+
+    The reasons, the better name, and whether the library itself proves it.
+    """
+    proposal, proven = keyword.name, False
+    close: List[Reason] = []
+    others: List[Reason] = []
     for word in words_in(keyword.name):
-        own = weight[key_of(word)]
-        key = key_of(word)
+        key, guess = key_of(word), spelling.guess(word)
+        own = weight[key]
         # Words that begin differently are never alike, so only these compare.
         rivals = [w for w in by_letter[key[0]] if weight[w] >= own and alike(key, w)]
-        if not rivals:
-            continue
-        other = max(rivals, key=lambda w: (weight[w], w))
-        if found is None or weight[other] > found.photos:
-            found = Reason(SPELLING, spelled[other], weight[other])
-        if weight[other] >= CLEARLY * max(own, 1):
-            alone = r"(?<!\w){w}(?!\w)".format(w=re.escape(word))
-            proposal = re.sub(alone, lambda _m, new=spelled[other]: new, proposal)
-    return found, proposal if proposal != keyword.name else ""
+        # Used often is no proof for a word the dictionary does not know, not
+        # against one that it does.
+        open_ = spelling.doubted(word) and not guess
+        kept = [w for w in rivals if open_ or not spelling.doubted(w)]
+        other = max(kept or rivals, key=lambda w: (weight[w], w), default="")
+        if kept and weight[other] >= CLEARLY * max(own, 1):
+            close.append(Reason(SPELLING, spelled[other], weight[other]))
+            proposal, proven = replaced(proposal, word, spelled[other]), True
+        elif guess:
+            others.append(Reason(DICTIONARY, guess))
+            proposal = replaced(proposal, word, guess)
+        elif kept:
+            close.append(Reason(SPELLING, spelled[other], weight[other]))
+        elif rivals:
+            others.append(Reason(DISPUTED, spelled[other], weight[other]))
+    # One comparison is enough to make somebody look: the weightiest.
+    reasons = sorted(close, key=lambda r: -r.photos)[:1] + others
+    return reasons, proposal if proposal != keyword.name else "", proven
 
 
-def review(keywords: Sequence[Keyword], confirmed: Collection[str] = ()) -> List[Verdict]:
+def review(
+    keywords: Sequence[Keyword], confirmed: Collection[str] = (), spelling: Spelling = SILENT
+) -> List[Verdict]:
     """A colour and the reasons for every keyword, the gravest first."""
     by_name: Dict[str, List[Keyword]] = {}
     by_form: Dict[str, List[Keyword]] = {}
@@ -185,11 +211,12 @@ def review(keywords: Sequence[Keyword], confirmed: Collection[str] = ()) -> List
             reasons.append(Reason(TWICE if same_place else ELSEWHERE, other.path, other.photos))
             level = RED if same_place or level == RED else YELLOW
         if not _DATE.fullmatch(keyword.name):
-            spelling, better = _spelling(keyword, weight, spelled, by_letter)
-            if spelling is not None:
-                reasons.append(spelling)
-                proposal = better
-                level = RED if better or level == RED else YELLOW
+            # A person is called what they are called.
+            witness = SILENT if keyword.person else spelling
+            doubts, proposal, proven = _spelling(keyword, weight, spelled, by_letter, witness)
+            reasons += doubts
+            if doubts:
+                level = RED if proven or level == RED else YELLOW
             others = [
                 k
                 for k in by_form[_form(keyword.name)]
@@ -209,7 +236,8 @@ def review(keywords: Sequence[Keyword], confirmed: Collection[str] = ()) -> List
             reasons.append(Reason(ONCE))
         if reasons and level == GREEN:
             level = YELLOW
-        found.append(Verdict(keyword, level, tuple(reasons), proposal))
+        unknown = () if keyword.person else tuple(spelling.unknown_in(keyword.name))
+        found.append(Verdict(keyword, level, tuple(reasons), proposal, unknown=unknown))
     return settle(found, confirmed)
 
 
@@ -245,6 +273,11 @@ LEVEL_TEXT = {
 WHY_TEXT = {
     TWICE: ("there twice: {o} ({n} photos)", "doppelt vorhanden: {o} ({n} Fotos)"),
     SPELLING: ("spelled nearly like {o} ({n} photos)", "fast geschrieben wie {o} ({n} Fotos)"),
+    DISPUTED: (
+        "spelled nearly like {o} ({n} photos), which the dictionary does not know",
+        "fast geschrieben wie {o} ({n} Fotos), das dem Wörterbuch unbekannt ist",
+    ),
+    DICTIONARY: ("perhaps {o}? (dictionary)", "vielleicht {o}? (Wörterbuch)"),
     FORM: ("another form of {o} ({n} photos)", "andere Form von {o} ({n} Fotos)"),
     ELSEWHERE: ("also as {o} ({n} photos)", "gibt es auch als {o} ({n} Fotos)"),
     PARTS: ("several names in one", "mehrere Namen in einem"),
@@ -257,10 +290,14 @@ WHY_TEXT = {
 def explain(verdict: Verdict, language: str = "en") -> str:
     """The reasons as one line; for green, why it is."""
     german = language == "de"
-    told = "; ".join(
+    lines = [
         WHY_TEXT[reason.why][german].format(o=reason.other, n=reason.photos)
         for reason in verdict.reasons
-    )
+    ]
+    if verdict.unknown:
+        text = ("not in the dictionary: {w}", "dem Wörterbuch unbekannt: {w}")[german]
+        lines.append(text.format(w=", ".join(verdict.unknown)))
+    told = "; ".join(lines)
     if not verdict.confirmed:
         return told
     return ("bestätigt" if german else "confirmed") + (" ({t})".format(t=told) if told else "")

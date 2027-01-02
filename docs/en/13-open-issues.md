@@ -1,6 +1,6 @@
 # Open issues and roadmap
 
-**Revision r55.0.0 · Build date 2027-01-01**
+**Revision r56.0.0 · Build date 2027-01-02**
 
 An honest list of what is not done, not verified, or deliberately left out.
 Each item is a starting point for the next session.
@@ -1066,7 +1066,8 @@ the backup, nothing lost.
 **Addition r51.0.0, asked for by Andreas:** check names before they become
 keywords, and another word for the library. Decided: no dictionary but a comparison
 with the library's own keywords and folder names; nothing is ticked beforehand;
-what was decided is remembered per library. Mistakes in meaning are not found.
+what was decided is remembered per library. Mistakes in meaning are not found. (The
+dictionary came after all, as a second witness: O-54.)
 
 ### O-51 · Checking libraries for completeness, with help to put them right
 Asked for by Andreas on 1 January 2027, explicitly to be prepared only: is a
@@ -1186,6 +1187,16 @@ held no example, so it was read off the test library, step by step.
 renaming, merging, and taking both back. Splitting one keyword into several was tried on
 copies only. Not yet used on a real library. Left to Lightroom: people, and merging a
 keyword with synonyms or with keywords below it.
+
+### O-54 · A dictionary behind the checks ✔ r56.0.0
+Asked for by Andreas on 2 January 2027, after slips without a counterpart had become
+keywords and a folder had been given a wrong name on the tool's own proposal: the wrong
+spelling was simply the more frequent one. Tried beforehand on 249 words of two real
+libraries. The dictionary of macOS found the slips and also questioned names of towns and
+people, so it only adds yellow hints and never the last word; what somebody calls right is
+remembered.
+
+**Left open:** a dictionary on Windows and Linux. Both would need a further package.
 
 ### O-20 · Localisation beyond EN/DE
 `rules.py` holds month and weekday names in a dictionary keyed by language, and
