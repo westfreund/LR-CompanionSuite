@@ -1,6 +1,6 @@
 # LR-KeywordCraft — keywords out of the folder names
 
-**Revision r56.0.1 · Build date 2027-01-02**
+**Revision r56.1.0 · Build date 2027-01-02**
 
 Whoever files photographs by date and occasion has written down what they show
 already, only not where Lightroom searches. `2026-11/2026-11-20 Bilderschule`
@@ -63,6 +63,21 @@ and comparing the file. The traffic light says how it ended:
 | yellow, middle | not carried out, for instance because Lightroom is open; the library is unchanged |
 | red, left | the check failed and the copy was put back, or something unexpected happened; read the message first |
 
+## If folders and keywords are missing
+
+Then a coloured notice above the two pages says why:
+
+| Notice | What to do |
+| --- | --- |
+| Lightroom has this library open | quit Lightroom Classic completely |
+| This library was not closed cleanly | open it once in Lightroom and close it normally; never delete the `.lrcat-wal` file |
+| This library cannot be found | attach the drive |
+| This library could not be read | read the message below the headline |
+| Nothing can be written to this library yet | what is missing is said below it, such as a newer Lightroom version; folders and keywords are shown all the same |
+
+Nothing is lost. The window looks again every two seconds, and everything appears by
+itself once the reason is gone.
+
 ## Checking names before they become keywords
 
 A folder name is typed in a hurry; a keyword is searched by for years. The figure
@@ -119,7 +134,8 @@ more frequent spelling is not always the right one.
   the library, `Fujifilm.lrkey.json`. *Point out again* takes that back.
 - ***Save as list…*** writes what is shown to a CSV file for a spreadsheet.
 
-While Lightroom has the library open the page stays empty.
+While Lightroom has the library open the page stays empty, see
+[below](#if-folders-and-keywords-are-missing).
 
 ### The dictionary
 

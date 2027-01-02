@@ -63,6 +63,7 @@ from .i18n import tr
 from .keywords import KeywordsPage
 from .lamp import TrafficLight
 from .names import CorrectDialog, FoldersDialog, NamesDialog
+from .notice import Notice
 from .workers import (
     ApplyWorker,
     CorrectCheckWorker,
@@ -83,6 +84,9 @@ WORD_COLUMNS = ("col_keyword", "col_kind", "col_missing", "col_there", "col_stat
 #: Long enough to gather the ticks one click on a parent folder sets off.
 PREVIEW_DELAY_MS = 200
 
+#: How often to look whether a library that could not be used is free again.
+LOOK_AGAIN_MS = 2000
+
 
 class KeywordCraftWindow(QMainWindow):
     """Folder names to keywords, for one library at a time."""
@@ -97,6 +101,8 @@ class KeywordCraftWindow(QMainWindow):
         #: The library file as it was when last read, and the folders ticked
         #: before Lightroom had it: a library in use is not read at all.
         self._seen: tuple = ()
+        #: Why the library could not be read at all, if it was not.
+        self.unread = ""
         self._kept: set = set()
         self.plan: Optional[KeywordPlan] = None
         #: Keywords somebody unticked. Kept by name, so that they stay
@@ -154,12 +160,15 @@ class KeywordCraftWindow(QMainWindow):
         "Ready" was true when it was written. Nobody should have to remember
         a button to make it true again.
         """
-        if self.opened is not None and not self.busy and _state_of(self.catalog) != self._seen:
+        if self.busy or (self.opened is None and not self.unread):
+            return
+        if _state_of(self.catalog) != self._seen:
             self._open_library()
 
     def _recolour(self) -> None:
         if hasattr(self, "mark"):
             self.mark.setPixmap(self._tinted(44))
+            self.notice.repaint_sign()
         self.setWindowIcon(self._icon())
 
     # -- construction --------------------------------------------------------
@@ -306,9 +315,9 @@ class KeywordCraftWindow(QMainWindow):
         self.explain_label.setWordWrap(True)
         self.explain_label.setEnabled(False)  # muted: help, not a status
         outer.addWidget(self._library_row())
-        self.state_label = QLabel()
-        self.state_label.setWordWrap(True)
-        outer.addWidget(self.state_label)
+        self.notice = Notice()
+        self.state_label = self.notice.label
+        outer.addWidget(self.notice)
 
         adding_page = QWidget()
         adding = QVBoxLayout(adding_page)
@@ -369,6 +378,10 @@ class KeywordCraftWindow(QMainWindow):
         self.timer.setSingleShot(True)
         self.timer.setInterval(PREVIEW_DELAY_MS)
         self.timer.timeout.connect(self._preview)
+        #: Runs only while the library cannot be used.
+        self.waiting = QTimer(self)
+        self.waiting.setInterval(LOOK_AGAIN_MS)
+        self.waiting.timeout.connect(self._look_again)
 
         self.statusBar().showMessage(
             "{s} · {n} {r} - build {d}".format(
@@ -468,6 +481,7 @@ class KeywordCraftWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt naming
         self.timer.stop()
+        self.waiting.stop()
         wait_for_threads(self.threads)
         super().closeEvent(event)
 
@@ -549,7 +563,7 @@ class KeywordCraftWindow(QMainWindow):
         self._open_library()
 
     def _forget(self) -> None:
-        self.opened, self.plan = None, None
+        self.opened, self.plan, self.unread = None, None, ""
         self._show_keywords()
         self._number += 1  # a preview still on its way belongs to the old library
         self.timer.stop()
@@ -563,16 +577,25 @@ class KeywordCraftWindow(QMainWindow):
         self._seen = _state_of(self.catalog)
         worker = OpenWorker(self.catalog, self.reference)
         worker.finished.connect(self._library_opened)
-        worker.failed.connect(self._failed)
-        self.state_label.setText(tr("reading", self.language))
+        worker.failed.connect(lambda message: self._unreadable(worker.catalog, message))
+        if not self.notice.warning:
+            self.notice.say(tr("reading", self.language))
         self._start(worker)
+
+    def _unreadable(self, catalog: str, message: str) -> None:
+        if catalog != self.catalog:
+            return
+        self.opened, self.unread = None, message
+        self.tree.clear()
+        self._show_keywords()
+        self._failed(message)
 
     def _library_opened(self, opened) -> None:
         if opened.catalog != self.catalog:
             return  # another one was chosen in the meantime
         ticked = set(self.ticked_folders()) or self._kept
         self._kept = ticked if not opened.folders else set()
-        self.opened = opened
+        self.opened, self.unread = opened, ""
         self._offer_library_names(opened.words, self.library_edit.text())
         self._fill_tree(opened.folders, ticked)
         self._show_keywords()
@@ -582,19 +605,38 @@ class KeywordCraftWindow(QMainWindow):
         self._ask_for_preview()
 
     def _show_state(self) -> None:
-        language = self.language
-        if self.opened is None:
+        language, headline = self.language, ""
+        if self.unread:
+            there = Path(self.catalog).is_file()
+            headline = tr("stop_unreadable" if there else "stop_gone", language)
+            text = self.unread if there else tr("stop_gone_text", language)
+        elif self.opened is None:
             text = tr("reading" if self.catalog else "no_library", language)
         elif self.opened.stopping:
-            lines = [tr("not_ready", language)]
-            lines += ["    " + check.message(language) for check in self.opened.stopping]
-            text = "\n".join(lines)
+            headline, text = self._obstacle()
         else:
             text = tr("ready", language).format(v=self._version())
             hints = [c.message(language) for c in self.opened.checks if c.level == "warning"]
             text = "\n".join([text] + ["    " + hint for hint in hints])
-        self.state_label.setText(text)
+        if headline:
+            self.notice.warn(headline, text)
+            self.waiting.start()
+        else:
+            self.notice.say(text)
+            self.waiting.stop()
         self._enable()
+
+    def _obstacle(self) -> tuple:
+        """What keeps the library from being used: a headline, and what to do."""
+        language, stopping = self.language, self.opened.stopping
+        found = {check.name for check in stopping}
+        if "lightroom-closed" in found:
+            # Its changes on the way are part of that, and no second problem.
+            return tr("stop_lightroom", language), tr("stop_lightroom_text", language)
+        if not Path(self.catalog).is_file():
+            return tr("stop_gone", language), tr("stop_gone_text", language)
+        key = "stop_unclean" if "changes-in-catalog" in found else "not_ready"
+        return tr(key, language), "\n".join(check.message(language) for check in stopping)
 
     def _version(self) -> str:
         return self.plan.version if self.plan is not None else self.opened.reference
@@ -912,7 +954,7 @@ class KeywordCraftWindow(QMainWindow):
             text = tr("working", language)
         elif self.plan is None:
             waiting = "summary_wait" if self.ticked_folders() else "summary_none"
-            text = "" if self.opened is None else tr(waiting, language)
+            text = tr(waiting, language) if self.opened and self.opened.folders else ""
         else:
             plan = self.plan.without(self.refused.values())
             text = tr("summary" if plan.wanted else "summary_done", language).format(

@@ -1,6 +1,6 @@
 # LR-KeywordCraft — Stichwörter aus den Ordnernamen
 
-**Revision r56.0.1 · Build-Datum 2027-01-02**
+**Revision r56.1.0 · Build-Datum 2027-01-02**
 
 Wer Fotos nach Datum und Anlass ablegt, hat schon aufgeschrieben, was sie
 zeigen, nur nicht dort, wo Lightroom sucht. `2026-11/2026-11-20 Bilderschule`
@@ -67,6 +67,21 @@ er ausging:
 | gelb, Mitte | nicht ausgeführt, zum Beispiel weil Lightroom offen ist; die Bibliothek ist unverändert |
 | rot, links | die Prüfung schlug fehl und die Kopie wurde zurückgespielt, oder etwas Unerwartetes geschah; erst die Meldung lesen |
 
+## Wenn Ordner und Stichwörter fehlen
+
+Dann sagt ein farbiger Hinweis über den beiden Seiten, warum:
+
+| Hinweis | Was zu tun ist |
+| --- | --- |
+| Lightroom hat diese Bibliothek geöffnet | Lightroom Classic ganz beenden |
+| Diese Bibliothek wurde nicht sauber geschlossen | einmal in Lightroom öffnen und normal schließen; die Datei `.lrcat-wal` niemals löschen |
+| Diese Bibliothek ist nicht zu finden | das Laufwerk anschließen |
+| Diese Bibliothek konnte nicht gelesen werden | die Meldung unter der Überschrift lesen |
+| In diese Bibliothek kann noch nichts geschrieben werden | darunter steht, was fehlt, zum Beispiel eine neuere Lightroom-Version; Ordner und Stichwörter sind trotzdem zu sehen |
+
+Verloren ist nichts. Das Fenster sieht alle zwei Sekunden nach, und alles erscheint von
+selbst, sobald der Grund behoben ist.
+
 ## Namen prüfen, bevor sie Stichwörter werden
 
 Ein Ordnername ist schnell getippt, nach einem Stichwort wird jahrelang gesucht.
@@ -130,7 +145,8 @@ ist eine Vermutung: Die häufigere Schreibweise ist nicht immer die richtige.
 - ***Als Liste speichern…*** schreibt, was gerade zu sehen ist, in eine CSV-Datei für eine
   Tabellenkalkulation.
 
-Solange Lightroom die Bibliothek offen hat, bleibt die Seite leer.
+Solange Lightroom die Bibliothek offen hat, bleibt die Seite leer, siehe
+[unten](#wenn-ordner-und-stichwörter-fehlen).
 
 ### Das Wörterbuch
 

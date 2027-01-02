@@ -1601,7 +1601,7 @@ def test_a_locked_library_is_shown_as_such_and_can_be_looked_at_again(applicatio
     lock = Path(str(library.catalog_path) + ".lock")
     lock.write_text("")
     window.recheck_button.click()
-    until(application, lambda: "Quit Lightroom" in window.state_label.text())
+    until(application, lambda: "Quit Lightroom" in window.notice.label.text())
     assert not window.apply_button.isEnabled()
     lock.unlink()
     window.recheck_button.click()
@@ -1627,7 +1627,7 @@ def test_opening_in_lightroom_and_coming_back(application, library, window, monk
 
     monkeypatch.setattr(window, "isActiveWindow", lambda: True)
     application.sendEvent(window, QEvent(QEvent.ActivationChange))
-    until(application, lambda: "Quit Lightroom" in window.state_label.text())
+    until(application, lambda: "Quit Lightroom" in window.notice.label.text())
     assert not window.apply_button.isEnabled()
 
     lock.unlink()
@@ -2107,3 +2107,71 @@ def checked(dialog) -> list:
 
     table = dialog.table
     return [r for r in range(table.rowCount()) if table.item(r, 0).checkState() == Qt.Checked]
+
+
+# -- a library that cannot be used ----------------------------------------------
+
+
+def test_a_library_in_lightroom_is_said_loudly_and_comes_back(application, library, window):
+    """Two empty pages and a quiet line read as if everything were gone."""
+    assert not window.notice.warning and not window.waiting.isActive()
+    lock = Path(str(library.catalog_path) + ".lock")
+    Path(str(library.catalog_path) + "-wal").write_bytes(b"x" * 64)
+    lock.write_text("")
+    window.recheck_button.click()
+    until(application, lambda: window.notice.warning and not window.threads)
+    assert not window.notice.headline.isHidden() and not window.notice.sign.pixmap().isNull()
+    assert "Lightroom has this library open" in window.notice.headline.text()
+    assert "-wal" not in window.notice.label.text()  # part of it, not a second problem
+    assert "notice" in window.keywords_page.count_label.text()
+    assert not window.summary_label.text()  # no folder there to tick
+    window.toggle_language()
+    assert "Lightroom hat diese Bibliothek geöffnet" in window.notice.headline.text()
+    from lrcompanion.gui.theme import level_ink
+
+    for _ in range(2):  # its own colour must not turn the next one round
+        window.notice.repaint_sign()
+        assert level_ink("warning", window).name() in window.notice.styleSheet()
+
+    # Lightroom is gone; nobody clicks anything and the window stays where it is.
+    Path(str(library.catalog_path) + "-wal").unlink()
+    lock.unlink()
+    assert window.waiting.isActive()
+    window.waiting.setInterval(1)
+    until(application, lambda: not window.notice.warning and not window.threads)
+    assert window.notice.headline.isHidden() and window.tree.topLevelItemCount()
+    assert not window.waiting.isActive()
+
+
+def test_a_library_not_closed_cleanly_says_what_to_do(application, library, window):
+    Path(str(library.catalog_path) + "-wal").write_bytes(b"x" * 64)
+    window.recheck_button.click()
+    until(application, lambda: window.notice.warning and not window.threads)
+    assert "not closed cleanly" in window.notice.headline.text()
+    assert "Do not delete" in window.notice.label.text()
+
+
+def test_a_drive_that_went_away_is_said(application, library, window):
+    path = Path(library.catalog_path)
+    away = path.with_name("away")
+    path.rename(away)
+    window.recheck_button.click()
+    until(application, lambda: window.notice.warning and not window.threads)
+    assert "cannot be found" in window.notice.headline.text()
+    away.rename(path)
+    window.waiting.setInterval(1)
+    until(application, lambda: not window.notice.warning and not window.threads)
+
+
+def test_an_error_while_reading_does_not_stay_at_reading(application, window, monkeypatch):
+    from lrcompanion.keywordcraft.gui import workers
+
+    def broken(_catalog):
+        raise OSError("the drive does not answer")
+
+    monkeypatch.setattr(workers, "folders_of", broken)
+    window.recheck_button.click()
+    until(application, lambda: window.notice.warning and not window.threads)
+    assert "could not be read" in window.notice.headline.text()
+    assert "does not answer" in window.notice.label.text()
+    assert not window.apply_button.isEnabled() and not window.tree.topLevelItemCount()

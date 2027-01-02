@@ -16,6 +16,25 @@ große Änderung** ist — siehe [docs/de/11-versionierung.md](docs/de/11-versio
 
 ---
 
+## [56.1.0] — 2027-01-02
+
+### Changed
+
+- **LR-KeywordCraft says loudly why a library cannot be used.** With Lightroom open both
+  pages are empty, and one quiet line explained it. Now a coloured notice says what is the
+  matter and what to do: Lightroom has it open, not closed cleanly, drive missing, not
+  readable.
+- While the notice is there the window looks again every two seconds and fills itself once
+  the library is free.
+
+### Fixed
+
+- An error while reading a library left the window at "Reading the library…" for good.
+
+### Tests
+
+1,240 in all.
+
 ## [56.0.1] — 2027-01-02
 
 ### Fixed

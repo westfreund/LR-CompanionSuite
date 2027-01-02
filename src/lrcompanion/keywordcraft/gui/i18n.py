@@ -40,7 +40,34 @@ TEXT = {
         "✓ Ready: closed cleanly and on Lightroom's current version ({v}).",
         "✓ Bereit: sauber geschlossen und auf Lightrooms aktuellem Stand ({v}).",
     ),
-    "not_ready": ("✗ Cannot be written to yet:", "✗ Kann noch nicht beschrieben werden:"),
+    "not_ready": (
+        "Nothing can be written to this library yet",
+        "In diese Bibliothek kann noch nichts geschrieben werden",
+    ),
+    "stop_lightroom": (
+        "Lightroom has this library open",
+        "Lightroom hat diese Bibliothek geöffnet",
+    ),
+    "stop_lightroom_text": (
+        "That is why folders and keywords are not shown. Nothing is lost. Quit Lightroom "
+        "Classic completely; they appear here by themselves a moment later.",
+        "Deshalb werden Ordner und Stichwörter nicht angezeigt. Es ist nichts verloren. Beende "
+        "Lightroom Classic ganz, dann erscheinen sie kurz darauf von selbst.",
+    ),
+    "stop_unclean": (
+        "This library was not closed cleanly",
+        "Diese Bibliothek wurde nicht sauber geschlossen",
+    ),
+    "stop_gone": ("This library cannot be found", "Diese Bibliothek ist nicht zu finden"),
+    "stop_gone_text": (
+        "Is the drive attached? As soon as the file is there again it is read by itself.",
+        "Ist das Laufwerk angeschlossen? Sobald die Datei wieder da ist, wird sie von selbst "
+        "gelesen.",
+    ),
+    "stop_unreadable": (
+        "This library could not be read",
+        "Diese Bibliothek konnte nicht gelesen werden",
+    ),
     "col_folder": ("Folder", "Ordner"),
     "col_photos": ("Photos", "Fotos"),
     "col_date": ("Date", "Datum"),
@@ -123,8 +150,8 @@ TEXT = {
         "Diese Bibliothek hat noch keine Stichwörter.",
     ),
     "kw_locked": (
-        "Cannot be read just now: Lightroom has the library open.",
-        "Gerade nicht lesbar: Lightroom hat die Bibliothek offen.",
+        "Cannot be read just now, see the notice above.",
+        "Gerade nicht lesbar, siehe den Hinweis oben.",
     ),
     "kw_confirm": ("It is right", "Ist richtig so"),
     "kw_unconfirm": ("Point out again", "Wieder melden"),

@@ -1,6 +1,6 @@
 # Projekthistorie
 
-**Revision r56.0.1 · Build-Datum 2027-01-02**
+**Revision r56.1.0 · Build-Datum 2027-01-02**
 
 Der [CHANGELOG](https://gitlab.com/andy-freund/LR-CompanionSuite/-/blob/main/CHANGELOG.md) sagt, was sich in jeder Revision geändert
 hat. Dieses Dokument sagt **warum**, und was dazwischen geschah: die getroffenen
@@ -161,6 +161,7 @@ wissen will, *warum*, liest die Abschnitte darunter und den
 | **r55.0.0** | 01.01.2027 | Rotstift | O-53, zweiter Schritt: Stichwörter umbenennen und zusammenführen. In 58 Sicherungen von Lightroom war kein einziges umbenanntes oder gelöschtes Stichwort, an dem es sich hätte ablesen lassen; also hat Andreas jeden Schritt an der Testbibliothek von Hand gemacht, und verglichen wurde vorher und nachher. Lightroom lehnt es ab, auf einen vorhandenen Namen umzubenennen; das Zusammenführen bietet also das Werkzeug und Lightroom nicht. Was nicht zu sehen war, wird abgelehnt: Personen, und Zusammenführen bei Synonymen oder Stichwörtern darunter. |
 | **r56.0.0** | 02.01.2027 | Wörterbuch | O-54: ein Wörterbuch hinter den Prüfungen. Bisher fiel ein Tippfehler nur auf, wenn das richtige Wort in der Bibliothek häufiger war; war der Tippfehler häufiger, wurde er sogar als besserer Name vorgeschlagen, und so wurden Ordner umbenannt. Die Rechtschreibprüfung von macOS war in r51 verworfen worden, weil sie Orte und Personen in andere Wörter verwandeln will. Jetzt wird sie gehört, aber nur als Zeuge: höchstens gelb, ausgenommen von *Alle ankreuzen*, mit einem Klick je Wort zum Schweigen gebracht, und mit der Macht, einen falschen Vorschlag zu verhindern |
 | **r56.0.1** | 02.01.2027 | Wörterbuch | Bei der Prüfung nach den ersten Berichtigungen an einer echten Bibliothek wurde auch gefragt, was der nächste Lauf ergänzen würde, und vier alte Namen wären zurückgekommen. Drei stammten aus früher gemerkten Entscheidungen, in denen das berichtigte Stichwort neben anderen stand. Sie ziehen jetzt mit; was vorher dort stand, wird aufgehoben, denn am neuen Text allein kann ein Undo ein eingesetztes Wort nicht von einem schon vorhandenen unterscheiden |
+| **r56.1.0** | 02.01.2027 | Wörterbuch | Bei geöffnetem Lightroom zeigte LR-KeywordCraft zwei leere Seiten, und Andreas hielt es gleich nach einem Update für defekt; die eine Zeile, die es erklärte, fiel nicht auf. Gewünscht hat er einen Warnhinweis. Es ist ein farbiger Hinweis und kein Dialog, denn das Fenster merkt selbst, wann die Bibliothek frei ist, und ein Dialog wäre nur etwas, das man zusätzlich wegklicken muss |
 
 ---
 
@@ -642,7 +643,7 @@ Jeder Zyklus endete bitidentisch am Ausgangszustand: zehn Katalogtabellen, alle
 Pfade und alle 51.063 Dateien auf der Platte.
 
 **Die meisten Fehler, die zählten, fanden echte Läufe, nicht die Testsuite.**
-Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.236 Tests. Das
+Deren Aufgabe ist es, sie behoben zu halten — inzwischen mit 1.240 Tests. Das
 Muster hielt bis zum Schluss: Jeder Eintrag ab dem 17. September begann damit,
 dass Andreas das Werkzeug benutzte und berichtete, was er sah.
 
