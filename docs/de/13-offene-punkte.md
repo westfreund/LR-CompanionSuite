@@ -1260,7 +1260,7 @@ Testbibliothek abgelesen.
 **In Lightroom bestätigt** am selben Tag, gemeinsam mit Andreas an der Testbibliothek:
 umbenennen, zusammenführen und beides zurücknehmen. Am 2. Januar 2027 hat Andreas
 in einer echten Bibliothek 13 Stichwörter berichtigt, 6 davon per Komma aufgeteilt; jede Zuordnung
-war wie erwartet. Lightroom überlassen bleiben
+war wie erwartet, und Lightroom öffnete die Bibliothek ohne Meldung. Lightroom überlassen bleiben
 Personen und das Zusammenführen eines Stichworts mit Synonymen oder Stichwörtern darunter.
 
 ### O-54 · Ein Wörterbuch hinter den Prüfungen ✔ r56.0.0

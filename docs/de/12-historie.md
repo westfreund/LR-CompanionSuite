@@ -636,7 +636,7 @@ anders vermerkt.
 | 02.01.2027 | eine echte Bibliothek mit 15.555 Fotos, durch Andreas, r55.0.0 | 8 Ordner mit 854 Fotos umbenannt, danach in Lightroom geöffnet; anschließend nur lesend verglichen | jedes Foto am neuen Ort gefunden, Stichwörter und Bearbeitungen unverändert |
 | 02.01.2027 | eine zweite echte Bibliothek mit 10.054 Fotos, durch Andreas, r55.0.0 | Stichwörter ergänzt, danach in Lightroom geöffnet; anschließend nur lesend verglichen | 34.180 Zuordnungen und 20 Stichwörter neu, genau die aus dem Journal; nichts verloren |
 | 02.01.2027 | Kopien beider, r56.0.0 | das Wörterbuch nach allen Stichwörtern und Ordnernamen gefragt | je unter einer Sekunde; 7 bekannte Tippfehler gefunden, dazu einige Orts- und Personennamen angezweifelt |
-| 02.01.2027 | noch einmal die erste davon, durch Andreas, r55.0.0 und r56.0.0 | 13 Stichwörter in sechs Läufen berichtigt, 7 umbenannt oder zusammengeführt und 6 aufgeteilt; die Läufe an einer Kopie nachgerechnet und nur lesend verglichen | jede Zuordnung wie erwartet, nichts doppelt oder verwaist; danach noch nicht in Lightroom geöffnet |
+| 02.01.2027 | noch einmal die erste davon, durch Andreas, r55.0.0 und r56.0.0 | 13 Stichwörter in sechs Läufen berichtigt, 7 umbenannt oder zusammengeführt und 6 aufgeteilt; die Läufe an einer Kopie nachgerechnet und nur lesend verglichen | jede Zuordnung wie erwartet, nichts doppelt oder verwaist; 8 weitere Ordner umbenannt, jede Datei an ihrem Platz; danach in Lightroom geöffnet, **keine Meldung** |
 
 Jeder Zyklus endete bitidentisch am Ausgangszustand: zehn Katalogtabellen, alle
 Pfade und alle 51.063 Dateien auf der Platte.

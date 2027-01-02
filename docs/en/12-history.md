@@ -602,7 +602,7 @@ noted otherwise.
 | 2 Jan 2027 | a real library of 15,555 photographs, by Andreas, r55.0.0 | 8 folders with 854 photographs renamed, then opened in Lightroom; compared afterwards, reading only | every photograph found at its new place, keywords and edits unchanged |
 | 2 Jan 2027 | a second real library of 10,054 photographs, by Andreas, r55.0.0 | keywords added, then opened in Lightroom; compared afterwards, reading only | 34,180 assignments and 20 keywords new, exactly those in the journal; nothing lost |
 | 2 Jan 2027 | copies of both, r56.0.0 | the dictionary asked about all keywords and folder names | under a second each; 7 known slips found, several names of towns and people questioned as well |
-| 2 Jan 2027 | the first of them again, by Andreas, r55.0.0 and r56.0.0 | 13 keywords corrected in six runs, 7 renamed or merged and 6 split; the runs replayed on a copy and compared, reading only | every assignment as expected, nothing double or orphaned; not yet opened in Lightroom afterwards |
+| 2 Jan 2027 | the first of them again, by Andreas, r55.0.0 and r56.0.0 | 13 keywords corrected in six runs, 7 renamed or merged and 6 split; the runs replayed on a copy and compared, reading only | every assignment as expected, nothing double or orphaned; 8 more folders renamed, every file in its place; opened in Lightroom afterwards, **no message** |
 
 Every cycle ended byte-identical to where it started: ten catalog tables, every
 path, and all 51,063 files on disk.

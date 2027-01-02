@@ -1185,8 +1185,8 @@ held no example, so it was read off the test library, step by step.
 
 **Confirmed in Lightroom** on the same day, together with Andreas on the test library:
 renaming, merging, and taking both back. On 2 January 2027 Andreas corrected
-13 keywords of a real library, 6 of them split at commas; every assignment was as expected.
-Left to Lightroom: people, and merging a
+13 keywords of a real library, 6 of them split at commas; every assignment was as expected,
+and Lightroom opened the library without a message. Left to Lightroom: people, and merging a
 keyword with synonyms or with keywords below it.
 
 ### O-54 · A dictionary behind the checks ✔ r56.0.0
